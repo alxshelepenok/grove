@@ -201,7 +201,7 @@ fn goal_rows(st: &State) -> Vec<Value> {
 
 fn recent_discoveries(st: &State) -> Vec<Value> {
     let mut ys = listnodes(st, Kind::Y, false);
-    ys.sort_by(|a, b| b.attr("t_updated").cmp(&a.attr("t_updated")));
+    ys.sort_by_key(|node| std::cmp::Reverse(node.attr("t_updated")));
     ys.into_iter()
         .take(RECENT_DISCOVERIES)
         .map(|y| {

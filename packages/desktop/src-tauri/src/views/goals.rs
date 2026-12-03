@@ -1,9 +1,9 @@
 use super::{load_state, status_variant};
 use crate::templates::Templates;
-use grove_core::{listnodes, Kind, State};
+use grove_core::{listnodes, GraphRead, Kind, NodeRead};
 use serde_json::{json, Value};
 
-pub fn fitness_view(goal: &grove_core::Node) -> (bool, i64, String) {
+pub fn fitness_view(goal: &impl NodeRead) -> (bool, i64, String) {
     let kind = goal.attr("fitness_kind");
     let target = goal.single("fitness_target");
     let current = goal.single("fitness_current");
@@ -45,28 +45,28 @@ pub fn fitness_view(goal: &grove_core::Node) -> (bool, i64, String) {
     (false, 0, "n/a".to_string())
 }
 
-fn goal_works(st: &State, gid: &str) -> usize {
+fn goal_works(st: &impl GraphRead, gid: &str) -> usize {
     listnodes(st, Kind::W, false)
         .into_iter()
         .filter(|w| w.lines("goals").iter().any(|g| g == gid))
         .count()
 }
 
-pub fn model(st: &State) -> Value {
+pub fn model(st: &impl GraphRead) -> Value {
     let goals: Vec<Value> = listnodes(st, Kind::G, false)
         .into_iter()
         .map(|g| {
             let (has_bar, percent, fitness_label) = fitness_view(g);
             json!({
-                "id": g.id,
-                "title": g.title,
-                "status": g.status,
-                "status_variant": status_variant(Kind::G, &g.status),
+                "id": g.id(),
+                "title": g.title(),
+                "status": g.status(),
+                "status_variant": status_variant(Kind::G, g.status()),
                 "fitness_kind": g.attr("fitness_kind"),
                 "has_bar": has_bar,
                 "percent": percent,
                 "fitness_label": fitness_label,
-                "works": goal_works(st, &g.id),
+                "works": goal_works(st, g.id()),
             })
         })
         .collect();

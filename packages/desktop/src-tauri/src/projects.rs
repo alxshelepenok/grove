@@ -1,7 +1,8 @@
 use crate::ProjectState;
 use grove_core::{
-    abspath, cmd_init, registry_load, registry_name_for_path, registry_note_open, registry_path,
-    registry_save, registry_unique_name, utc_stamp_second, CliCtx, ProjectEntry, EXIT_OK,
+    abspath, registry_load, registry_name_for_path, registry_note_open, registry_path,
+    registry_save, registry_unique_name, run_cli_session_locked, utc_stamp_second, ProjectEntry,
+    EXIT_OK,
 };
 use serde_json::{json, Value};
 use std::path::Path;
@@ -88,7 +89,7 @@ pub fn open(project: &ProjectState, path: &str) -> Result<Value, String> {
 
 pub fn create(project: &ProjectState, path: &str, name: &str) -> Result<Value, String> {
     let root = abspath(path);
-    let r = cmd_init(&CliCtx::new(root.clone()), &[], &[]);
+    let r = run_cli_session_locked(&["init".to_string(), format!("--root={root}")]);
     if r.code != EXIT_OK {
         let err = r.err_rendered(false);
         let msg = if err.trim().is_empty() { r.out } else { err };

@@ -1,5 +1,9 @@
-use crate::model::{field_form, Edge, FieldValue, Form, Kind, Node, State};
+use crate::edge::Edge;
+use crate::field::{field_form, FieldValue, Form};
+use crate::kind::Kind;
+use crate::node::Node;
 use crate::quote::quote_str;
+use crate::state::State;
 use std::collections::BTreeMap;
 use std::fmt;
 
@@ -297,7 +301,7 @@ pub(crate) fn parse_internal(
         st.nodes.insert(id.clone(), node);
         cur_node = Some(id);
     }
-    crate::ids::reconcile_counters(&mut st);
+    crate::api_compat::reconcile_counters(&mut st);
     Ok((st, body, expected))
 }
 

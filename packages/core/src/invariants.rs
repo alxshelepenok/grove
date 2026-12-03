@@ -1,10 +1,15 @@
 use crate::algebra::{bchain, blocked_by};
+use crate::api_compat::progress_has_session_record;
+use crate::api_compat::stamp_touch_node;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
 use crate::dor::dor;
-use crate::message::{Code, Diagnostic};
-use crate::model::{Edge, Kind, Node, State};
-use crate::session::progress_has_session_record;
+use crate::edge::Edge;
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::state::State;
 use crate::status::{clears_blocks_predecessor, listnodes, prose_field_nonempty, EDGE_LABELS};
-use crate::times::{stamp_new_edge, stamp_touch_node};
+use crate::times::stamp_new_edge;
 use std::collections::{BTreeMap, BTreeSet};
 
 pub const WIP_LIMIT_DEFAULT: i64 = 2;

@@ -1,6 +1,6 @@
 use super::{load_state, status_variant};
 use crate::templates::Templates;
-use grove_core::{critical_path, dor, listnodes, status_set, Kind, State};
+use grove_core::{critical_path, dor, listnodes, status_set, GraphRead, Kind, NodeRead};
 use serde_json::{json, Value};
 use std::collections::BTreeSet;
 
@@ -14,7 +14,7 @@ fn normalize_filter(status: &str) -> &'static str {
         .unwrap_or("all")
 }
 
-pub fn model(st: &State, status: &str, include_archived: bool) -> Value {
+pub fn model(st: &impl GraphRead, status: &str, include_archived: bool) -> Value {
     let filter = normalize_filter(status);
     let cp: BTreeSet<String> = critical_path(st).into_iter().collect();
     let all = listnodes(st, Kind::W, include_archived);
@@ -27,26 +27,26 @@ pub fn model(st: &State, status: &str, include_archived: bool) -> Value {
     for s in status_set(Kind::W).iter().filter(|s| **s != "archived") {
         filters.push(json!({
             "status": s,
-            "count": all.iter().filter(|w| w.status == *s).count(),
+            "count": all.iter().filter(|w| w.status() == *s).count(),
             "variant": status_variant(Kind::W, s),
             "active": filter == *s,
         }));
     }
     let rows: Vec<Value> = all
         .iter()
-        .filter(|w| filter == "all" || w.status == filter)
+        .filter(|w| filter == "all" || w.status() == filter)
         .map(|w| {
             json!({
-                "id": w.id,
-                "wtype": w.wtype.as_deref().unwrap_or("nothing"),
-                "title": w.title,
+                "id": w.id(),
+                "wtype": w.wtype().unwrap_or("nothing"),
+                "title": w.title(),
                 "goals": w.lines("goals").join(", "),
-                "cynefin": w.cynefin.as_deref().unwrap_or("nothing"),
-                "dor": if dor(st, w, false) { "\u{22a4}" } else { "\u{22a5}" },
-                "status": w.status,
-                "status_variant": status_variant(Kind::W, &w.status),
-                "critical": if cp.contains(&w.id) { "\u{2605}" } else { "" },
-                "archived": w.archived,
+                "cynefin": w.cynefin().unwrap_or("nothing"),
+                "dor": if dor(st, *w, false) { "\u{22a4}" } else { "\u{22a5}" },
+                "status": w.status(),
+                "status_variant": status_variant(Kind::W, w.status()),
+                "critical": if cp.contains(w.id()) { "\u{2605}" } else { "" },
+                "archived": w.archived(),
             })
         })
         .collect();

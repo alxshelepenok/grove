@@ -1,8 +1,11 @@
 use crate::algebra::{bchain, preds_clear};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
 use crate::dor::dor;
 use crate::invariants::{discovery_anchor_issues, WIP_LIMIT_DEFAULT};
-use crate::message::{Code, Diagnostic};
-use crate::model::{Kind, Node, State};
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::state::State;
 use crate::status::{is_terminal, listnodes, status_set};
 
 pub enum GuardVerdict {
@@ -195,10 +198,8 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
                 )]);
             }
             true
-        } else if cur == "active" && new == "stale" {
-            true
         } else {
-            false
+            cur == "active" && new == "stale"
         };
         if !ok {
             return GuardVerdict::Reject(vec![Diagnostic::error_details(

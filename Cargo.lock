@@ -1454,9 +1454,14 @@ dependencies = [
 name = "grove-core"
 version = "0.2.1"
 dependencies = [
+ "libc",
+ "serde",
  "serde_json",
  "sha2 0.11.1",
+ "toml 0.8.2",
+ "toml_edit 0.20.2",
  "unicode-normalization",
+ "windows-sys 0.61.2",
 ]
 
 [[package]]

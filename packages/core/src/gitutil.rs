@@ -1,4 +1,4 @@
-use crate::cli::abspath;
+use crate::abspath;
 use std::path::Path;
 use std::process::{Command, Stdio};
 

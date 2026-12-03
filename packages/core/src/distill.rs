@@ -1,14 +1,16 @@
 use crate::archive::{
     distill_linked_da_ids, distill_null_attested, exclusive_archive_ids, goal_reference_sets,
 };
-use crate::cli::{journal_session_token, json_cli_out, load, CliCtx};
-use crate::journal::{
-    append_journal_record, stamp_journal_session, wrap_journal_record, JOURNAL_DISTILL_OP,
-};
-use crate::json::{JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{Kind, State};
+use crate::cli::{journal_session_token, json_cli_out, load, persist_journal};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
+use crate::journal::{stamp_journal_session, wrap_journal_record, JOURNAL_DISTILL_OP};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_GUARD, EXIT_NOTFOUND};
+use crate::StateProjection;
 use std::collections::BTreeSet;
 
 pub fn distill_skeleton(id: &str) -> String {
@@ -17,10 +19,14 @@ pub fn distill_skeleton(id: &str) -> String {
     )
 }
 
-pub fn distill_candidates(st: &State, pool: &BTreeSet<String>) -> Vec<(String, String, String)> {
+pub fn distill_candidates(
+    state: &impl StateProjection,
+    pool: &BTreeSet<String>,
+) -> Vec<(String, String, String)> {
+    let st = state.state_view();
     let mut out = Vec::new();
     for id in pool {
-        let Some(n) = st.nodes.get(id) else {
+        let Some(n) = st.records.get(id) else {
             continue;
         };
         if n.archived {
@@ -37,7 +43,7 @@ pub fn distill_candidates(st: &State, pool: &BTreeSet<String>) -> Vec<(String, S
     out
 }
 
-pub fn cmd_distill(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_distill(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return usage_fail("distill", "usage: grove distill <G-NN> [--null]");
     }
@@ -73,25 +79,30 @@ pub fn cmd_distill(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
     if kw_get(kw, "null").is_some() {
         let jr = wrap_journal_record(
             "distill",
-            JuliaDict::from_pairs(vec![
+            JuliaDictStorage::from_pairs(vec![
                 ("op".to_string(), JVal::Str(JOURNAL_DISTILL_OP.to_string())),
                 ("goal".to_string(), JVal::Str(gid.clone())),
                 ("empty".to_string(), JVal::Bool(true)),
             ]),
         );
-        let _ = append_journal_record(
-            &ctx.journalpath(),
-            &stamp_journal_session(&jr, &journal_session_token(ctx, kw)),
-        );
+        let outcome = match persist_journal(
+            ctx,
+            "distill",
+            &[stamp_journal_session(&jr, &journal_session_token(ctx, kw))],
+        ) {
+            Ok(value) => value,
+            Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+        };
         let mut r = OpResult::ok();
-        if !ctx.quiet {
+        r.diags.extend_from_slice(outcome.diagnostics());
+        if !ctx.quiet() {
             r.push_info(
                 Code::Operational,
                 &format!("null-distill attested for {gid}"),
             );
         }
-        if ctx.json {
-            r.out = json_cli_out(JuliaDict::from_pairs(vec![
+        if ctx.json() {
+            r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
                 ("command".to_string(), JVal::Str("distill".to_string())),
                 ("goal".to_string(), JVal::Str(gid.clone())),
                 ("null".to_string(), JVal::Bool(true)),
@@ -111,11 +122,11 @@ pub fn cmd_distill(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
     }
     let cands = distill_candidates(&st, &pool);
     let met = !linked.is_empty() || attested;
-    if ctx.json {
+    if ctx.json() {
         let cands_arr: Vec<JVal> = cands
             .iter()
             .map(|(id, k, t)| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(id.clone())),
                     ("kind".to_string(), JVal::Str(k.clone())),
                     ("title".to_string(), JVal::Str(t.clone())),
@@ -124,7 +135,7 @@ pub fn cmd_distill(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
             })
             .collect();
         let mut r = OpResult::ok();
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("distill".to_string())),
             ("goal".to_string(), JVal::Str(gid.clone())),
             ("precondition_met".to_string(), JVal::Bool(met)),

@@ -34,7 +34,7 @@ pub fn render(tpl: &Templates, root: &str, params: &Value) -> Result<String, Str
         model["selectedText"] = json!(text);
     }
     if !id.is_empty() {
-        match run_read(root, "packet", &[id.clone()]) {
+        match run_read(root, "packet", std::slice::from_ref(&id)) {
             Ok(out) => {
                 let markdown = serde_json::from_str::<Value>(&out)
                     .ok()

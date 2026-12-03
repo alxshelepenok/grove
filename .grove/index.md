@@ -6,16 +6,16 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 53 | validated B 1 · answered Q 6 · accepted D 26 · active Discovery 20 |
-| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
+| C (content) | 57 | validated B 1 · answered Q 6 · accepted D 30 · active Discovery 20 |
+| V (uncertainty) | 13 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 4 |
 
 ## Areas
 
 | Area | Title | C (content) | V (uncertainty) | Composition |
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-02 | API | 11 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
+| A-03 | Rust core | 4 | 3 | C: validated B 0 · answered Q 0 · accepted D 3 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 3 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -34,12 +34,13 @@
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
 | G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
+| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=1 target=4 | partial |
 
 ## Work items
 
 | ID | Type | Title | Goals | Cynefin | DoR | Status | Critical |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed | ★ |
+| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed |  |
 | W-05 | refactor | Adjacency-list max-flow and lazy min-fill for treewidth | G-17 | complicated | ⊥ | proposed |  |
 | W-192 | feature | Parse mcp.toml tool config | G-44 | clear | ⊤ | done |  |
 | W-193 | feature | Filter grove-mcp tools by role | G-44 | clear | ⊤ | done |  |
@@ -70,6 +71,11 @@
 | W-231 | feature | Collapse diagnostic codes into four semantic categories | G-52 | complicated | ⊤ | done |  |
 | W-232 | bug | Julia diff attribute details drift in Linux CI | G-52 | clear | ⊤ | done |  |
 | W-233 | bug | MCP structured results omit primary tool output | G-52 | complicated | ⊤ | done |  |
+| W-234 | feature | Centralize Grove mutations in a staged transaction | G-53 | complicated | ⊤ | done |  |
+| W-235 | feature | Load and enforce user-configured validators | G-53 | complicated | ⊤ | progress | ★ |
+| W-236 | feature | Expose full-state validation through CLI and MCP | G-53 | clear | ⊤ | ready | ★ |
+| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | ready | ★ |
+| W-238 | refactor | Decouple Rust public state model and split oversized tests | G-53 | complicated | ⊤ | done |  |
 
 ## Decisions
 
@@ -102,6 +108,10 @@
 | D-57 | Use structured interface-neutral diagnostics | accepted |  |
 | D-58 | Classify diagnostics by four semantic categories | accepted |  |
 | D-59 | MCP structured results carry primary output | accepted |  |
+| D-60 | Validate a staged mutation through one transactional commit boundary | accepted |  |
+| D-61 | Run mandatory user validators from validators.toml | accepted |  |
+| D-62 | Complete Rust coupling remediation as a dedicated blocking refactor | accepted |  |
+| D-63 | Treat configured validators as trusted user executables | accepted |  |
 
 ## Open questions
 
@@ -137,6 +147,7 @@
 | T-10 | Accepted-decision rule is duplicated across core call sites | open | W-211 | – |
 | T-11 | Test suites restate the production field catalog | open | W-212 | – |
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
+| T-13 | Foundational Rust model coupling | open | W-238 | – |
 
 ## Discoveries
 
@@ -214,7 +225,8 @@ graph TD
   G_46["G-46: Supersession completes the old decision in one command"]:::goal
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
-  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
+  G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
+  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
   W_193["W-193: Filter grove-mcp tools by role"]:::done
@@ -245,6 +257,11 @@ graph TD
   W_231["W-231: Collapse diagnostic codes into four semantic categories"]:::done
   W_232["W-232: Julia diff attribute details drift in Linux CI"]:::done
   W_233["W-233: MCP structured results omit primary tool output"]:::done
+  W_234["W-234: Centralize Grove mutations in a staged transaction"]:::done
+  W_235["W-235: Load and enforce user-configured validators"]:::progress,critical
+  W_236["W-236: Expose full-state validation through CLI and MCP"]:::ready,critical
+  W_237["W-237: Mirror validator behavior in the Julia reference"]:::ready,critical
+  W_238["W-238: Decouple Rust public state model and split oversized tests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -272,6 +289,10 @@ graph TD
   D_57["D-57: Use structured interface-neutral diagnostics"]:::decision
   D_58["D-58: Classify diagnostics by four semantic categories"]:::decision
   D_59["D-59: MCP structured results carry primary output"]:::decision
+  D_60["D-60: Validate a staged mutation through one transactional commit boundary"]:::decision
+  D_61["D-61: Run mandatory user validators from validators.toml"]:::decision
+  D_62["D-62: Complete Rust coupling remediation as a dedicated blocking refactor"]:::decision
+  D_63["D-63: Treat configured validators as trusted user executables"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -292,6 +313,7 @@ graph TD
   T_10["T-10: Accepted-decision rule is duplicated across core call sites"]:::theme
   T_11["T-11: Test suites restate the production field catalog"]:::theme
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
+  T_13["T-13: Foundational Rust model coupling"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -424,6 +446,7 @@ graph TD
   T_12 -->|causes| W_220
   T_12 -->|causes| W_221
   T_12 -->|causes| W_224
+  T_13 -->|causes| W_238
   W_02 -->|produces| Y_02
   W_03 ==>|blocks| W_06
   W_03 -->|produces| D_11
@@ -542,6 +565,16 @@ graph TD
   W_231 ==>|blocks| W_230
   W_231 -->|implements| D_58
   W_233 -->|implements| D_59
+  W_234 ==>|blocks| W_235
+  W_234 -->|implements| D_60
+  W_235 ==>|blocks| W_236
+  W_235 -->|implements| D_61
+  W_236 ==>|blocks| W_237
+  W_236 -->|implements| D_61
+  W_237 -->|implements| D_60
+  W_237 -->|implements| D_61
+  W_238 ==>|blocks| W_234
+  W_238 -->|implements| D_62
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
@@ -616,7 +649,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_04 critical
+  class W_235,W_236,W_237 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

@@ -2,13 +2,17 @@ use crate::algebra::{
     asks_of, backward_cone, bchain, contraction_order, critical_path, forward_cone, goal_fragility,
     goals_of, impact, implements_of, relevant_discoveries,
 };
-use crate::cli::{json_cli_out, load, CliCtx};
+use crate::cli::{json_cli_out, load};
+use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown, ready};
+use crate::execution_context::CommandContext;
 use crate::ids::id_cmp;
-use crate::json::{JVal, JuliaDict};
-use crate::message::Code;
-use crate::model::{Kind, Node, State};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::node::Node;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_NOTFOUND};
+use crate::state::State;
 use std::collections::BTreeSet;
 
 fn jsym(v: &Option<String>) -> &str {
@@ -16,7 +20,7 @@ fn jsym(v: &Option<String>) -> &str {
 }
 
 fn fitness_parts(fitness: &std::collections::BTreeMap<String, i64>) -> Vec<String> {
-    let mut d = JuliaDict::new();
+    let mut d = JuliaDictStorage::new();
     for (k, v) in fitness {
         d.insert(k.clone(), JVal::Int(*v));
     }
@@ -224,7 +228,7 @@ fn str_arr(ids: Vec<String>) -> JVal {
     JVal::Arr(ids.into_iter().map(JVal::Str).collect())
 }
 
-pub fn cmd_ready(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
     let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
@@ -247,18 +251,18 @@ pub fn cmd_ready(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpR
     });
     let rs: Vec<&Node> = rs.into_iter().map(|(_, _, w)| w).collect();
     let mut r = OpResult::ok();
-    if ctx.json {
+    if ctx.json() {
         let items: Vec<JVal> = rs
             .iter()
             .map(|w| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(w.id.clone())),
                     ("title".to_string(), JVal::Str(w.title.clone())),
                     ("critical".to_string(), JVal::Bool(cp.contains(&w.id))),
                 ]))
             })
             .collect();
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("ready".to_string())),
             ("items".to_string(), JVal::Arr(items)),
         ]));
@@ -271,7 +275,7 @@ pub fn cmd_ready(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpR
     r
 }
 
-pub fn cmd_next(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_next(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
     let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
@@ -289,8 +293,8 @@ pub fn cmd_next(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpRe
     };
     let pkt = packet(&st, pick);
     let mut r = OpResult::ok();
-    if ctx.json {
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+    if ctx.json() {
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("next".to_string())),
             ("work".to_string(), JVal::Str(pick.id.clone())),
             ("packet_markdown".to_string(), JVal::Str(pkt)),
@@ -301,7 +305,7 @@ pub fn cmd_next(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpRe
     r
 }
 
-pub fn cmd_packet(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_packet(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return usage_fail("packet", "usage: grove packet <W-NN>");
     }
@@ -355,8 +359,8 @@ pub fn cmd_packet(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRe
         pkt.push_str(&packet_cone(&st, n, depth, maxcount));
     }
     let mut r = OpResult::ok();
-    if ctx.json {
-        let mut out = JuliaDict::from_pairs(vec![
+    if ctx.json() {
+        let mut out = JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("packet".to_string())),
             ("work".to_string(), JVal::Str(n.id.clone())),
             ("packet_markdown".to_string(), JVal::Str(pkt)),
@@ -367,13 +371,13 @@ pub fn cmd_packet(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRe
             let fragility: Vec<JVal> = goal_fragility(&st, n)
                 .into_iter()
                 .map(|(g, k)| {
-                    JVal::Obj(JuliaDict::from_pairs(vec![
+                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
                         ("goal".to_string(), JVal::Str(g)),
                         ("paths".to_string(), JVal::Int(k)),
                     ]))
                 })
                 .collect();
-            let cone_dict = JuliaDict::from_pairs(vec![
+            let cone_dict = JuliaDictStorage::from_pairs(vec![
                 ("backward".to_string(), str_arr(back.ids.clone())),
                 (
                     "order".to_string(),

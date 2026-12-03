@@ -1,9 +1,13 @@
-use crate::cli::{abspath, CliCtx};
-use crate::message::{Code, Diagnostic};
+use crate::diagnostic::Diagnostic;
+use crate::execution_context::CommandContext;
 use crate::ops::OpResult;
 use crate::times::utc_stamp_second;
+use crate::{abspath, CliCtx};
+use std::collections::HashSet;
 use std::path::{Path, PathBuf};
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, OnceLock};
+use std::thread::JoinHandle;
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 pub const SESSION_POLL_SEC: f64 = 0.05;
@@ -12,9 +16,11 @@ pub const SESSION_HOLD_GRACE_SEC: f64 = 2.0;
 pub const SESSION_LOCK_MAX_SPIN: u32 = 6000;
 
 static SLOT_COUNTER: AtomicU64 = AtomicU64::new(0);
+static ACTIVE_TOKENS: OnceLock<Mutex<HashSet<String>>> = OnceLock::new();
 
 thread_local! {
     static SESSION_LOCKS_ENABLED: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+    static EXCLUSIVE_FENCES: std::cell::RefCell<Vec<LeaseFence>> = const { std::cell::RefCell::new(Vec::new()) };
 }
 
 pub fn session_locks_enabled() -> bool {
@@ -37,27 +43,67 @@ pub fn with_session_locks_enabled<T, F: FnOnce() -> T>(f: F) -> T {
 
 #[derive(Debug)]
 pub struct SessionExclusiveHold {
-    dir: PathBuf,
+    _lease: SessionLease,
 }
 
 #[derive(Debug)]
 pub struct SessionSharedHold {
-    dir: PathBuf,
+    _lease: SessionLease,
 }
 
-impl Drop for SessionExclusiveHold {
+#[derive(Debug)]
+struct SessionLease {
+    dir: PathBuf,
+    token: String,
+    stop: Arc<AtomicBool>,
+    _lost: Arc<AtomicBool>,
+    renewal: Option<JoinHandle<()>>,
+}
+
+#[derive(Clone, Debug)]
+struct LeaseFence {
+    root: String,
+    dir: PathBuf,
+    token: String,
+    lost: Arc<AtomicBool>,
+}
+
+impl Drop for SessionLease {
     fn drop(&mut self) {
-        if self.dir.is_dir() {
-            rm_slot(&self.dir);
+        self.stop.store(true, Ordering::Release);
+        if let Some(renewal) = self.renewal.take() {
+            renewal.thread().unpark();
+            let _ = renewal.join();
         }
+        EXCLUSIVE_FENCES.with(|fences| {
+            fences
+                .borrow_mut()
+                .retain(|fence| fence.token != self.token);
+        });
+        active_tokens().lock().unwrap().remove(&self.token);
+        remove_slot_if_owned(&self.dir, &self.token);
     }
 }
 
-impl Drop for SessionSharedHold {
-    fn drop(&mut self) {
-        if self.dir.is_dir() {
-            rm_slot(&self.dir);
-        }
+fn active_tokens() -> &'static Mutex<HashSet<String>> {
+    ACTIVE_TOKENS.get_or_init(|| Mutex::new(HashSet::new()))
+}
+
+fn holder_token(dir: &Path) -> Option<String> {
+    std::fs::read_to_string(session_holder(dir))
+        .ok()?
+        .lines()
+        .next()
+        .map(str::to_string)
+}
+
+fn token_active(token: &str) -> bool {
+    active_tokens().lock().unwrap().contains(token)
+}
+
+fn remove_slot_if_owned(dir: &Path, token: &str) {
+    if holder_token(dir).as_deref() == Some(token) {
+        let _ = std::fs::remove_dir_all(dir);
     }
 }
 
@@ -86,12 +132,12 @@ fn mtime_sec(p: &Path) -> Option<f64> {
     m.duration_since(UNIX_EPOCH).ok().map(|d| d.as_secs_f64())
 }
 
-pub fn session_locks_root(ctx: &CliCtx) -> PathBuf {
-    Path::new(&abspath(&ctx.root)).join(".grove").join("locks")
+pub fn session_locks_root(ctx: &impl CommandContext) -> PathBuf {
+    Path::new(&abspath(ctx.root())).join(".grove").join("locks")
 }
 
-pub fn maybe_migrate_legacy_session_locks(ctx: &CliCtx) {
-    let root_abs = abspath(&ctx.root);
+pub fn maybe_migrate_legacy_session_locks(ctx: &impl CommandContext) {
+    let root_abs = abspath(ctx.root());
     let legacy = Path::new(&root_abs).join(".grove.locks");
     let fresh = session_locks_root(ctx);
     if fresh.exists() {
@@ -104,11 +150,11 @@ pub fn maybe_migrate_legacy_session_locks(ctx: &CliCtx) {
     let _ = std::fs::rename(&legacy, &fresh);
 }
 
-fn session_exclusive_slot(ctx: &CliCtx) -> PathBuf {
+fn session_exclusive_slot(ctx: &impl CommandContext) -> PathBuf {
     session_locks_root(ctx).join("exclusive")
 }
 
-fn session_readers_parent(ctx: &CliCtx) -> PathBuf {
+fn session_readers_parent(ctx: &impl CommandContext) -> PathBuf {
     session_locks_root(ctx).join("readers")
 }
 
@@ -125,13 +171,20 @@ fn holder_age_sec(dir: &Path) -> Option<f64> {
 }
 
 fn holder_fresh(dir: &Path) -> bool {
+    if holder_token(dir)
+        .as_deref()
+        .map(token_active)
+        .unwrap_or(false)
+    {
+        return true;
+    }
     match holder_age_sec(dir) {
         Some(age) => age <= SESSION_STALE_SEC,
         None => false,
     }
 }
 
-fn exclusive_fresh_present(ctx: &CliCtx) -> bool {
+fn exclusive_fresh_present(ctx: &impl CommandContext) -> bool {
     let slot = session_exclusive_slot(ctx);
     slot.is_dir() && holder_fresh(&slot)
 }
@@ -146,29 +199,149 @@ fn holder_racing_grace(dir: &Path) -> bool {
     }
 }
 
-fn session_write_holder(dir: &Path) {
-    let _ = std::fs::create_dir_all(dir);
-    let _ = std::fs::write(
+fn session_write_holder(dir: &Path, token: &str) -> bool {
+    std::fs::write(
         session_holder(dir),
-        format!("{}\n{}\n", std::process::id(), utc_stamp_second()),
-    );
+        format!("{token}\n{}\n{}\n", std::process::id(), utc_stamp_second()),
+    )
+    .is_ok()
+}
+
+fn renew_holder(dir: &Path, token: &str) -> bool {
+    if holder_token(dir).as_deref() != Some(token) {
+        return false;
+    }
+    let path = session_holder(dir);
+    let bytes = match std::fs::read(&path) {
+        Ok(value) => value,
+        Err(_) => return false,
+    };
+    let mut file = match std::fs::OpenOptions::new().write(true).open(&path) {
+        Ok(value) => value,
+        Err(_) => return false,
+    };
+    use std::io::Write;
+    file.write_all(&bytes).is_ok() && file.sync_all().is_ok()
+}
+
+fn renew_or_lose(dir: &Path, token: &str, lost: &AtomicBool) -> bool {
+    let renewed = renew_holder(dir, token);
+    if !renewed {
+        lost.store(true, Ordering::Release);
+    }
+    renewed
 }
 
 fn session_try_mkdir(path: &Path) -> bool {
     std::fs::create_dir(path).is_ok()
 }
 
-fn rm_slot(dir: &Path) {
-    let _ = std::fs::remove_dir_all(dir);
+fn new_token() -> String {
+    format!(
+        "{}-{}-{}",
+        std::process::id(),
+        time_nanos(),
+        SLOT_COUNTER.fetch_add(1, Ordering::Relaxed) % 100_007
+    )
 }
 
-fn push_info(ctx: &CliCtx, warn: &mut Vec<Diagnostic>, d: Diagnostic) {
-    if !ctx.quiet {
+fn new_lease(
+    ctx: &impl CommandContext,
+    dir: PathBuf,
+    token: String,
+    exclusive: bool,
+) -> SessionLease {
+    active_tokens().lock().unwrap().insert(token.clone());
+    let stop = Arc::new(AtomicBool::new(false));
+    let lost = Arc::new(AtomicBool::new(false));
+    let renewal_stop = Arc::clone(&stop);
+    let renewal_lost = Arc::clone(&lost);
+    let renewal_dir = dir.clone();
+    let renewal_token = token.clone();
+    let renewal = std::thread::spawn(move || {
+        while !renewal_stop.load(Ordering::Acquire) {
+            std::thread::park_timeout(Duration::from_secs(10));
+            if renewal_stop.load(Ordering::Acquire) {
+                break;
+            }
+            if !renew_or_lose(&renewal_dir, &renewal_token, &renewal_lost) {
+                break;
+            }
+        }
+    });
+    if exclusive {
+        EXCLUSIVE_FENCES.with(|fences| {
+            fences.borrow_mut().push(LeaseFence {
+                root: canonical_context_key(ctx),
+                dir: dir.clone(),
+                token: token.clone(),
+                lost: Arc::clone(&lost),
+            });
+        });
+    }
+    SessionLease {
+        dir,
+        token,
+        stop,
+        _lost: lost,
+        renewal: Some(renewal),
+    }
+}
+
+pub fn ensure_exclusive_ownership(ctx: &impl CommandContext) -> Result<(), Diagnostic> {
+    if !session_locks_enabled() {
+        return Ok(());
+    }
+    let root = canonical_context_key(ctx);
+    EXCLUSIVE_FENCES.with(|fences| {
+        let fences = fences.borrow();
+        let fence = fences
+            .iter()
+            .find(|fence| fence.root == root)
+            .ok_or_else(|| {
+                Diagnostic::system_error("exclusive session lock ownership is unavailable")
+            })?;
+        if fence.lost.load(Ordering::Acquire)
+            || holder_token(&fence.dir).as_deref() != Some(&fence.token)
+        {
+            fence.lost.store(true, Ordering::Release);
+            return Err(Diagnostic::system_error_details(
+                "exclusive session lock ownership was lost",
+                vec![("path".to_string(), fence.dir.display().to_string())],
+            ));
+        }
+        Ok(())
+    })
+}
+
+fn prune_stale_slot(dir: &Path) -> bool {
+    let Some(token) = holder_token(dir) else {
+        let _ = std::fs::remove_dir_all(dir);
+        return true;
+    };
+    if token_active(&token) {
+        return false;
+    }
+    let parent = dir.parent().unwrap_or_else(|| Path::new("."));
+    let tomb = parent.join(format!(".stale-{}", new_token()));
+    if std::fs::rename(dir, &tomb).is_err() {
+        return false;
+    }
+    if holder_token(&tomb).as_deref() != Some(&token) {
+        let _ = std::fs::rename(&tomb, dir);
+        return false;
+    }
+    let _ = std::fs::remove_dir_all(tomb);
+    true
+}
+
+fn push_info(ctx: &impl CommandContext, warn: &mut Vec<Diagnostic>, d: Diagnostic) {
+    if !ctx.quiet() {
         warn.push(d);
     }
 }
 
-fn prune_stale_exclusive(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
+fn prune_stale_exclusive(ctx: &impl CommandContext, warn: &mut Vec<Diagnostic>) {
     let slot = session_exclusive_slot(ctx);
     if !slot.is_dir() {
         return;
@@ -187,12 +360,13 @@ fn prune_stale_exclusive(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
             return;
         }
     }
-    rm_slot(&slot);
+    if !prune_stale_slot(&slot) {
+        return;
+    }
     push_info(
         ctx,
         warn,
-        Diagnostic::warning_details(
-            Code::System,
+        Diagnostic::system_warning_details(
             "broke a stale exclusive session lock",
             vec![
                 (
@@ -205,7 +379,7 @@ fn prune_stale_exclusive(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
     );
 }
 
-fn prune_stale_readers(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
+fn prune_stale_readers(ctx: &impl CommandContext, warn: &mut Vec<Diagnostic>) {
     let r = session_readers_parent(ctx);
     if !r.is_dir() {
         return;
@@ -237,12 +411,13 @@ fn prune_stale_readers(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
                 continue;
             }
         }
-        rm_slot(&d);
+        if !prune_stale_slot(&d) {
+            continue;
+        }
         push_info(
             ctx,
             warn,
-            Diagnostic::warning_details(
-                Code::Operational,
+            Diagnostic::operational_warning_details(
                 "cleaned a stale shared session lock",
                 vec![("path".to_string(), d.display().to_string())],
             ),
@@ -250,7 +425,7 @@ fn prune_stale_readers(ctx: &CliCtx, warn: &mut Vec<Diagnostic>) {
     }
 }
 
-fn count_fresh_readers(ctx: &CliCtx) -> usize {
+fn count_fresh_readers(ctx: &impl CommandContext) -> usize {
     let r = session_readers_parent(ctx);
     if !r.is_dir() {
         return 0;
@@ -283,7 +458,7 @@ fn timeout_seconds(max_spin: u32) -> i64 {
 }
 
 pub fn acquire_exclusive_with_limit(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     warn: &mut Vec<Diagnostic>,
     max_spin: u32,
 ) -> Result<SessionExclusiveHold, SessionLockTimeout> {
@@ -299,8 +474,7 @@ pub fn acquire_exclusive_with_limit(
         spins += 1;
         if spins > max_spin {
             return Err(SessionLockTimeout {
-                diag: Diagnostic::error_details(
-                    Code::System,
+                diag: Diagnostic::system_error_details(
                     "timed out waiting for the exclusive session lock, try again later",
                     vec![(
                         "waited_s".to_string(),
@@ -335,31 +509,38 @@ pub fn acquire_exclusive_with_limit(
             sleep_poll();
             continue;
         }
-        session_write_holder(&exc);
+        let token = new_token();
+        if !session_write_holder(&exc, &token) {
+            remove_slot_if_owned(&exc, &token);
+            sleep_poll();
+            continue;
+        }
 
         if count_fresh_readers(ctx) > 0 {
-            rm_slot(&exc);
+            remove_slot_if_owned(&exc, &token);
             sleep_poll();
             continue;
         }
-        if !holder_fresh(&exc) {
-            rm_slot(&exc);
+        if holder_token(&exc).as_deref() != Some(&token) {
+            remove_slot_if_owned(&exc, &token);
             sleep_poll();
             continue;
         }
-        return Ok(SessionExclusiveHold { dir: exc });
+        return Ok(SessionExclusiveHold {
+            _lease: new_lease(ctx, exc, token, true),
+        });
     }
 }
 
 pub fn acquire_exclusive(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     warn: &mut Vec<Diagnostic>,
 ) -> Result<SessionExclusiveHold, SessionLockTimeout> {
     acquire_exclusive_with_limit(ctx, warn, SESSION_LOCK_MAX_SPIN)
 }
 
 pub fn acquire_shared_with_limit(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     warn: &mut Vec<Diagnostic>,
     max_spin: u32,
 ) -> Result<SessionSharedHold, SessionLockTimeout> {
@@ -374,8 +555,7 @@ pub fn acquire_shared_with_limit(
         spins += 1;
         if spins > max_spin {
             return Err(SessionLockTimeout {
-                diag: Diagnostic::error_details(
-                    Code::System,
+                diag: Diagnostic::system_error_details(
                     "timed out waiting for the shared session lock, try again later",
                     vec![(
                         "waited_s".to_string(),
@@ -393,34 +573,35 @@ pub fn acquire_shared_with_limit(
             continue;
         }
 
-        let sid = format!(
-            "{}-{}-{}",
-            std::process::id(),
-            time_nanos(),
-            SLOT_COUNTER.fetch_add(1, Ordering::Relaxed) % 100_007
-        );
+        let sid = new_token();
         let slot = rp.join(sid);
         if !session_try_mkdir(&slot) {
             continue;
         }
-        session_write_holder(&slot);
+        let token = new_token();
+        if !session_write_holder(&slot, &token) {
+            remove_slot_if_owned(&slot, &token);
+            continue;
+        }
 
         if exclusive_fresh_present(ctx) {
-            rm_slot(&slot);
+            remove_slot_if_owned(&slot, &token);
             sleep_poll();
             continue;
         }
-        if !holder_fresh(&slot) {
-            rm_slot(&slot);
+        if holder_token(&slot).as_deref() != Some(&token) {
+            remove_slot_if_owned(&slot, &token);
             sleep_poll();
             continue;
         }
-        return Ok(SessionSharedHold { dir: slot });
+        return Ok(SessionSharedHold {
+            _lease: new_lease(ctx, slot, token, false),
+        });
     }
 }
 
 pub fn acquire_shared(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     warn: &mut Vec<Diagnostic>,
 ) -> Result<SessionSharedHold, SessionLockTimeout> {
     acquire_shared_with_limit(ctx, warn, SESSION_LOCK_MAX_SPIN)
@@ -435,7 +616,7 @@ pub fn release_shared(h: SessionSharedHold) {
 }
 
 pub fn with_session_exclusive<F: FnOnce() -> OpResult>(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     f: F,
 ) -> Result<(OpResult, Vec<Diagnostic>), SessionLockTimeout> {
     let mut warn = Vec::new();
@@ -445,8 +626,41 @@ pub fn with_session_exclusive<F: FnOnce() -> OpResult>(
     Ok((r, warn))
 }
 
+pub fn with_session_exclusive_many<F: FnOnce() -> OpResult>(
+    contexts: &[CliCtx],
+    f: F,
+) -> Result<(OpResult, Vec<Diagnostic>), SessionLockTimeout> {
+    let ordered = ordered_contexts(contexts);
+    let mut warnings = Vec::new();
+    let mut holds = Vec::new();
+    for ctx in &ordered {
+        holds.push(acquire_exclusive(ctx, &mut warnings)?);
+    }
+    let result = f();
+    drop(holds);
+    Ok((result, warnings))
+}
+
+fn canonical_context_key(ctx: &impl CommandContext) -> String {
+    let path = std::fs::canonicalize(ctx.root())
+        .map(|value| value.to_string_lossy().into_owned())
+        .unwrap_or_else(|_| abspath(ctx.root()));
+    if cfg!(windows) {
+        path.to_lowercase()
+    } else {
+        path
+    }
+}
+
+fn ordered_contexts(contexts: &[CliCtx]) -> Vec<CliCtx> {
+    let mut ordered = contexts.to_vec();
+    ordered.sort_by_key(canonical_context_key);
+    ordered.dedup_by(|left, right| canonical_context_key(left) == canonical_context_key(right));
+    ordered
+}
+
 pub fn with_session_shared<F: FnOnce() -> OpResult>(
-    ctx: &CliCtx,
+    ctx: &impl CommandContext,
     f: F,
 ) -> Result<(OpResult, Vec<Diagnostic>), SessionLockTimeout> {
     let mut warn = Vec::new();
@@ -454,4 +668,106 @@ pub fn with_session_shared<F: FnOnce() -> OpResult>(
     let r = f();
     release_shared(h);
     Ok((r, warn))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{SystemTime, UNIX_EPOCH};
+
+    fn context(tag: &str) -> CliCtx {
+        let nonce = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap()
+            .as_nanos();
+        let root = std::env::temp_dir().join(format!("grove-lock-{tag}-{nonce}"));
+        std::fs::create_dir_all(&root).unwrap();
+        CliCtx::new(root.to_string_lossy().into_owned())
+    }
+
+    #[test]
+    fn multi_project_contexts_are_canonical_and_deduplicated() {
+        let alpha = CliCtx::new("alpha".to_string());
+        let zeta = CliCtx::new("zeta".to_string());
+        let ordered = ordered_contexts(&[zeta, alpha.clone(), alpha]);
+        assert_eq!(ordered.len(), 2);
+        assert!(canonical_context_key(&ordered[0]) < canonical_context_key(&ordered[1]));
+    }
+
+    #[test]
+    fn active_lock_is_never_pruned_as_stale() {
+        let ctx = context("active");
+        let mut warnings = Vec::new();
+        let hold = acquire_exclusive(&ctx, &mut warnings).unwrap();
+        let slot = session_exclusive_slot(&ctx);
+        assert!(!prune_stale_slot(&slot));
+        assert!(slot.is_dir());
+        drop(hold);
+        std::fs::remove_dir_all(ctx.root()).unwrap();
+    }
+
+    #[test]
+    fn old_guard_drop_does_not_remove_new_owner_slot() {
+        let ctx = context("ownership");
+        let mut warnings = Vec::new();
+        let old = acquire_exclusive(&ctx, &mut warnings).unwrap();
+        let slot = session_exclusive_slot(&ctx);
+        let moved = session_locks_root(&ctx).join("old-owner");
+        std::fs::rename(&slot, &moved).unwrap();
+        std::fs::create_dir(&slot).unwrap();
+        let replacement_token = new_token();
+        assert!(session_write_holder(&slot, &replacement_token));
+        drop(old);
+        assert_eq!(
+            holder_token(&slot).as_deref(),
+            Some(replacement_token.as_str())
+        );
+        std::fs::remove_dir_all(ctx.root()).unwrap();
+    }
+
+    #[test]
+    fn expired_owner_is_fenced_after_cross_process_replacement() {
+        let ctx = context("cross-process");
+        let mut warnings = Vec::new();
+        let old = acquire_exclusive(&ctx, &mut warnings).unwrap();
+        let slot = session_exclusive_slot(&ctx);
+        let old_token = old._lease.token.clone();
+        active_tokens().lock().unwrap().remove(&old_token);
+        let holder = session_holder(&slot);
+        std::fs::File::options()
+            .write(true)
+            .open(&holder)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(120))
+            .unwrap();
+        assert!(prune_stale_slot(&slot));
+        std::fs::create_dir(&slot).unwrap();
+        let replacement_token = new_token();
+        assert!(session_write_holder(&slot, &replacement_token));
+        let result = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx));
+        assert!(result.is_err());
+        drop(old);
+        assert_eq!(
+            holder_token(&slot).as_deref(),
+            Some(replacement_token.as_str())
+        );
+        std::fs::remove_dir_all(ctx.root()).unwrap();
+    }
+
+    #[test]
+    fn renewal_failure_fences_the_original_owner() {
+        let ctx = context("renewal-failure");
+        let mut warnings = Vec::new();
+        let hold = acquire_exclusive(&ctx, &mut warnings).unwrap();
+        std::fs::remove_file(session_holder(&hold._lease.dir)).unwrap();
+        assert!(!renew_or_lose(
+            &hold._lease.dir,
+            &hold._lease.token,
+            &hold._lease._lost,
+        ));
+        let result = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx));
+        assert!(result.is_err());
+        drop(hold);
+        std::fs::remove_dir_all(ctx.root()).unwrap();
+    }
 }

@@ -1,19 +1,22 @@
-use crate::cli::{json_cli_out, load, persist, CliCtx};
-use crate::decay::discovery_decay_errors;
+use crate::api_compat::discovery_decay_errors;
+use crate::cli::{json_cli_out, load, persist};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
 use crate::invariants::check_all;
-use crate::json::{JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
 use crate::ops::{kw_get, OpResult, EXIT_ERR, EXIT_INVARIANT, EXIT_OK};
 use crate::parse::parse_strict;
 
-pub fn cmd_check(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_check(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
     let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let mut errs = check_all(&st);
-    errs.extend(discovery_decay_errors(&st, &ctx.root, &ctx.glossarypath()));
-    if ctx.json {
+    errs.extend(discovery_decay_errors(&st, ctx.root(), &ctx.glossarypath()));
+    if ctx.json() {
         let ok = errs.is_empty();
         let mut r = OpResult {
             code: if ok { EXIT_OK } else { EXIT_INVARIANT },
@@ -22,7 +25,7 @@ pub fn cmd_check(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpR
             raw_err: String::new(),
             journal: Vec::new(),
         };
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("check".to_string())),
             ("ok".to_string(), JVal::Bool(ok)),
             (
@@ -34,7 +37,7 @@ pub fn cmd_check(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpR
     }
     if errs.is_empty() {
         let mut r = OpResult::ok();
-        if !ctx.quiet {
+        if !ctx.quiet() {
             r.push_info(Code::Operational, "ok");
         }
         return r;
@@ -48,7 +51,7 @@ pub fn cmd_check(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpR
     }
 }
 
-pub fn cmd_repair(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_repair(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     if kw_get(kw, "confirm").is_none() {
         return OpResult::fail_diag(
             EXIT_ERR,
@@ -74,9 +77,12 @@ pub fn cmd_repair(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpR
         Ok(s) => s,
         Err(e) => return OpResult::fail(EXIT_ERR, Code::System, &e.to_string()),
     };
-    persist(ctx, &mut st, None);
     let mut r = OpResult::ok();
-    if !ctx.quiet {
+    match persist(ctx, "repair", &mut st, None) {
+        Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
+        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+    }
+    if !ctx.quiet() {
         r.push_diag(Diagnostic::info_details(
             Code::Operational,
             "recanonicalized the lock",

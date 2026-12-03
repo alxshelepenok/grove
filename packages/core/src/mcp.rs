@@ -1,6 +1,10 @@
 use crate::cli::{run_cli, HELP, SESSION_MUTATE_COMMANDS};
-use crate::json::{emit_jval, julia_num_repr, parse_json, JVal, Json};
-use crate::message::{Code, Diagnostic};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::json_emit::emit_jval;
+use crate::json_number::julia_num_repr;
+use crate::json_parse::{parse_json, Json};
+use crate::json_value::JVal;
 use crate::ops::{OpResult, EXIT_ERR, EXIT_OK};
 use crate::toml::{
     bare_key, line_bracket_delta, line_without_comment, parse_line, Line, TomlVal,
