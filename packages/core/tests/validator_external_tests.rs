@@ -2,10 +2,10 @@ use grove_core::Code;
 use sha2::{Digest, Sha256};
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
-use std::process::Command;
+use std::process::{Command, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Mutex;
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime};
 
 static ENVIRONMENT: Mutex<()> = Mutex::new(());
 static DIRECTORY_SEQUENCE: AtomicU64 = AtomicU64::new(0);
@@ -100,6 +100,7 @@ struct TestDiagnostic {
 struct TestResult {
     code: i32,
     diags: Vec<TestDiagnostic>,
+    stdout: String,
     stderr: String,
 }
 
@@ -127,6 +128,7 @@ fn run_cli(arguments: &[String]) -> TestResult {
     TestResult {
         code: output.status.code().unwrap_or(1),
         diags: diagnostic.into_iter().collect(),
+        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
         stderr,
     }
 }
@@ -209,6 +211,87 @@ fn artifacts(root: &Path) -> Vec<Option<Vec<u8>>> {
     ["state.lock", "index.md", "journal.log", "glossary.md"]
         .iter()
         .map(|name| std::fs::read(root.join(".grove").join(name)).ok())
+        .collect()
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct CompleteSnapshot {
+    managed: Vec<Option<Vec<u8>>>,
+    registry: Option<Vec<u8>>,
+    transaction: Vec<(String, Option<Vec<u8>>)>,
+    cleanup: Option<Vec<u8>>,
+    lease_guard: Option<Vec<u8>>,
+    reader_slots: Vec<String>,
+    exclusive_present: bool,
+}
+
+fn transaction_snapshot(root: &Path) -> Vec<(String, Option<Vec<u8>>)> {
+    fn collect(base: &Path, path: &Path, output: &mut Vec<(String, Option<Vec<u8>>)>) {
+        if !path.exists() {
+            return;
+        }
+        let relative = path
+            .strip_prefix(base)
+            .unwrap()
+            .to_string_lossy()
+            .replace('\\', "/");
+        if path.is_dir() {
+            output.push((relative, None));
+            let mut entries = std::fs::read_dir(path)
+                .unwrap()
+                .map(|entry| entry.unwrap().path())
+                .collect::<Vec<_>>();
+            entries.sort();
+            for entry in entries {
+                collect(base, &entry, output);
+            }
+        } else {
+            output.push((relative, Some(std::fs::read(path).unwrap())));
+        }
+    }
+
+    let base = root.join(".grove");
+    let mut output = Vec::new();
+    collect(&base, &base.join("transaction"), &mut output);
+    output
+}
+
+fn complete_snapshot(home: &Path, root: &Path) -> CompleteSnapshot {
+    CompleteSnapshot {
+        managed: artifacts(root),
+        registry: std::fs::read(home.join("projects.toml")).ok(),
+        transaction: transaction_snapshot(root),
+        cleanup: std::fs::read(root.join(".grove/transaction-cleanup")).ok(),
+        lease_guard: std::fs::read(root.join(".grove/locks/.lease-mutation.lock")).ok(),
+        reader_slots: reader_slots(root)
+            .into_iter()
+            .filter_map(|path| path.file_name()?.to_str().map(str::to_string))
+            .collect(),
+        exclusive_present: root.join(".grove/locks/exclusive").exists(),
+    }
+}
+
+fn stale_exclusive(root: &Path) {
+    let slot = root.join(".grove/locks/exclusive");
+    std::fs::create_dir_all(&slot).unwrap();
+    let holder = slot.join("holder");
+    std::fs::write(&holder, "99999\n2020-01-01T00:00:00Z\n").unwrap();
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(holder)
+        .unwrap()
+        .set_modified(SystemTime::now() - Duration::from_secs(120))
+        .unwrap();
+}
+
+fn reader_slots(root: &Path) -> Vec<PathBuf> {
+    std::fs::read_dir(root.join(".grove/locks/readers"))
+        .ok()
+        .into_iter()
+        .flatten()
+        .flatten()
+        .map(|entry| entry.path())
+        .filter(|path| path.is_dir() && path.join("holder").is_file())
         .collect()
 }
 
@@ -309,6 +392,499 @@ fn run_ok(root: &Path, command: &[&str]) {
     arguments.push(format!("--root={}", root.display()));
     let result = run_cli(&arguments);
     assert_eq!(result.code, 0, "{}", result.err_rendered(false));
+}
+
+#[test]
+fn validate_runs_all_validators_in_order_with_system_precedence() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-order-home");
+    let root = temp_path("validate-order-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let before = artifacts(&root);
+    let registry_before = std::fs::read(home.join("projects.toml")).ok();
+    let record = home.join("validate-order.txt");
+    let command = quoted(&helper());
+    let record_path = quoted(&record);
+    let configuration = format!(
+        "[[validators]]\nname=\"first\"\ncommand=[\"{command}\",\"record\",\"{record_path}\",\"first\",\"deny\"]\n\
+         [[validators]]\nname=\"second\"\ncommand=[\"grove-validator-that-does-not-exist\"]\n\
+         [[validators]]\nname=\"third\"\ncommand=[\"{command}\",\"record\",\"{record_path}\",\"third\",\"allow\"]\n"
+    );
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+
+    let mut arguments = args("validate", &root);
+    arguments.push("--json".to_string());
+    let result = run_cli(&arguments);
+
+    assert_eq!(result.code, 1);
+    assert!(result.stderr.is_empty());
+    assert_eq!(std::fs::read_to_string(record).unwrap(), "first\nthird\n");
+    assert_eq!(artifacts(&root), before);
+    assert_eq!(
+        std::fs::read(home.join("projects.toml")).ok(),
+        registry_before
+    );
+    assert!(!root.join(".grove/transaction").exists());
+    assert!(!root.join(".grove/transaction-cleanup").exists());
+    let output: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+    assert_eq!(output["command"], "validate");
+    assert_eq!(output["ok"], false);
+    assert_eq!(output["validators"][0]["status"], "deny");
+    assert_eq!(output["validators"][1]["status"], "error");
+    assert_eq!(output["validators"][2]["status"], "allow");
+    assert_eq!(output["diagnostics"][0]["code"], "INVARIANT");
+    assert_eq!(output["diagnostics"][1]["code"], "SYSTEM");
+}
+
+#[test]
+fn validate_full_state_request_is_deterministic_and_read_only() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-request-home");
+    let root = temp_path("validate-request-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    run_ok(&root, &["add", "q", "--title=ACTIVE_POLICY_VIOLATION"]);
+    run_ok(&root, &["add", "q", "--title=ARCHIVED_POLICY_VIOLATION"]);
+    let lock_path = root.join(".grove/state.lock");
+    let mut state = grove_core::parse(
+        &std::fs::read_to_string(&lock_path).unwrap(),
+        grove_core::ParseMode::Strict,
+    )
+    .unwrap();
+    state.nodes.get_mut("Q-02").unwrap().archived = true;
+    std::fs::write(&lock_path, grove_core::serialize(&state)).unwrap();
+    std::fs::remove_file(root.join(".grove/glossary.md")).unwrap();
+    let before = artifacts(&root);
+    let capture = home.join("full-state.json");
+    let configuration = format!(
+        "[[validators]]\nname=\"capture\"\ncommand=[\"{}\",\"capture\",\"{}\"]\n",
+        quoted(&helper()),
+        quoted(&capture)
+    );
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+
+    let first = run_cli(&args("validate", &root));
+    let request = std::fs::read(&capture).unwrap();
+    let second = run_cli(&args("validate", &root));
+
+    assert_eq!(first.code, 0);
+    assert_eq!(first.stdout, "capture\tallow\n");
+    assert!(first.stderr.is_empty());
+    assert_eq!(second.code, 0);
+    assert_eq!(second.stdout, first.stdout);
+    assert_eq!(std::fs::read(&capture).unwrap(), request);
+    assert_eq!(artifacts(&root), before);
+    let value: serde_json::Value = serde_json::from_slice(&request).unwrap();
+    assert_eq!(value["intent"]["command"], "validate");
+    assert_eq!(value["intent"]["mode"], "full-state");
+    assert_eq!(
+        value["intent"]["root"],
+        grove_core::abspath(&root.to_string_lossy())
+    );
+    assert_eq!(value["delta"], serde_json::json!([]));
+    assert_eq!(value["staged_artifacts"], serde_json::json!([]));
+    assert_eq!(value["before"], value["candidate"]);
+    let names = ["state.lock", "index.md", "journal.log", "glossary.md"];
+    for collection in ["before", "candidate"] {
+        let entries = value[collection].as_array().unwrap();
+        assert_eq!(entries.len(), names.len());
+        for (index, name) in names.iter().enumerate() {
+            let entry = &entries[index];
+            assert_eq!(entry["name"], *name);
+            match &before[index] {
+                Some(bytes) => {
+                    assert_eq!(entry["present"], true);
+                    assert_eq!(
+                        entry["bytes"]
+                            .as_array()
+                            .unwrap()
+                            .iter()
+                            .map(|byte| byte.as_u64().unwrap() as u8)
+                            .collect::<Vec<_>>(),
+                        *bytes
+                    );
+                    assert_eq!(
+                        entry["sha256"],
+                        Sha256::digest(bytes)
+                            .iter()
+                            .map(|byte| format!("{byte:02x}"))
+                            .collect::<String>()
+                    );
+                }
+                None => {
+                    assert_eq!(entry["present"], false);
+                    assert!(entry["bytes"].is_null());
+                    assert!(entry["sha256"].is_null());
+                }
+            }
+        }
+    }
+    let state_text = String::from_utf8(before[0].clone().unwrap()).unwrap();
+    assert!(state_text.contains("ACTIVE_POLICY_VIOLATION"));
+    assert!(state_text.contains(":archive"));
+    assert!(state_text.contains("ARCHIVED_POLICY_VIOLATION"));
+}
+
+#[test]
+fn validate_empty_denial_malformed_and_pending_recovery_contracts() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-contract-home");
+    let root = temp_path("validate-contract-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let before = artifacts(&root);
+
+    let empty = run_cli(&args("validate", &root));
+    assert_eq!(empty.code, 0);
+    assert!(empty.stdout.is_empty());
+    assert!(empty.stderr.is_empty());
+
+    std::fs::write(home.join("validators.toml"), config("deny", "")).unwrap();
+    let denied = run_cli(&args("validate", &root));
+    assert_eq!(denied.code, 3);
+    assert_eq!(denied.stdout, "fixture\tdeny\n");
+    assert!(denied.stderr.contains("error INVARIANT"));
+
+    std::fs::write(home.join("validators.toml"), b"[[validators]\n").unwrap();
+    let malformed = run_cli(&args("validate", &root));
+    assert_eq!(malformed.code, 1);
+    assert!(malformed.stdout.is_empty());
+    assert!(malformed.stderr.contains("error SYSTEM"));
+
+    assert_eq!(artifacts(&root), before);
+}
+
+#[test]
+fn validate_detects_active_and_archived_state_policy_violations() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-policy-home");
+    let _environment = Environment::set(&home);
+
+    let active_root = temp_path("validate-active-root");
+    initialized(&home, &active_root);
+    run_ok(
+        &active_root,
+        &["add", "q", "--title=ACTIVE_POLICY_VIOLATION"],
+    );
+    std::fs::write(
+        home.join("validators.toml"),
+        config("deny-active-state", ""),
+    )
+    .unwrap();
+    let active_before = complete_snapshot(&home, &active_root);
+    let active = run_cli(&args("validate", &active_root));
+    assert_eq!(active.code, 3);
+    assert!(active.stderr.contains("error INVARIANT"));
+    assert_eq!(complete_snapshot(&home, &active_root), active_before);
+
+    let archived_root = temp_path("validate-archived-root");
+    initialized(&home, &archived_root);
+    run_ok(
+        &archived_root,
+        &["add", "q", "--title=ARCHIVED_POLICY_VIOLATION"],
+    );
+    let path = archived_root.join(".grove/state.lock");
+    let mut state = grove_core::parse(
+        &std::fs::read_to_string(&path).unwrap(),
+        grove_core::ParseMode::Strict,
+    )
+    .unwrap();
+    state.nodes.get_mut("Q-01").unwrap().archived = true;
+    std::fs::write(&path, grove_core::serialize(&state)).unwrap();
+    std::fs::write(
+        home.join("validators.toml"),
+        config("deny-archived-state", ""),
+    )
+    .unwrap();
+    let archived_before = complete_snapshot(&home, &archived_root);
+    let archived = run_cli(&args("validate", &archived_root));
+    assert_eq!(archived.code, 3);
+    assert!(archived.stderr.contains("error INVARIANT"));
+    assert_eq!(complete_snapshot(&home, &archived_root), archived_before);
+}
+
+#[test]
+fn validate_json_is_repeatable_for_pass_deny_system_and_lock_warning() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-json-home");
+    let root = temp_path("validate-json-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+
+    let cases = vec![
+        (config("allow", ""), 0),
+        (config("deny", ""), 3),
+        (config("malformed", ""), 1),
+        ("[[validators]\n".to_string(), 1),
+        (
+            "[[validators]]\nname=\"missing\"\ncommand=[\"grove-validator-that-does-not-exist\"]\n"
+                .to_string(),
+            1,
+        ),
+    ];
+    for (configuration, code) in cases {
+        std::fs::write(home.join("validators.toml"), configuration).unwrap();
+        let before = complete_snapshot(&home, &root);
+        let mut arguments = args("validate", &root);
+        arguments.push("--json".to_string());
+        let first = run_cli(&arguments);
+        let second = run_cli(&arguments);
+        assert_eq!(first.code, code);
+        assert_eq!(second.code, code);
+        assert!(first.stderr.is_empty());
+        assert!(second.stderr.is_empty());
+        assert_eq!(first.stdout, second.stdout);
+        assert_eq!(complete_snapshot(&home, &root), before);
+    }
+
+    std::fs::write(home.join("validators.toml"), config("allow", "")).unwrap();
+    let mut arguments = args("validate", &root);
+    arguments.push("--json".to_string());
+    stale_exclusive(&root);
+    let first = run_cli(&arguments);
+    stale_exclusive(&root);
+    let second = run_cli(&arguments);
+    assert_eq!(first.code, 0);
+    assert!(first.stderr.is_empty());
+    assert_eq!(first.stdout, second.stdout);
+    let value: serde_json::Value = serde_json::from_str(&first.stdout).unwrap();
+    assert_eq!(value["diagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(value["diagnostics"][0]["code"], "SYSTEM");
+    assert_eq!(value["diagnostics"][0]["severity"], "warning");
+    assert!(value["diagnostics"][0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("stale exclusive session lock"));
+
+    std::fs::write(home.join("validators.toml"), config("deny", "")).unwrap();
+    stale_exclusive(&root);
+    let combined_first = run_cli(&arguments);
+    stale_exclusive(&root);
+    let combined_second = run_cli(&arguments);
+    assert_eq!(combined_first.code, 3);
+    assert!(combined_first.stderr.is_empty());
+    assert_eq!(combined_first.stdout, combined_second.stdout);
+    let combined: serde_json::Value = serde_json::from_str(&combined_first.stdout).unwrap();
+    assert_eq!(combined["ok"], false);
+    assert_eq!(combined["diagnostics"].as_array().unwrap().len(), 2);
+    assert_eq!(combined["diagnostics"][0]["code"], "INVARIANT");
+    assert_eq!(combined["diagnostics"][1]["code"], "SYSTEM");
+    assert!(combined["diagnostics"][1]["text"]
+        .as_str()
+        .unwrap()
+        .contains("stale exclusive session lock"));
+}
+
+#[test]
+fn validate_json_preserves_configuration_and_missing_lock_diagnostics() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-json-failure-home");
+    let _environment = Environment::set(&home);
+
+    let configured_root = temp_path("validate-json-config-root");
+    initialized(&home, &configured_root);
+    std::fs::write(home.join("validators.toml"), "[[validators]\n").unwrap();
+    let mut configured_arguments = args("validate", &configured_root);
+    configured_arguments.push("--json".to_string());
+    let configured_first = run_cli(&configured_arguments);
+    let configured_second = run_cli(&configured_arguments);
+    assert_eq!(configured_first.code, 1);
+    assert!(configured_first.stderr.is_empty());
+    assert!(configured_first.diags.is_empty());
+    assert_eq!(configured_first.stdout, configured_second.stdout);
+    let configured: serde_json::Value = serde_json::from_str(&configured_first.stdout).unwrap();
+    let configured_diagnostics = configured["diagnostics"].as_array().unwrap();
+    assert!(!configured_diagnostics.is_empty());
+    assert!(configured_diagnostics
+        .iter()
+        .all(|diagnostic| diagnostic["code"] == "SYSTEM"));
+
+    std::fs::remove_file(home.join("validators.toml")).unwrap();
+    let missing_root = temp_path("validate-json-missing-lock-root");
+    let mut missing_arguments = args("validate", &missing_root);
+    missing_arguments.push("--json".to_string());
+    let missing_first = run_cli(&missing_arguments);
+    let missing_second = run_cli(&missing_arguments);
+    assert_eq!(missing_first.code, 1);
+    assert!(missing_first.stderr.is_empty());
+    assert!(missing_first.diags.is_empty());
+    assert_eq!(missing_first.stdout, missing_second.stdout);
+    let missing: serde_json::Value = serde_json::from_str(&missing_first.stdout).unwrap();
+    let missing_diagnostics = missing["diagnostics"].as_array().unwrap();
+    assert!(!missing_diagnostics.is_empty());
+    assert!(missing_diagnostics
+        .iter()
+        .all(|diagnostic| diagnostic["code"] == "SYSTEM"));
+}
+
+#[test]
+fn validate_refuses_transaction_and_cleanup_recovery_without_changes() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-recovery-home");
+    let _environment = Environment::set(&home);
+
+    let transaction_root = temp_path("validate-transaction-root");
+    initialized(&home, &transaction_root);
+    let transaction = transaction_root.join(".grove/transaction");
+    std::fs::create_dir(&transaction).unwrap();
+    std::fs::write(transaction.join("phase"), b"staged\n").unwrap();
+    std::fs::write(transaction.join("manifest"), b"sentinel").unwrap();
+    let transaction_before = complete_snapshot(&home, &transaction_root);
+    let transaction_result = run_cli(&args("validate", &transaction_root));
+    assert_eq!(transaction_result.code, 1);
+    assert!(transaction_result.stderr.contains("error SYSTEM"));
+    assert_eq!(
+        complete_snapshot(&home, &transaction_root),
+        transaction_before
+    );
+
+    let cleanup_root = temp_path("validate-cleanup-root");
+    initialized(&home, &cleanup_root);
+    std::fs::write(cleanup_root.join(".grove/transaction-cleanup"), b"sentinel").unwrap();
+    let cleanup_before = complete_snapshot(&home, &cleanup_root);
+    let cleanup_result = run_cli(&args("validate", &cleanup_root));
+    assert_eq!(cleanup_result.code, 1);
+    assert!(cleanup_result.stderr.contains("error SYSTEM"));
+    assert_eq!(complete_snapshot(&home, &cleanup_root), cleanup_before);
+}
+
+#[test]
+fn validate_shared_lock_blocks_writer_until_validator_releases() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-concurrency-home");
+    let root = temp_path("validate-concurrency-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let started = home.join("validator-started");
+    let release = home.join("validator-release");
+    let configuration = format!(
+        "[[validators]]\nname=\"block\"\ncommand=[\"{}\",\"block\",\"{}\",\"{}\"]\ntimeout_ms=15000\n",
+        quoted(&helper()),
+        quoted(&started),
+        quoted(&release)
+    );
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+    let before = artifacts(&root);
+
+    let mut validation = Command::new(env!("CARGO_BIN_EXE_grove"))
+        .args(args("validate", &root))
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !started.is_file() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(started.is_file());
+    let exclusive = root.join(".grove/locks/exclusive");
+    assert!(!exclusive.exists());
+    let validator_readers = reader_slots(&root);
+    assert!(!validator_readers.is_empty());
+
+    let mut writer_arguments = vec![
+        "add".to_string(),
+        "q".to_string(),
+        "--title=writer".to_string(),
+    ];
+    writer_arguments.push(format!("--root={}", root.display()));
+    let mut writer = Command::new(env!("CARGO_BIN_EXE_grove"))
+        .args(writer_arguments)
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let reservation_deadline = Instant::now() + Duration::from_secs(5);
+    while !exclusive.join("holder").is_file() && Instant::now() < reservation_deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(exclusive.join("holder").is_file());
+    assert!(validator_readers
+        .iter()
+        .all(|slot| slot.is_dir() && slot.join("holder").is_file()));
+    assert_eq!(artifacts(&root), before);
+
+    std::fs::write(&release, b"release").unwrap();
+    assert!(validation.wait().unwrap().success());
+    assert!(writer.wait().unwrap().success());
+    assert!(!exclusive.exists());
+    assert_ne!(artifacts(&root), before);
+}
+
+#[test]
+fn validate_shared_ownership_loss_overrides_policy_while_writer_publishes() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-fence-home");
+    let root = temp_path("validate-fence-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let started = home.join("validator-started");
+    let release = home.join("validator-release");
+    let configuration = format!(
+        "[[validators]]\nname=\"block\"\ncommand=[\"{}\",\"block\",\"{}\",\"{}\"]\ntimeout_ms=15000\n",
+        quoted(&helper()),
+        quoted(&started),
+        quoted(&release)
+    );
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+    let before = artifacts(&root);
+    let mut validation_arguments = args("validate", &root);
+    validation_arguments.push("--json".to_string());
+    let validation = Command::new(env!("CARGO_BIN_EXE_grove"))
+        .args(validation_arguments)
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .unwrap();
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !started.is_file() && Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(started.is_file());
+    let readers = reader_slots(&root);
+    assert_eq!(readers.len(), 1);
+    let displaced = root.join(".grove/locks/readers/.displaced-reader");
+    std::fs::rename(&readers[0], &displaced).unwrap();
+    std::fs::remove_file(home.join("validators.toml")).unwrap();
+
+    let writer = Command::new(env!("CARGO_BIN_EXE_grove"))
+        .args([
+            "add".to_string(),
+            "q".to_string(),
+            "--title=writer".to_string(),
+            format!("--root={}", root.display()),
+        ])
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .unwrap();
+    let writer_output = writer.wait_with_output().unwrap();
+    assert!(writer_output.status.success());
+    assert_ne!(artifacts(&root), before);
+
+    std::fs::write(&release, b"release").unwrap();
+    let validation_output = validation.wait_with_output().unwrap();
+    assert_eq!(validation_output.status.code(), Some(1));
+    assert!(validation_output.stderr.is_empty());
+    let value: serde_json::Value = serde_json::from_slice(&validation_output.stdout).unwrap();
+    assert_eq!(value["ok"], false);
+    let diagnostics = value["diagnostics"].as_array().unwrap();
+    assert_eq!(diagnostics.len(), 1);
+    assert_eq!(diagnostics[0]["code"], "SYSTEM");
+    assert!(diagnostics[0]["text"]
+        .as_str()
+        .unwrap()
+        .contains("shared session lock ownership was lost"));
 }
 
 #[test]

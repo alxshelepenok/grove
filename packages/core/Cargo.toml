@@ -6,6 +6,7 @@ license = "AGPL-3.0-only"
 publish = false
 
 [dependencies]
+fs2 = "0.4"
 serde = { version = "1", features = ["derive"] }
 sha2 = "0.11"
 toml = "0.8"

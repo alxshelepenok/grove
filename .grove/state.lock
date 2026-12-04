@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:c094095b4c023b348ed898e0c407e859113034932dbfe896f01c9515f54d97ee
+# checksum: sha256:801a4f0de40303708d8a9482042f56dab986ab71f9085934fe89021098c1a1d4
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -31,7 +31,7 @@ g G-52 status=verified fitness_kind=manual t_created=2026-10-26T01:41:46Z t_upda
 g G-53 status=partial fitness_kind=count t_created=2026-12-03T13:53:47Z t_updated=2026-12-03T19:34:21Z "Configured validators reject unsafe Grove state before durable mutation"
   area: A-03
   fitness_target: 4
-  fitness_current: 1
+  fitness_current: 3
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -609,7 +609,7 @@ w W-234 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:
   plan:
     | Introduce mutation intent and plan types, route current handlers through them, stage all managed artifacts, implement ordered multi-project locking and recovery, then remove direct durable writes.
 
-w W-235 type=feature status=progress cynefin=complicated session=mcp-86164-89019022 session_at=2026-12-03T19:34:27Z t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T19:34:27Z "Load and enforce user-configured validators"
+w W-235 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T22:51:26Z "Load and enforce user-configured validators"
   goals: G-53
   fitness: G-53=+1
   surface: packages/core/src, packages/core/tests
@@ -626,10 +626,18 @@ w W-235 type=feature status=progress cynefin=complicated session=mcp-86164-89019
     | Test GROVE_HOME discovery, arrays-of-tables parsing, file order, missing and empty files, malformed and duplicate entries, canonical linked-config resolution, and absence of project overrides.
     | Exercise allow, deny, timeout, nonzero exit, invalid UTF-8, malformed or multiple JSON values, oversized output, excess diagnostics, environment stripping, and paths with spaces on Windows and Unix.
     | For every failure class compare lock, index, journal, and glossary bytes before and after the attempted mutation.
+  evidence:
+    | Strict validator configuration and protocol are implemented in `packages/core/src/validators.rs`: only literal ordered `[[validators]]` is accepted from `$GROVE_HOME/validators.toml`; deterministic `grove-candidate-validation-v1` requests and strict allow/deny verdicts map denial to INVARIANT and operational failures to SYSTEM.
+    | External-validator coverage in `packages/core/tests/validator_external_tests.rs` verifies init, ordinary, journal-only, glossary, repair, undo, render, archive, revalidate, and promotion paths; representative refusal classes preserve `state.lock`, `index.md`, `journal.log`, and `glossary.md` presence and bytes and leave no transaction bookkeeping.
+    | Windows lifecycle tests verify suspended native creation, Job assignment before resume, checked bounded cleanup, argument quoting, and injected creation, assignment, termination, wait, and exit-code failures; 14 validator unit/native tests passed.
+    | GitHub Actions run 47220103916 passed the native validator matrix for commit `6a0f4e3d5bcb3c2c37cf3afd46b7d023744eff02`: Ubuntu job 144659777523 passed 12 tests, macOS ARM64 job 144659776038 passed 13 tests, and macOS x64 job 144659777313 passed 13 tests.
+    | `cargo test --workspace --locked` passed with 594 tests and one intentional ignored helper; `cargo fmt --all -- --check`, workspace Clippy with warnings denied, `ge format --md --check .`, and `git diff --check` passed.
+    | `ge review --rust-coupling --rust-tests` passed with grade S, zero critical or high findings, zero cycles, and zero Rust test-layout findings; repeated and concurrent external suites left zero runner, helper-directory, and helper-process residue.
+    | Transaction implementation and tests are co-located at `packages/core/src/transaction/mod.rs` and `packages/core/src/transaction/tests/mod.rs`; validator and legacy JSON fixtures are organized under `packages/core/tests/fixtures/` with no active wave2b or support-directory references.
   plan:
     | Add validator configuration types and parser, define canonical request and response models, implement the bounded process strategy, and connect it to the transaction candidate phase.
 
-w W-236 type=feature status=ready cynefin=clear t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T13:55:30Z "Expose full-state validation through CLI and MCP"
+w W-236 type=feature status=done cynefin=clear t_created=2026-12-03T13:54:35Z t_updated=2026-12-04T22:04:01Z "Expose full-state validation through CLI and MCP"
   goals: G-53
   fitness: G-53=+1
   surface: packages/core/src, packages/mcp/src, packages/core/tests, packages/mcp/tests, docs/specification.md
@@ -645,6 +653,13 @@ w W-236 type=feature status=ready cynefin=clear t_created=2026-12-03T13:54:35Z t
   evidence_strategy:
     | Run CLI and MCP fixtures for no validators, pass, deny, malformed configuration, process failure, active and archived violations, deterministic JSON, stderr separation, and complete non-mutation.
     | Verify existing check outputs and exits remain byte-compatible where the new command is not invoked.
+  evidence:
+    | AC 1: CLI validation fixtures verified complete active and archived snapshots and unchanged lock, index, journal, glossary, registry, and transaction artifacts.
+    | AC 2: CLI fixtures observed exit 0 for success, exit 3 with INVARIANT diagnostics for denial, and exit 1 with SYSTEM diagnostics for configuration and runner failures.
+    | AC 3: Repeated JSON validation fixtures produced identical single results containing `command`, validator results, and structured diagnostics with no stderr duplication.
+    | AC 4: MCP parity fixtures matched CLI output, diagnostics, and exits for success, denial, and runner failure in text and JSON modes.
+    | AC 5: Existing check text/JSON and invariant corpus tests passed unchanged.
+    | AC 6: Help, specification, command classification, MCP catalog, role-configuration, and validation tests all passed with `validate` represented as a distinct read-only command.
   plan:
     | Add the read-only command to dispatch and MCP catalogs, reuse the validator runner in full-state mode, define result rendering, and update the normative specification.
 
@@ -1062,7 +1077,7 @@ d D-62 status=accepted t_created=2026-12-03T16:04:54Z t_updated=2026-12-03T16:05
   validation:
     | Compare coupling metrics with commit `8404e5fe06c41228dd2278f89f676c25e26fec27`; require grade S, A, or B, no cycles, no critical or high findings, and no Rust test-layout findings together with green workspace tests and Clippy.
 
-d D-63 status=accepted t_created=2026-12-03T22:09:13Z t_updated=2026-12-03T22:09:14Z "Treat configured validators as trusted user executables"
+d D-63 status=accepted t_created=2026-12-03T22:09:13Z t_updated=2026-12-03T22:51:26Z "Treat configured validators as trusted user executables"
   context:
     | D-61 requires direct executable validators with bounded time, output, diagnostics, and environment; it does not define a hostile-code sandbox or promise containment against deliberate same-user attacks.
     | Review expanded W-235 toward adversarial descendants that escape process groups, stop supervisors, or forge same-user files, which introduced deprecated macOS sandbox dependencies and substantial out-of-scope supervisor complexity.
@@ -1715,6 +1730,7 @@ e W-234 blocks W-235 t_created=2026-12-03T13:55:19Z
 e W-234 implements D-60 t_created=2026-12-03T13:55:18Z
 e W-235 blocks W-236 t_created=2026-12-03T13:55:19Z
 e W-235 implements D-61 t_created=2026-12-03T13:55:18Z
+e W-235 implements D-63 t_created=2026-12-03T22:51:26Z
 e W-236 blocks W-237 t_created=2026-12-03T13:55:19Z
 e W-236 implements D-61 t_created=2026-12-03T13:55:18Z
 e W-237 implements D-60 t_created=2026-12-03T13:55:18Z

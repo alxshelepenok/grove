@@ -375,6 +375,20 @@ const TOOL_SPECS: &[ToolSpec] = &[
         required: &[],
     },
     ToolSpec {
+        cmd: "validate",
+        title: "Run external validators",
+        desc: "Run every configured external validator in file order over the complete current state, including archived records. Read-only and refuses pending transaction recovery. Returns one ordered result per validator; exit 0 means all allow, exit 3 means at least one denial, and exit 1 means a configuration, runner, or protocol failure.",
+        ann: RO,
+        props: &[Prop {
+            key: "json",
+            cli: "json",
+            typ: PropType::Bool,
+            desc: "return the deterministic CLI JSON validation result",
+            choices: &[],
+        }],
+        required: &[],
+    },
+    ToolSpec {
         cmd: "status",
         title: "Status summary",
         desc: "One-screen markdown project summary: work in progress, alignment triggers and invariant notes, prefixed by the embedded-skill banner. stats is the historical counterpart; check is pass-or-fail on invariants.",

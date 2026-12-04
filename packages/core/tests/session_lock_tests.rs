@@ -1,7 +1,9 @@
+use fs2::FileExt;
 use grove_core::{
-    acquire_exclusive, acquire_exclusive_with_limit, acquire_shared, ensure_exclusive_ownership,
-    release_exclusive, release_shared, run_cli, run_cli_session_locked, with_session_locks_enabled,
-    CliCtx, Code, COMMAND_NAMES, SESSION_MUTATE_COMMANDS, SESSION_READ_COMMANDS,
+    acquire_exclusive, acquire_exclusive_with_limit, acquire_shared, acquire_shared_with_limit,
+    ensure_exclusive_ownership, ensure_shared_ownership, release_exclusive, release_shared,
+    run_cli, run_cli_session_locked, with_session_locks_enabled, CliCtx, Code, COMMAND_NAMES,
+    SESSION_MUTATE_COMMANDS, SESSION_READ_COMMANDS,
 };
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
@@ -278,6 +280,204 @@ fn cross_process_lock_holder_process() {
 }
 
 #[test]
+#[ignore]
+fn waiting_writer_process() {
+    let Ok(root) = std::env::var("GROVE_WAITING_WRITER_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    let ctx = ctx_of(&root);
+    let mut warnings = Vec::new();
+    let hold = acquire_exclusive(&ctx, &mut warnings).unwrap();
+    std::fs::write(root.join("writer-publication"), b"published").unwrap();
+    release_exclusive(hold);
+}
+
+#[test]
+#[ignore]
+fn renewing_shared_holder_process() {
+    let Ok(root) = std::env::var("GROVE_RENEWING_READER_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    let ctx = ctx_of(&root);
+    let mut warnings = Vec::new();
+    let hold = acquire_shared(&ctx, &mut warnings).unwrap();
+    std::fs::write(root.join("reader-ready"), b"ready").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(20);
+    while !root.join("release-reader").exists() {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    let result = with_session_locks_enabled(|| ensure_shared_ownership(&ctx));
+    assert!(result.is_ok());
+    release_shared(hold);
+}
+
+#[test]
+#[ignore]
+fn advisory_lock_holder_process() {
+    let Ok(root) = std::env::var("GROVE_ADVISORY_LOCK_ROOT") else {
+        return;
+    };
+    let root = PathBuf::from(root);
+    let locks = locks_dir(&root);
+    std::fs::create_dir_all(&locks).unwrap();
+    let file = std::fs::OpenOptions::new()
+        .create(true)
+        .truncate(false)
+        .read(true)
+        .write(true)
+        .open(locks.join(".lease-mutation.lock"))
+        .unwrap();
+    FileExt::lock_exclusive(&file).unwrap();
+    std::fs::write(root.join("advisory-ready"), b"ready").unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !root.join("release-advisory").exists() {
+        assert!(std::time::Instant::now() < deadline);
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    FileExt::unlock(&file).unwrap();
+}
+
+#[test]
+fn cross_process_advisory_contention_returns_system_failure_within_bound() {
+    let root = temp_root("cross-process-advisory");
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "advisory_lock_holder_process",
+            "--nocapture",
+        ])
+        .env("GROVE_ADVISORY_LOCK_ROOT", &root)
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !root.join("advisory-ready").exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(root.join("advisory-ready").is_file());
+    let started = std::time::Instant::now();
+    let mut warnings = Vec::new();
+    let failure = acquire_shared_with_limit(&ctx_of(&root), &mut warnings, 1).unwrap_err();
+    assert!(started.elapsed() < Duration::from_millis(500));
+    assert_eq!(
+        failure.diag.text,
+        "session lease mutation lock could not be acquired"
+    );
+    assert!(failure
+        .diag
+        .details
+        .iter()
+        .any(|(key, value)| key == "reason" && value.contains("contended")));
+    std::fs::write(root.join("release-advisory"), b"release").unwrap();
+    assert!(child.wait().unwrap().success());
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn renewed_cross_process_reader_is_not_pruned() {
+    let root = temp_root("renewed-cross-process-reader");
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "renewing_shared_holder_process",
+            "--nocapture",
+        ])
+        .env("GROVE_RENEWING_READER_ROOT", &root)
+        .spawn()
+        .unwrap();
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !root.join("reader-ready").exists() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(root.join("reader-ready").is_file());
+    let reader = std::fs::read_dir(locks_dir(&root).join("readers"))
+        .unwrap()
+        .flatten()
+        .map(|entry| entry.path())
+        .find(|path| path.is_dir())
+        .unwrap();
+    let holder = reader.join("holder");
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&holder)
+        .unwrap()
+        .set_modified(SystemTime::now() - Duration::from_secs(120))
+        .unwrap();
+    let renewal_deadline = std::time::Instant::now() + Duration::from_secs(15);
+    while std::fs::metadata(&holder)
+        .and_then(|metadata| metadata.modified())
+        .map(|modified| modified < SystemTime::now() - Duration::from_secs(5))
+        .unwrap_or(true)
+        && std::time::Instant::now() < renewal_deadline
+    {
+        std::thread::sleep(Duration::from_millis(20));
+    }
+    assert!(
+        std::fs::metadata(&holder).unwrap().modified().unwrap()
+            >= SystemTime::now() - Duration::from_secs(5)
+    );
+    let ctx = ctx_of(&root);
+    let mut warnings = Vec::new();
+    assert!(acquire_exclusive_with_limit(&ctx, &mut warnings, 10).is_err());
+    assert!(reader.is_dir());
+    std::fs::write(root.join("release-reader"), b"release").unwrap();
+    assert!(child.wait().unwrap().success());
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
+fn terminated_reserved_writer_is_recovered_by_stale_pruning() {
+    let root = temp_root("terminated-reserved-writer");
+    let ctx = ctx_of(&root);
+    let mut reader_warnings = Vec::new();
+    let reader = acquire_shared(&ctx, &mut reader_warnings).unwrap();
+    let mut child = std::process::Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--ignored",
+            "--exact",
+            "waiting_writer_process",
+            "--nocapture",
+        ])
+        .env("GROVE_WAITING_WRITER_ROOT", &root)
+        .spawn()
+        .unwrap();
+    let holder = locks_dir(&root).join("exclusive").join("holder");
+    let deadline = std::time::Instant::now() + Duration::from_secs(10);
+    while !holder.is_file() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(holder.is_file());
+    assert!(!root.join("writer-publication").exists());
+    child.kill().unwrap();
+    child.wait().unwrap();
+    assert!(holder.is_file());
+    release_shared(reader);
+
+    std::fs::OpenOptions::new()
+        .write(true)
+        .open(&holder)
+        .unwrap()
+        .set_modified(SystemTime::now() - Duration::from_secs(120))
+        .unwrap();
+    let mut recovery_warnings = Vec::new();
+    let recovered = acquire_shared(&ctx, &mut recovery_warnings).unwrap();
+    assert!(recovery_warnings.iter().any(|diagnostic| {
+        diagnostic.code == Code::System
+            && diagnostic
+                .text
+                .contains("broke a stale exclusive session lock")
+    }));
+    assert!(!locks_dir(&root).join("exclusive").exists());
+    assert!(!root.join("writer-publication").exists());
+    release_shared(recovered);
+    std::fs::remove_dir_all(root).unwrap();
+}
+
+#[test]
 fn expired_cross_process_owner_is_fenced_before_mutation() {
     let _guard = ENV_LOCK.lock().unwrap();
     let root = temp_root("cross-process-expiry");
@@ -348,19 +548,19 @@ fn exclusive_blocks_shared_until_release() {
     let mut warn = Vec::new();
     let h = acquire_exclusive(&ctx, &mut warn).unwrap();
     let (tx, rx) = std::sync::mpsc::channel();
+    let (started_tx, started_rx) = std::sync::mpsc::channel();
     let root2 = root.clone();
     let th = std::thread::spawn(move || {
         let ctx2 = ctx_of(&root2);
         let mut w2 = Vec::new();
+        started_tx.send(()).unwrap();
         let hold = acquire_shared(&ctx2, &mut w2).unwrap();
         tx.send(()).unwrap();
         hold
     });
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(
-        rx.try_recv().is_err(),
-        "shared must wait while exclusive held"
-    );
+    started_rx.recv_timeout(Duration::from_secs(5)).unwrap();
+    assert!(locks_dir(&root).join("exclusive/holder").is_file());
+    assert!(rx.try_recv().is_err());
     release_exclusive(h);
     let _shared = th.join().unwrap();
     rx.recv().unwrap();
@@ -382,11 +582,13 @@ fn shared_blocks_exclusive_until_release() {
         tx.send(()).unwrap();
         hold
     });
-    std::thread::sleep(Duration::from_millis(300));
-    assert!(
-        rx.try_recv().is_err(),
-        "exclusive must wait while shared held"
-    );
+    let holder = locks_dir(&root).join("exclusive/holder");
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !holder.is_file() && std::time::Instant::now() < deadline {
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(holder.is_file());
+    assert!(rx.try_recv().is_err());
     release_shared(h);
     let _excl = th.join().unwrap();
     rx.recv().unwrap();

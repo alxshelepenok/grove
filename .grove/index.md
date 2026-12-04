@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 57 | validated B 1 · answered Q 6 · accepted D 30 · active Discovery 20 |
-| V (uncertainty) | 13 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 4 |
+| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 4 | 3 | C: validated B 0 · answered Q 0 · accepted D 3 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 3 |
+| A-03 | Rust core | 5 | 1 | C: validated B 0 · answered Q 0 · accepted D 4 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -34,13 +34,13 @@
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
 | G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
-| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=1 target=4 | partial |
+| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=3 target=4 | partial |
 
 ## Work items
 
 | ID | Type | Title | Goals | Cynefin | DoR | Status | Critical |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed |  |
+| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed | ★ |
 | W-05 | refactor | Adjacency-list max-flow and lazy min-fill for treewidth | G-17 | complicated | ⊥ | proposed |  |
 | W-192 | feature | Parse mcp.toml tool config | G-44 | clear | ⊤ | done |  |
 | W-193 | feature | Filter grove-mcp tools by role | G-44 | clear | ⊤ | done |  |
@@ -72,9 +72,9 @@
 | W-232 | bug | Julia diff attribute details drift in Linux CI | G-52 | clear | ⊤ | done |  |
 | W-233 | bug | MCP structured results omit primary tool output | G-52 | complicated | ⊤ | done |  |
 | W-234 | feature | Centralize Grove mutations in a staged transaction | G-53 | complicated | ⊤ | done |  |
-| W-235 | feature | Load and enforce user-configured validators | G-53 | complicated | ⊤ | progress | ★ |
-| W-236 | feature | Expose full-state validation through CLI and MCP | G-53 | clear | ⊤ | ready | ★ |
-| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | ready | ★ |
+| W-235 | feature | Load and enforce user-configured validators | G-53 | complicated | ⊤ | done |  |
+| W-236 | feature | Expose full-state validation through CLI and MCP | G-53 | clear | ⊤ | done |  |
+| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | ready |  |
 | W-238 | refactor | Decouple Rust public state model and split oversized tests | G-53 | complicated | ⊤ | done |  |
 
 ## Decisions
@@ -226,7 +226,7 @@ graph TD
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
-  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature
+  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
   W_193["W-193: Filter grove-mcp tools by role"]:::done
@@ -258,9 +258,9 @@ graph TD
   W_232["W-232: Julia diff attribute details drift in Linux CI"]:::done
   W_233["W-233: MCP structured results omit primary tool output"]:::done
   W_234["W-234: Centralize Grove mutations in a staged transaction"]:::done
-  W_235["W-235: Load and enforce user-configured validators"]:::progress,critical
-  W_236["W-236: Expose full-state validation through CLI and MCP"]:::ready,critical
-  W_237["W-237: Mirror validator behavior in the Julia reference"]:::ready,critical
+  W_235["W-235: Load and enforce user-configured validators"]:::done
+  W_236["W-236: Expose full-state validation through CLI and MCP"]:::done
+  W_237["W-237: Mirror validator behavior in the Julia reference"]:::ready
   W_238["W-238: Decouple Rust public state model and split oversized tests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
@@ -569,6 +569,7 @@ graph TD
   W_234 -->|implements| D_60
   W_235 ==>|blocks| W_236
   W_235 -->|implements| D_61
+  W_235 -->|implements| D_63
   W_236 ==>|blocks| W_237
   W_236 -->|implements| D_61
   W_237 -->|implements| D_60
@@ -649,7 +650,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_235,W_236,W_237 critical
+  class W_04 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

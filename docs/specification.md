@@ -758,14 +758,14 @@ Other command flags are `packet --cone --cone-depth --cone-max`, `diff --since`,
 
 ### 8.2 Exit codes
 
-| Code | Meaning                                                   |
-| ---- | --------------------------------------------------------- |
-| 0    | Success.                                                  |
-| 1    | Generic error, including bad arguments and missing files. |
-| 2    | Checksum mismatch on verified load.                       |
-| 3    | Invariant violation from `check` or failed undo inverse.  |
-| 4    | Guard refusal.                                            |
-| 5    | Not found where the command performs that check.          |
+| Code | Meaning                                                        |
+| ---- | -------------------------------------------------------------- |
+| 0    | Success.                                                       |
+| 1    | Generic or validator configuration, runner, or protocol error. |
+| 2    | Checksum mismatch on verified load.                            |
+| 3    | Invariant violation, validator denial, or failed undo inverse. |
+| 4    | Guard refusal.                                                 |
+| 5    | Not found where the command performs that check.               |
 
 ### 8.3 Mutation commands
 
@@ -840,6 +840,7 @@ empty-value removal.
 | `list KIND`                 | Nodes with optional status and Cynefin filters.                                       |
 | `graph`                     | Mermaid projection.                                                                   |
 | `check`                     | Checksum and machine-checkable invariants, edge integrity, anchors, and decay.        |
+| `validate`                  | Every configured external validator over the complete current state.                  |
 | `stats`                     | Read-only telemetry from journal and current lock.                                    |
 | `diff --since=REF`          | Structural changes against a Git ref, default `HEAD`.                                 |
 | `log [ID] --limit=N`        | Newest-first node, edge, and journal timeline; zero disables the cap.                 |
@@ -872,7 +873,59 @@ reordering. `log ID` also matches identifiers inside inverse payloads. `stats`
 never writes project state; missing or malformed journal data is tolerated and
 counted where applicable.
 
-### 8.5 JSON envelopes
+### 8.5 External state validation
+
+`validate` is distinct from `check`. `check` remains limited to the lock
+checksum and built-in structural rules. `validate` reads
+`$GROVE_HOME/validators.toml` and runs every `[[validators]]` entry in file
+order. A missing or whitespace-only file configures no validators and succeeds
+with an empty result list. Invalid TOML, unknown fields, duplicate names, an
+empty command, or an out-of-range resource limit is a configuration failure.
+
+Each validator receives the external validation protocol on standard input and
+returns its strict verdict on standard output. The request protocol is
+`grove-candidate-validation-v1`. Its intent has command `validate`, normalized
+project root, and mode `full-state`. The `before` and `candidate` artifact
+arrays are identical complete snapshots of `state.lock`, `index.md`,
+`journal.log`, and `glossary.md`; absent optional artifacts are represented
+explicitly. `state.lock` contains both active and archived records. `delta` and
+`staged_artifacts` are empty. This mode distinguishes a current-state validation
+from automatic candidate-mutation validation while reusing the same
+configuration, process runner, resource bounds, request serialization, and
+verdict protocol.
+
+The verdict has exactly `protocol`, `decision`, and `diagnostics`. The protocol
+must match the request protocol. Decision is `allow` with no diagnostics or
+`deny` with at least one structured diagnostic. Invalid UTF-8 or JSON, unknown
+or duplicate fields, unsupported values, resource-limit excess, timeout, missing
+executable, nonzero process exit, or malformed diagnostics is an operational
+failure.
+
+All validators run where safely possible, including after a denial or an
+operational failure. One ordered result is emitted per configured validator.
+Each result contains `name`, a status of `allow`, `deny`, or `error`, and its
+structured diagnostics. Exit 1 takes precedence when any result is `error`;
+otherwise any `deny` returns exit 3; all `allow` results, including the empty
+list, return exit 0. Denials use `INVARIANT`; configuration, runner, and
+protocol failures use `SYSTEM`.
+
+The command holds shared read ownership for its complete snapshot and validator
+run, so it cannot race a writer. It never upgrades to exclusive ownership and
+never stages, recovers, cleans up, renders, rewrites, or journals a transaction.
+Pending transaction recovery is a `SYSTEM` failure and remains untouched.
+Validation does not rewrite the lock, index, journal, glossary, project
+registry, or transaction bookkeeping.
+
+Text output writes one tab-separated `name` and status line to standard output
+per validator in file order. Diagnostics use the normal diagnostic channel. JSON
+output is one deterministic object with `command`, `ok`, `validators`, and
+aggregate `diagnostics`; diagnostics are not duplicated on standard error. It
+contains no timestamps, durations, process identifiers, or machine paths other
+than the normalized project identity already present in the validator request.
+The aggregate includes diagnostics produced while acquiring or releasing shared
+ownership, including stale-lock warnings, exactly once.
+
+### 8.6 JSON envelopes
 
 Read commands supporting `--json` emit one UTF-8 JSON object on success and
 include `command`. Exit codes are unchanged. `check` failure returns exit 3 with
@@ -942,6 +995,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
 | `check`          | `ok`, `errors`.                                                                                                  |
+| `validate`       | `ok`, `validators:[{name,status,diagnostics}]`, `diagnostics`.                                                   |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
 | `specification`  | `mode`, `markdown`.                                                                                              |
 | `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
@@ -957,11 +1011,17 @@ contain `goal` and `paths`.
 `surprise_series`, `cv_series`, and `replay_failures`. Undefined rates are null.
 Replay failures are counted rather than fatal.
 
-### 8.6 MCP transport
+### 8.7 MCP transport
 
 `grove-mcp` exposes the command interface one-to-one as `mcp__grove__*` tools
 over newline-delimited JSON-RPC on stdio. Supported protocol versions are
 `2024-11-05`, `2025-03-26`, and `2025-06-18`.
+
+The `validate` tool invokes the same core command path as the CLI. Its ordered
+output, structured diagnostics, and numeric exits are identical to the CLI text
+contract. Its optional `json` Boolean selects the identical deterministic JSON
+contract; diagnostics embedded in that output are not duplicated in the MCP
+envelope diagnostic array.
 
 Methods are `initialize`, `notifications/initialized`, `ping`, `tools/list`, and
 `tools/call`. Tool argument and Grove guard failures are tool results with

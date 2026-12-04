@@ -16,7 +16,8 @@ use crate::transaction::{commit, ManagedCandidate, MutationIntent, TransactionOu
 
 pub const EXIT_CHECKSUM: i32 = 2;
 
-pub const HELP: &str = "grove (graph-driven reasoning over verified evidence)\n\nRead:\n  ready                        list work items ready to start (critical first)\n  next                         propose single next W with full execution packet\n  packet    <W-NN>             full execution packet for a W [--cone --cone-depth=N --cone-max=N]\n  deps      <ID>               transitive blocks-predecessors\n  impact    <ID>               transitive blocks-successors\n  path                         critical path (longest unfinished blocks chain)\n  triage                       rank open W by discovery need (cov, \u{3c7}, fragility; read-only advisory)\n  dor       <W-NN>             DoR conjunct breakdown\n  show      <ID>               record dump\n  list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]\n  check                        verify lock checksum and invariants\n  graph                        print mermaid block\n  status                       summary: progress work, alignment triggers, invariant notes\n  stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)\n  diff                         structural diff vs git ref (--since=REF, default HEAD)\n  projects                     registry table: name, path, last opened\n  skill     [--install=<dir>]  print the agent skill or install it with specification.md\n  specification                print the embedded normative specification\n  log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)\n  gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]\n\nMutate:\n  init                                       create .grove/state.lock + index.md + glossary.md [--id-stride=N] [--id-offset=K] [--id-width=W]\n  add         <kind> --title=\"\u{2026}\" [...]       create node; prints assigned ID\n  set         <ID> <key>=<value>             guarded transitions\n  field       <ID> <field> add|rm|clear \"\u{2026}\"  append one entry, remove the nth, or clear all\n  link        <from> <label> <to>            labels: blocks|implements|asks|tests|targets|produces|causes|supersedes|distills\n  unlink      <from> <label> <to>            remove an edge\n  evidence    <W-NN> \"\u{2026}\"                     append evidence line\n  fitness     <W-NN> <G-NN> <\u{b1}N>             set per-goal delta\n  archive     <G-NN>                         archive G + exclusive w/d/q/b/t (requires distillation: a linked Discovery or `grove distill G-NN --null`)\n  distill     <G-NN> [--null]                distillation worksheet for a verified goal; --null writes a null-distill attestation (journal, non-mutation)\n  renumber    <ID> --to=<NEW-ID>             rewrite record + refs (not if id in done evidence)\n  undo        [--steps=N]                    revert last N mutations (truncates `.grove/journal.log`)\n  resume      <W-NN>                         adopt session token on a `progress` W (journal undo restores prior claim)\n  handoff     <W-NN> --to=<token>            transfer ownership (holder only)\n  revert      <W-NN>                         `progress` -> `ready`, clear session (holder or stale claim)\n  revalidate  <Y-NN> --surface=\u{2026}|--from=ID   `stale` Discovery -> `active`, paid with a fresh anchor\n  promote     <Y-NN> --to=<project>          copy a Discovery into another project with origin provenance; copy starts `proposed`\n  glossary    rename <old> <new>             rewrite glossary.md term + Discovery tags atomically\n  render                                     regenerate index.md\n  repair      --confirm                      accept current lock contents (recompute checksum)\n\nGlobal flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)\nRoot resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.\n";
+pub const HELP: &str = "grove (graph-driven reasoning over verified evidence)\n\nRead:\n  ready                        list work items ready to start (critical first)\n  next                         propose single next W with full execution packet\n  packet    <W-NN>             full execution packet for a W [--cone --cone-depth=N --cone-max=N]\n  deps      <ID>               transitive blocks-predecessors\n  impact    <ID>               transitive blocks-successors\n  path                         critical path (longest unfinished blocks chain)\n  triage                       rank open W by discovery need (cov, \u{3c7}, fragility; read-only advisory)\n  dor       <W-NN>             DoR conjunct breakdown\n  show      <ID>               record dump\n  list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]\n  check                        verify lock checksum and invariants\n  validate                     run configured validators over complete current state
+  graph                        print mermaid block\n  status                       summary: progress work, alignment triggers, invariant notes\n  stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)\n  diff                         structural diff vs git ref (--since=REF, default HEAD)\n  projects                     registry table: name, path, last opened\n  skill     [--install=<dir>]  print the agent skill or install it with specification.md\n  specification                print the embedded normative specification\n  log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)\n  gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]\n\nMutate:\n  init                                       create .grove/state.lock + index.md + glossary.md [--id-stride=N] [--id-offset=K] [--id-width=W]\n  add         <kind> --title=\"\u{2026}\" [...]       create node; prints assigned ID\n  set         <ID> <key>=<value>             guarded transitions\n  field       <ID> <field> add|rm|clear \"\u{2026}\"  append one entry, remove the nth, or clear all\n  link        <from> <label> <to>            labels: blocks|implements|asks|tests|targets|produces|causes|supersedes|distills\n  unlink      <from> <label> <to>            remove an edge\n  evidence    <W-NN> \"\u{2026}\"                     append evidence line\n  fitness     <W-NN> <G-NN> <\u{b1}N>             set per-goal delta\n  archive     <G-NN>                         archive G + exclusive w/d/q/b/t (requires distillation: a linked Discovery or `grove distill G-NN --null`)\n  distill     <G-NN> [--null]                distillation worksheet for a verified goal; --null writes a null-distill attestation (journal, non-mutation)\n  renumber    <ID> --to=<NEW-ID>             rewrite record + refs (not if id in done evidence)\n  undo        [--steps=N]                    revert last N mutations (truncates `.grove/journal.log`)\n  resume      <W-NN>                         adopt session token on a `progress` W (journal undo restores prior claim)\n  handoff     <W-NN> --to=<token>            transfer ownership (holder only)\n  revert      <W-NN>                         `progress` -> `ready`, clear session (holder or stale claim)\n  revalidate  <Y-NN> --surface=\u{2026}|--from=ID   `stale` Discovery -> `active`, paid with a fresh anchor\n  promote     <Y-NN> --to=<project>          copy a Discovery into another project with origin provenance; copy starts `proposed`\n  glossary    rename <old> <new>             rewrite glossary.md term + Discovery tags atomically\n  render                                     regenerate index.md\n  repair      --confirm                      accept current lock contents (recompute checksum)\n\nGlobal flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)\nRoot resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.\n";
 
 pub fn parse_args(args: &[String]) -> (CliCtx, Vec<String>, Vec<(String, String)>) {
     let cwd = std::env::current_dir()
@@ -713,6 +714,7 @@ pub fn dispatch(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, String)]
         "render" => crate::render::cmd_render(ctx, pos, kw),
         "repair" => crate::check::cmd_repair(ctx, pos, kw),
         "check" => crate::check::cmd_check(ctx, pos, kw),
+        "validate" => crate::validate::cmd_validate(ctx, pos, kw),
         "ready" => crate::packet::cmd_ready(ctx, pos, kw),
         "next" => crate::packet::cmd_next(ctx, pos, kw),
         "packet" => crate::packet::cmd_packet(ctx, pos, kw),
@@ -735,7 +737,7 @@ pub fn dispatch(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, String)]
     }
 }
 
-pub const COMMAND_NAMES: [&str; 40] = [
+pub const COMMAND_NAMES: [&str; 41] = [
     "init",
     "add",
     "set",
@@ -760,6 +762,7 @@ pub const COMMAND_NAMES: [&str; 40] = [
     "list",
     "graph",
     "check",
+    "validate",
     "status",
     "stats",
     "diff",
@@ -845,7 +848,7 @@ pub fn unknown_command_result(cmd: &str) -> OpResult {
     r
 }
 
-pub const SESSION_READ_COMMANDS: [&str; 20] = [
+pub const SESSION_READ_COMMANDS: [&str; 21] = [
     "ready",
     "next",
     "packet",
@@ -858,6 +861,7 @@ pub const SESSION_READ_COMMANDS: [&str; 20] = [
     "list",
     "graph",
     "check",
+    "validate",
     "status",
     "diff",
     "log",
@@ -934,7 +938,11 @@ fn cli_prepare(args: &[String]) -> CliRequest {
         }
         Err(d) => return CliRequest::Immediate(OpResult::fail_diag(EXIT_NOTFOUND, d)),
     }
-    let note = crate::projects::registry_note_open(ctx.root(), &cmd);
+    let note = if cmd == "validate" {
+        None
+    } else {
+        crate::projects::registry_note_open(ctx.root(), &cmd)
+    };
     CliRequest::Dispatch {
         ctx,
         cmd,
@@ -956,6 +964,8 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
         } => crate::session_lock::with_session_locks_enabled(|| {
             let locked = if cmd == "promote" {
                 Ok((dispatch(&ctx, &cmd, &pos, &kw), Vec::new()))
+            } else if cmd == "validate" {
+                with_unrecovered_shared(&ctx, || dispatch(&ctx, &cmd, &pos, &kw))
             } else if SESSION_READ_COMMANDS.contains(&cmd.as_str()) {
                 with_recovered_shared(&ctx, || dispatch(&ctx, &cmd, &pos, &kw))
             } else if SESSION_MUTATE_COMMANDS.contains(&cmd.as_str()) {
@@ -975,24 +985,59 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
             match locked {
                 Ok((mut r, warnings)) => {
                     pre.extend(warnings);
-                    pre.append(&mut r.diags);
-                    r.diags = pre;
+                    if cmd == "validate" && ctx.json() {
+                        r = crate::validate::finalize_json_result(r, pre);
+                    } else {
+                        pre.append(&mut r.diags);
+                        r.diags = pre;
+                    }
                     r
                 }
                 Err(t) => {
                     pre.extend(t.warnings);
                     pre.push(t.diag);
-                    OpResult {
-                        code: EXIT_GUARD,
-                        out: String::new(),
-                        diags: pre,
-                        raw_err: String::new(),
-                        journal: Vec::new(),
+                    if cmd == "validate" && ctx.json() {
+                        crate::validate::json_diagnostics_result(EXIT_GUARD, pre)
+                    } else {
+                        OpResult {
+                            code: EXIT_GUARD,
+                            out: String::new(),
+                            diags: pre,
+                            raw_err: String::new(),
+                            journal: Vec::new(),
+                        }
                     }
                 }
             }
         }),
     }
+}
+
+fn with_unrecovered_shared(
+    ctx: &impl CommandContext,
+    operation: impl Fn() -> OpResult,
+) -> Result<(OpResult, Vec<Diagnostic>), crate::session_lock::SessionLockTimeout> {
+    let mut warnings = Vec::new();
+    let shared = crate::session_lock::acquire_shared(ctx, &mut warnings)?;
+    if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+        crate::session_lock::release_shared(shared);
+        let result = if ctx.json() {
+            crate::validate::json_failure_result(diagnostic)
+        } else {
+            OpResult::fail_diag(EXIT_ERR, diagnostic)
+        };
+        return Ok((result, warnings));
+    }
+    let mut result = operation();
+    if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+        result = if ctx.json() {
+            crate::validate::json_failure_result(diagnostic)
+        } else {
+            OpResult::fail_diag(EXIT_ERR, diagnostic)
+        };
+    }
+    crate::session_lock::release_shared(shared);
+    Ok((result, warnings))
 }
 
 fn with_recovered_shared(
@@ -1002,8 +1047,15 @@ fn with_recovered_shared(
     let mut warnings = Vec::new();
     loop {
         let shared = crate::session_lock::acquire_shared(ctx, &mut warnings)?;
+        if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+            crate::session_lock::release_shared(shared);
+            return Ok((OpResult::fail_diag(EXIT_ERR, diagnostic), warnings));
+        }
         if !crate::transaction::recovery_pending(ctx) {
-            let result = operation();
+            let mut result = operation();
+            if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+                result = OpResult::fail_diag(EXIT_ERR, diagnostic);
+            }
             crate::session_lock::release_shared(shared);
             return Ok((result, warnings));
         }

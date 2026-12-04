@@ -63,6 +63,7 @@ mod toml;
 pub mod transaction;
 mod transaction_context;
 mod transaction_paths;
+mod validate;
 pub mod validators;
 
 pub use api_compat::{
@@ -125,5 +126,6 @@ pub use severity::Severity;
 pub use stats::*;
 pub use status::*;
 pub use times::*;
+pub use validate::*;
 
 pub type JuliaDict = JuliaDictStorage<JVal>;

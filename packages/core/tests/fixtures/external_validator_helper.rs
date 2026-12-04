@@ -2,12 +2,32 @@ use std::io::{Read, Write};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 
-fn verdict(decision: &str, diagnostics: &str) {
+fn input() -> Vec<u8> {
     let mut input = Vec::new();
     std::io::stdin().read_to_end(&mut input).unwrap();
+    input
+}
+
+fn verdict(decision: &str, diagnostics: &str) {
+    input();
     print!(
         "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"{decision}\",\"diagnostics\":{diagnostics}}}"
     );
+}
+
+fn state_lock(input: &[u8]) -> String {
+    let text = std::str::from_utf8(input).unwrap();
+    let start = text
+        .find("\"name\":\"state.lock\",\"present\":true")
+        .and_then(|index| text[index..].find("\"bytes\":[").map(|next| index + next + 9))
+        .unwrap();
+    let end = start + text[start..].find(']').unwrap();
+    let bytes = text[start..end]
+        .split(',')
+        .filter(|value| !value.is_empty())
+        .map(|value| value.parse::<u8>().unwrap())
+        .collect::<Vec<_>>();
+    String::from_utf8(bytes).unwrap()
 }
 
 fn spawn_descendant(mode: &str) {
@@ -135,6 +155,44 @@ fn main() {
             std::io::stdin().read_to_end(&mut input).unwrap();
             std::fs::write(path, input).unwrap();
             verdict("allow", "[]");
+        }
+        "deny-active-state" => {
+            let state = state_lock(&input());
+            if state.contains("ACTIVE_POLICY_VIOLATION") && !state.contains(":archive\nq Q-01") {
+                print!(
+                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"active policy violation\"}}]}}"
+                );
+            } else {
+                print!(
+                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[]}}"
+                );
+            }
+        }
+        "deny-archived-state" => {
+            let state = state_lock(&input());
+            if state.contains(":archive") && state.contains("ARCHIVED_POLICY_VIOLATION") {
+                print!(
+                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"archived policy violation\"}}]}}"
+                );
+            } else {
+                print!(
+                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[]}}"
+                );
+            }
+        }
+        "block" => {
+            input();
+            let started = std::env::args().nth(2).unwrap();
+            let release = std::env::args().nth(3).unwrap();
+            std::fs::write(started, b"started").unwrap();
+            for _ in 0..1_000 {
+                if std::path::Path::new(&release).is_file() {
+                    verdict("allow", "[]");
+                    return;
+                }
+                std::thread::sleep(Duration::from_millis(10));
+            }
+            std::process::exit(10);
         }
         "record" => {
             let path = std::env::args().nth(2).unwrap();

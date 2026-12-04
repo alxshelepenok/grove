@@ -4,6 +4,7 @@ use crate::json_parse::{parse_json, Json};
 use crate::projects::user_grove_dir;
 use crate::transaction::{CandidateValidationStrategy, ManagedCandidate, ValidationContext};
 use crate::transaction_paths::NAMES;
+use crate::{abspath, execution_context::CommandContext};
 use serde::Deserialize;
 use std::collections::BTreeSet;
 use std::io::{Read, Seek, SeekFrom, Write};
@@ -77,6 +78,25 @@ struct ExecutionRequest<'a> {
 struct ProcessOutput {
     stdout: Vec<u8>,
     status: std::process::ExitStatus,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ValidatorResult {
+    pub(crate) name: String,
+    pub(crate) status: ValidatorStatus,
+    pub(crate) diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum ValidatorStatus {
+    Allow,
+    Deny,
+    Error,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ValidationReport {
+    pub(crate) results: Vec<ValidatorResult>,
 }
 
 struct RunnerFiles {
@@ -258,6 +278,54 @@ impl CandidateValidationStrategy for ExternalValidatorStrategy {
         }
         Ok(())
     }
+}
+
+pub(crate) fn validate_current_state(
+    ctx: &impl CommandContext,
+    current: &ManagedCandidate,
+) -> Result<ValidationReport, Diagnostic> {
+    crate::session_lock::ensure_shared_ownership(ctx)?;
+    let set = load_validator_set()?;
+    let request = full_state_request(ctx, current);
+    crate::session_lock::ensure_shared_ownership(ctx)?;
+    let mut results = Vec::with_capacity(set.validators.len());
+
+    for validator in &set.validators {
+        crate::session_lock::ensure_shared_ownership(ctx)?;
+        let command = resolve_command(validator, &set.config_dir);
+        let outcome = NativeProcessAdapter
+            .execute(ExecutionRequest {
+                validator,
+                command: &command,
+                input: request.as_bytes(),
+            })
+            .map_err(|reason| runner_error(&validator.name, reason))
+            .and_then(|output| validate_output(validator, output));
+        crate::session_lock::ensure_shared_ownership(ctx)?;
+
+        match outcome {
+            Ok(()) => results.push(ValidatorResult {
+                name: validator.name.clone(),
+                status: ValidatorStatus::Allow,
+                diagnostics: Vec::new(),
+            }),
+            Err(mut diagnostic) => {
+                let status = if diagnostic.code == crate::diagnostic_code::Code::Invariant {
+                    diagnostic.text = "external validator denied current state".to_string();
+                    ValidatorStatus::Deny
+                } else {
+                    ValidatorStatus::Error
+                };
+                results.push(ValidatorResult {
+                    name: validator.name.clone(),
+                    status,
+                    diagnostics: vec![diagnostic],
+                });
+            }
+        }
+    }
+
+    Ok(ValidationReport { results })
 }
 
 fn resolve_command(validator: &ValidatorConfig, config_dir: &Path) -> Vec<String> {
@@ -1241,7 +1309,7 @@ fn required_array<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a [Js
         .ok_or_else(|| format!("verdict field '{key}' must be an array"))
 }
 
-fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
+pub(crate) fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
     match value {
         Json::Obj(fields) => {
             let mut names = BTreeSet::new();
@@ -1258,6 +1326,37 @@ fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
             }
         }
         _ => {}
+    }
+    Ok(())
+}
+
+pub(crate) fn validate_diagnostic_json(value: &Json) -> Result<(), String> {
+    let fields = value
+        .as_obj()
+        .ok_or_else(|| "diagnostic must be an object".to_string())?;
+    let allowed = ["severity", "code", "text", "details"];
+    if fields
+        .iter()
+        .any(|(name, _)| !allowed.contains(&name.as_str()))
+    {
+        return Err("diagnostic contains an unsupported field".to_string());
+    }
+    let severity = required_string(fields, "severity")?;
+    if crate::severity::Severity::parse(severity).is_none() {
+        return Err("diagnostic severity is unsupported".to_string());
+    }
+    let code = required_string(fields, "code")?;
+    if crate::diagnostic_code::Code::parse(code).is_none() {
+        return Err("diagnostic code is unsupported".to_string());
+    }
+    required_string(fields, "text")?;
+    if let Some((_, details)) = fields.iter().find(|(name, _)| name == "details") {
+        let details = details
+            .as_obj()
+            .ok_or_else(|| "diagnostic details must be an object".to_string())?;
+        if details.iter().any(|(_, value)| value.as_str().is_none()) {
+            return Err("diagnostic detail values must be strings".to_string());
+        }
     }
     Ok(())
 }
@@ -1325,6 +1424,20 @@ fn candidate_request(context: &ValidationContext<'_>) -> String {
         push_json_string(&mut output, name);
     }
     output.push_str("]}\n");
+    output
+}
+
+fn full_state_request(ctx: &impl CommandContext, current: &ManagedCandidate) -> String {
+    let mut output = String::new();
+    output.push_str("{\"protocol\":");
+    push_json_string(&mut output, PROTOCOL);
+    output.push_str(",\"intent\":{\"command\":\"validate\",\"root\":");
+    push_json_string(&mut output, &abspath(ctx.root()));
+    output.push_str(",\"mode\":\"full-state\"},\"before\":");
+    push_artifacts(&mut output, current);
+    output.push_str(",\"candidate\":");
+    push_artifacts(&mut output, current);
+    output.push_str(",\"delta\":[],\"staged_artifacts\":[]}\n");
     output
 }
 

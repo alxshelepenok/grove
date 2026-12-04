@@ -1,5 +1,5 @@
 use grove_core::{run_cli, EXIT_OK};
-use grove_desktop_lib::bridge::{run_read, run_write, WRITE_COMMANDS};
+use grove_desktop_lib::bridge::{run_read, run_write, READ_COMMANDS, WRITE_COMMANDS};
 use std::path::{Path, PathBuf};
 
 mod common;
@@ -59,6 +59,68 @@ fn desktop_write_uses_external_validator_transaction_seam() {
         .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
         .collect();
     assert_eq!(after, before);
+    assert!(!root_path.join(".grove/transaction").exists());
+    assert!(!root_path.join(".grove/transaction-cleanup").exists());
+}
+
+#[test]
+fn desktop_validate_read_bridge_preserves_state_and_json_contract() {
+    let (_guard, home) = common::isolated_grove_home("validate-read");
+    let root_path = tmpdir("validate-read");
+    let root = init_root(&root_path);
+    assert!(READ_COMMANDS.contains(&"validate"));
+    let managed = ["state.lock", "index.md", "journal.log", "glossary.md"];
+    let before = managed
+        .iter()
+        .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
+        .collect::<Vec<_>>();
+
+    let pass = run_read(&root, "validate", &[]).unwrap();
+    let pass_json: serde_json::Value = serde_json::from_str(&pass).unwrap();
+    assert_eq!(pass_json["command"], "validate");
+    assert_eq!(pass_json["ok"], true);
+    assert_eq!(pass_json["diagnostics"], serde_json::json!([]));
+    assert_eq!(
+        managed
+            .iter()
+            .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
+            .collect::<Vec<_>>(),
+        before
+    );
+
+    let helper = home.join(if cfg!(windows) {
+        "validator-helper.exe"
+    } else {
+        "validator-helper"
+    });
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../core/tests/fixtures/external_validator_helper.rs");
+    assert!(std::process::Command::new(
+        std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into())
+    )
+    .arg(source)
+    .arg("-o")
+    .arg(&helper)
+    .status()
+    .unwrap()
+    .success());
+    let escaped = helper.to_string_lossy().replace('\\', "\\\\");
+    std::fs::write(
+        home.join("validators.toml"),
+        format!("[[validators]]\nname=\"deny\"\ncommand=[\"{escaped}\",\"deny\"]\n"),
+    )
+    .unwrap();
+    let denial = run_read(&root, "validate", &[]).unwrap_err();
+    assert!(denial.contains("exited 3"));
+    assert!(denial.contains("\"status\":\"deny\""));
+    assert!(denial.contains("\"code\":\"INVARIANT\""));
+    assert_eq!(
+        managed
+            .iter()
+            .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
+            .collect::<Vec<_>>(),
+        before
+    );
     assert!(!root_path.join(".grove/transaction").exists());
     assert!(!root_path.join(".grove/transaction-cleanup").exists());
 }

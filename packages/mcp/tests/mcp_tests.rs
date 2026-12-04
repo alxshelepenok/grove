@@ -140,6 +140,136 @@ fn mcp_write_uses_external_validator_transaction_seam() {
     assert!(!fixture.root.join(".grove/transaction-cleanup").exists());
 }
 
+#[test]
+fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let fixture = fixture("validate-parity");
+    assert_eq!(
+        run_cli(&[
+            "init".to_string(),
+            format!("--root={}", fixture.root.display())
+        ])
+        .code,
+        0
+    );
+    let helper = fixture._home.join(if cfg!(windows) {
+        "validator-helper.exe"
+    } else {
+        "validator-helper"
+    });
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../core/tests/fixtures/external_validator_helper.rs");
+    assert!(std::process::Command::new(
+        std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into())
+    )
+    .arg(source)
+    .arg("-o")
+    .arg(&helper)
+    .status()
+    .unwrap()
+    .success());
+    let escaped = helper.to_string_lossy().replace('\\', "\\\\");
+    let mut server = server(&fixture.root);
+    handshake(&mut server);
+
+    let pass = call(&mut server, 30, "validate", serde_json::json!({}));
+    assert_eq!(pass["result"]["structuredContent"]["exitCode"], 0);
+    assert_eq!(
+        pass["result"]["structuredContent"]["output"],
+        serde_json::Value::Null
+    );
+    assert_eq!(
+        pass["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
+    );
+    let pass_json = call(
+        &mut server,
+        33,
+        "validate",
+        serde_json::json!({"json":true}),
+    );
+    assert_eq!(pass_json["result"]["structuredContent"]["exitCode"], 0);
+    let pass_output: serde_json::Value = serde_json::from_str(
+        pass_json["result"]["structuredContent"]["output"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(pass_output["command"], "validate");
+    assert_eq!(pass_output["validators"], serde_json::json!([]));
+    assert_eq!(
+        pass_json["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
+    );
+
+    std::fs::write(
+        fixture._home.join("validators.toml"),
+        format!("[[validators]]\nname=\"deny\"\ncommand=[\"{escaped}\",\"deny\"]\n"),
+    )
+    .unwrap();
+    let deny = call(&mut server, 31, "validate", serde_json::json!({}));
+    assert_eq!(deny["result"]["structuredContent"]["exitCode"], 3);
+    assert_eq!(deny["result"]["structuredContent"]["output"], "deny\tdeny");
+    assert_eq!(
+        deny["result"]["structuredContent"]["diagnostics"][0]["code"],
+        "INVARIANT"
+    );
+    let deny_json = call(
+        &mut server,
+        34,
+        "validate",
+        serde_json::json!({"json":true}),
+    );
+    assert_eq!(deny_json["result"]["structuredContent"]["exitCode"], 3);
+    let deny_output: serde_json::Value = serde_json::from_str(
+        deny_json["result"]["structuredContent"]["output"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(deny_output["validators"][0]["status"], "deny");
+    assert_eq!(deny_output["diagnostics"][0]["code"], "INVARIANT");
+    assert_eq!(
+        deny_json["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
+    );
+
+    std::fs::write(
+        fixture._home.join("validators.toml"),
+        "[[validators]]\nname=\"missing\"\ncommand=[\"grove-validator-that-does-not-exist\"]\n",
+    )
+    .unwrap();
+    let failure = call(&mut server, 32, "validate", serde_json::json!({}));
+    assert_eq!(failure["result"]["structuredContent"]["exitCode"], 1);
+    assert_eq!(
+        failure["result"]["structuredContent"]["output"],
+        "missing\terror"
+    );
+    assert_eq!(
+        failure["result"]["structuredContent"]["diagnostics"][0]["code"],
+        "SYSTEM"
+    );
+    let failure_json = call(
+        &mut server,
+        35,
+        "validate",
+        serde_json::json!({"json":true}),
+    );
+    assert_eq!(failure_json["result"]["structuredContent"]["exitCode"], 1);
+    let failure_output: serde_json::Value = serde_json::from_str(
+        failure_json["result"]["structuredContent"]["output"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(failure_output["validators"][0]["status"], "error");
+    assert_eq!(failure_output["diagnostics"][0]["code"], "SYSTEM");
+    assert_eq!(
+        failure_json["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
+    );
+}
+
 fn handshake(s: &mut McpServer) {
     let r = rpc(
         s,
