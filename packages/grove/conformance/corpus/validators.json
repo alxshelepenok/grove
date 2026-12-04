@@ -1,0 +1,109 @@
+{
+  "name": "validators",
+  "steps": [
+    {
+      "args": [
+        "init",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "allow",
+        "deny"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 3,
+      "stdout": "validator-1\tallow\nvalidator-2\tdeny\n",
+      "stderr": "error INVARIANT external validator denied current state\n  validator=validator-2\n  diagnostic_000=policy violation\n",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Denied",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error INVARIANT external validator denied candidate\n  validator=validator-2\n  diagnostic_000=policy violation\n",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "malformed"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Runner failure",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "",
+      "stderr": "error SYSTEM external validator execution failed\n  validator=validator-1\n  reason=invalid verdict JSON: Unexpected end of input Line: 0 Around: ...{... ^\n",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "allow"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Allowed",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "Q-01\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "validator-1\tallow\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"
+    }
+  ]
+}

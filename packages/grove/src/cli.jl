@@ -170,17 +170,48 @@ function journal_session_token(ctx::CliCtx, kw::AbstractDict)::String
     isempty(t) ? "none" : t
 end
 
-function persist(ctx::CliCtx, st::State; journal::Union{Nothing,AbstractDict}=nothing, session=nothing)
-    rederive_artifacts!(st)
-    write_lock(lockpath(ctx), st)
-    ctx.no_render || write_index(indexpath(ctx), st; decay=dashboard_decay_count(ctx, st))
-    if journal !== nothing
-        if !haskey(journal, "session")
-            t = session === nothing ? journal_session_token(ctx, Dict{String,String}()) :
-                strip(String(session))
-            journal["session"] = isempty(t) ? "none" : t
+function persist(ctx::CliCtx, st::State; journal::Union{Nothing,AbstractDict}=nothing, session=nothing,
+                 glossary_candidate::Union{Nothing,Vector{UInt8}}=nothing,
+                 journal_candidate::Union{Nothing,Vector{UInt8}}=nothing,
+                 state_candidate::Bool=true, index_candidate::Bool=!ctx.no_render)
+    state_candidate && rederive_artifacts!(st)
+    if journal !== nothing && !haskey(journal, "session")
+        t = session === nothing ? journal_session_token(ctx, Dict{String,String}()) :
+            strip(String(session))
+        journal["session"] = isempty(t) ? "none" : t
+    end
+    before = managed_artifacts(ctx.root)
+    staged = mktempdir()
+    try
+        sctx = CliCtx(staged, ctx.quiet, ctx.json, ctx.no_render)
+        mkpath(devdir(sctx))
+        for name in VALIDATOR_ARTIFACTS
+            bytes = before[name]
+            bytes === nothing || write(joinpath(devdir(sctx), name), bytes)
         end
-        append_journal_record!(journalpath(ctx), journal)
+        state_candidate && write_lock(lockpath(sctx), st)
+        index_candidate && write_index(indexpath(sctx), st; decay=dashboard_decay_count(ctx, st))
+        journal === nothing || append_journal_record!(journalpath(sctx), journal)
+        journal_candidate === nothing ||
+            write(journalpath(sctx), journal_candidate)
+        glossary_candidate === nothing ||
+            write(glossarypath(sctx), glossary_candidate)
+        candidate = managed_artifacts(staged)
+        enforce_validators(VALIDATOR_CURRENT_COMMAND[], ctx.root, before, candidate)
+        for name in VALIDATOR_ARTIFACTS
+            bytes = candidate[name]
+            path = joinpath(devdir(ctx), name)
+            if bytes === nothing
+                rm(path; force=true)
+            else
+                write(path, bytes)
+            end
+        end
+    finally
+        try
+            rm(staged; recursive=true, force=true, allow_delayed_delete=true)
+        catch
+        end
     end
 end
 
@@ -209,13 +240,9 @@ function cmd_init(ctx::CliCtx, pos, kw)
     elseif st.id_stride != 1 || st.id_offset != 1
         st.id_pad_width = max(st.id_pad_width, 3)
     end
-    persist(ctx, st)
-    isfile(glossarypath(ctx)) || open(glossarypath(ctx), "w") do io
-        println(io, "# Glossary")
-        println(io)
-        println(io, "| Term | Definition | Source |")
-        println(io, "| --- | --- | --- |")
-    end
+    glossary = isfile(glossarypath(ctx)) ? nothing :
+        Vector{UInt8}(codeunits("# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n"))
+    persist(ctx, st; glossary_candidate=glossary, journal_candidate=UInt8[])
     emit_diag(ctx, operational_info("initialised", Pair{String,String}["path" => devdir(ctx)]))
     EXIT_OK
 end
@@ -683,11 +710,6 @@ function guard_status_transition(ctx::CliCtx, st::State, n::Node, new::Symbol, k
     end
     if n.kind === :w && new === :progress
         if !dor(st, n)
-            append_journal_record!(journalpath(ctx), wrap_journal_record("set", Dict{String,Any}(
-                "op" => "dor_reject",
-                "id" => String(n.id),
-                "missing" => [String(label) for (label, ok, _) in dor_breakdown(st, n) if !ok],
-            ); session=journal_session_token(ctx, kw)))
             return fail_diag(ctx, EXIT_GUARD,
                 invariant_error("DoR is not satisfied for $(n.id), inspect readiness for the failing conjuncts"))
         end
@@ -1013,7 +1035,7 @@ function cmd_distill(ctx::CliCtx, pos, kw)
             "goal" => String(gid),
             "empty" => true,
         ); session=journal_session_token(ctx, kw))
-        append_journal_record!(journalpath(ctx), jr)
+        persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
         emit_diag(ctx, operational_info("null-distill attested for $gid"))
         ctx.json && json_cli_out(Dict{String,Any}(
             "command" => "distill", "goal" => String(gid), "null" => true, "empty" => true,
@@ -1177,7 +1199,7 @@ end
 
 function cmd_render(ctx::CliCtx, pos, kw)
     st = load(ctx)
-    write_index(indexpath(ctx), st; decay=dashboard_decay_count(ctx, st))
+    persist(ctx, st; state_candidate=false, index_candidate=true)
     EXIT_OK
 end
 
@@ -1200,6 +1222,8 @@ function cmd_undo(ctx::CliCtx, pos, kw)
         end
     idxs, tail_recs = view
     st = load(ctx)
+    glossary_candidate = nothing
+    glossary_text = isfile(glossarypath(ctx)) ? read(glossarypath(ctx), String) : nothing
     for rec in reverse(tail_recs)
         inv = get(rec, "inv", nothing)
         inv isa AbstractDict || begin
@@ -1211,21 +1235,29 @@ function cmd_undo(ctx::CliCtx, pos, kw)
         msg !== nothing && begin return fail_diag(ctx, EXIT_INVARIANT, msg) end
         if get(inv, "op", "") == "glossary_rename_restore" && get(inv, "glossary_changed", false) === true &&
            haskey(inv, "old") && haskey(inv, "new")
-            gpath = glossarypath(ctx)
-            if isfile(gpath)
-                reversed, gchanged = glossary_rename_in_text(read(gpath, String),
+            if glossary_text !== nothing
+                reversed, gchanged = glossary_rename_in_text(glossary_text,
                     String(inv["new"]), String(inv["old"]))
-                gchanged && write(gpath, reversed)
+                if gchanged
+                    glossary_text = reversed
+                    glossary_candidate = Vector{UInt8}(codeunits(reversed))
+                end
             end
         end
     end
     journal_reconcile_counters!(st)
-    journal_drop_lines_inplace!(jp, idxs)
-    persist(ctx, st)
-    append_journal_record!(jp, wrap_journal_record("undo", Dict{String,Any}(
+    temporary, io = mktemp()
+    close(io)
+    write(temporary, read(jp))
+    journal_drop_lines_inplace!(temporary, idxs)
+    append_journal_record!(temporary, wrap_journal_record("undo", Dict{String,Any}(
         "op" => "undo",
         "steps" => steps,
     ); session=journal_session_token(ctx, kw)))
+    journal_candidate = read(temporary)
+    rm(temporary; force=true)
+    persist(ctx, st; glossary_candidate=glossary_candidate,
+            journal_candidate=journal_candidate)
     EXIT_OK
 end
 
@@ -1704,7 +1736,7 @@ function cmd_gate(ctx::CliCtx, pos, kw)
         "overflow_counts" => Dict{String,Any}(String(wid) => length(paths) for (wid, paths) in rep.overflows),
         "invalidated" => String[String(b.id) for b in rep.invalidated],
     ); session=journal_session_token(ctx, kw))
-    append_journal_record!(jp, jr)
+    persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
     if ctx.json
         json_cli_out(gate_json_payload(rep))
         return EXIT_OK
@@ -1830,8 +1862,10 @@ function cmd_glossary_rename(ctx::CliCtx, pos, kw)
     if in_glossary
         renamed, changed = glossary_rename_in_text(read(gpath, String), old, new)
         changed || (return ferr(ctx, EXIT_NOTFOUND, "glossary term $old is absent"))
-        write(gpath, renamed)
+        glossary_candidate = Vector{UInt8}(codeunits(renamed))
         changed_in_glossary = true
+    else
+        glossary_candidate = nothing
     end
     snap = Dict{String,Any}()
     for x in users
@@ -1847,7 +1881,8 @@ function cmd_glossary_rename(ctx::CliCtx, pos, kw)
         "new" => new,
         "glossary_changed" => changed_in_glossary,
     ))
-    persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw))
+    persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw),
+            glossary_candidate=glossary_candidate)
     ctx.json && json_cli_out(Dict{String,Any}(
         "command" => "glossary", "subcommand" => "rename",
         "old" => old, "new" => new, "nodes" => String[x.id for x in users],
@@ -2019,10 +2054,11 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     n.attrs["origin_version"] = get(src.attrs, "t_updated", "")
     stamp_new_node!(n)
     tst.nodes[nid] = n
-    promote_glossary_terms!(glossarypath(tctx),
-                            String[String(t) for t in get(n.fields, :tags, String[])],
-                            origin_project)
-    persist(tctx, tst; journal=wrap_journal_record("promote", journal_inverse_rm_node(nid)))
+    glossary_candidate = promote_glossary_terms(
+        glossarypath(tctx), String[String(t) for t in get(n.fields, :tags, String[])],
+        origin_project)
+    persist(tctx, tst; journal=wrap_journal_record("promote", journal_inverse_rm_node(nid)),
+            glossary_candidate=glossary_candidate)
     tctx.json && json_cli_out(Dict{String,Any}(
         "command" => "promote", "id" => nid,
         "origin_project" => origin_project, "origin_id" => origin_id,
@@ -2030,26 +2066,26 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     EXIT_OK
 end
 
-function promote_glossary_terms!(gpath::AbstractString, tags::Vector{String},
-                                 origin_project::AbstractString)::Nothing
+function promote_glossary_terms(gpath::AbstractString, tags::Vector{String},
+                                origin_project::AbstractString)::Union{Nothing,Vector{UInt8}}
     isempty(tags) && return nothing
     terms = glossary_terms(gpath)
     missing = String[t for t in tags if !(t in terms)]
     isempty(missing) && return nothing
-    if !isfile(gpath)
-        mkpath(dirname(gpath))
-        open(gpath, "w") do io
-            println(io, "| Term | Meaning |")
-            println(io, "| --- | --- |")
-        end
+    io = IOBuffer()
+    if isfile(gpath)
+        print(io, read(gpath, String))
+    else
+        println(io, "| Term | Meaning |")
+        println(io, "| --- | --- |")
     end
-    open(gpath, "a") do io
-        for t in missing
-            println(io, "| ", t, " | copied from ", origin_project, " |")
-        end
+    for t in missing
+        println(io, "| ", t, " | copied from ", origin_project, " |")
     end
-    nothing
+    take!(io)
 end
+
+include("validators.jl")
 
 const COMMANDS = Dict{String,Function}(
     "init" => cmd_init,
@@ -2076,6 +2112,7 @@ const COMMANDS = Dict{String,Function}(
     "list" => cmd_list,
     "graph" => cmd_graph,
     "check" => cmd_check,
+    "validate" => cmd_validate,
     "status" => cmd_status,
     "stats" => cmd_stats,
     "diff" => cmd_diff,
@@ -2109,6 +2146,7 @@ Read:
   show      <ID>               record dump
   list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]
   check                        verify lock checksum and invariants
+  validate                     run configured validators over complete current state
   graph                        print mermaid block
   status                       summary: progress work, alignment triggers, invariant notes
   stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)
@@ -2147,7 +2185,7 @@ Root resolution: --root wins; else --project / GROVE_PROJECT (directory or regis
 
 const SESSION_READ_COMMANDS = Set([
     "ready", "next", "packet", "deps", "impact", "path", "dor", "triage",
-    "show", "list", "graph", "check", "status", "diff", "log", "stats",
+    "show", "list", "graph", "check", "validate", "status", "diff", "log", "stats",
     "projects", "promote", "skill", "specification",
 ])
 
@@ -2174,6 +2212,7 @@ function main(args::Vector{String})::Int
     resolved === nothing && return EXIT_NOTFOUND
     ctx.root = resolved
     registry_note_open(ctx.root, cmd)
+    VALIDATOR_CURRENT_COMMAND[] = cmd
     thunk = () -> fn(ctx, pos, kw)
     try
         rc = if cmd in SESSION_READ_COMMANDS

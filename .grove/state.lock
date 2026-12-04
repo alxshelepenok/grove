@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:801a4f0de40303708d8a9482042f56dab986ab71f9085934fe89021098c1a1d4
+# checksum: sha256:9f4054a12b2b1bb230116102fc22dae8023a022264398839291e96662b821e92
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -28,10 +28,10 @@ g G-52 status=verified fitness_kind=manual t_created=2026-10-26T01:41:46Z t_upda
   notes:
     | Defer distillation while accepted decisions D-57 and D-58 retain the design rationale. --distill-deferred
 
-g G-53 status=partial fitness_kind=count t_created=2026-12-03T13:53:47Z t_updated=2026-12-03T19:34:21Z "Configured validators reject unsafe Grove state before durable mutation"
+g G-53 status=verified fitness_kind=count t_created=2026-12-03T13:53:47Z t_updated=2026-12-04T23:31:21Z "Configured validators reject unsafe Grove state before durable mutation"
   area: A-03
   fitness_target: 4
-  fitness_current: 3
+  fitness_current: 4
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -663,7 +663,7 @@ w W-236 type=feature status=done cynefin=clear t_created=2026-12-03T13:54:35Z t_
   plan:
     | Add the read-only command to dispatch and MCP catalogs, reuse the validator runner in full-state mode, define result rendering, and update the normative specification.
 
-w W-237 type=feature status=ready cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T13:55:30Z "Mirror validator behavior in the Julia reference"
+w W-237 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-04T23:31:21Z "Mirror validator behavior in the Julia reference"
   goals: G-53
   fitness: G-53=+1
   surface: packages/grove/src, packages/grove/test, packages/grove/conformance
@@ -677,6 +677,11 @@ w W-237 type=feature status=ready cynefin=complicated t_created=2026-12-03T13:54
   evidence_strategy:
     | Run Julia unit tests, Rust workspace tests, and byte-comparison conformance scenarios for allow, deny, malformed configuration, and full-state validation.
     | Compare canonical request fixtures and all managed artifact bytes before and after rejected mutations in both implementations.
+  evidence:
+    | AC 1: Julia candidate and full-state validator testsets, all 20 Rust external-validator tests, and all 9 validator conformance steps passed.
+    | AC 2: Denial, malformed-configuration, and runner-failure tests preserved all four managed artifact byte snapshots and produced the expected diagnostics and exits.
+    | AC 3: The validator corpus scenario passed all 9 steps and its recorded configuration uses symbolic modes without executable paths.
+    | AC 4: Rust and Julia canonical validator requests were byte-identical, and both implementations passed their shared conformance fixtures.
   plan:
     | Port the final configuration, protocol, and transaction-facing behavior after the Rust contract is stable, then record cross-implementation fixtures.
 

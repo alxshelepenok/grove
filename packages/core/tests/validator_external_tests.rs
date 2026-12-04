@@ -1180,6 +1180,52 @@ fn discovery_order_environment_spaces_and_request_are_durable() {
 }
 
 #[test]
+fn canonical_request_matches_shared_julia_fixture_byte_for_byte() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("canonical fixture home");
+    let root = temp_path("canonical fixture root");
+    let _environment = Environment::set(&home);
+    let fixture_path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../grove/conformance/fixtures/canonical-validator-request.json");
+    let expected = std::fs::read_to_string(fixture_path).unwrap();
+    let fixture: serde_json::Value = serde_json::from_str(&expected).unwrap();
+    std::fs::create_dir_all(root.join(".grove")).unwrap();
+    for artifact in fixture["before"].as_array().unwrap() {
+        if !artifact["present"].as_bool().unwrap() {
+            continue;
+        }
+        let bytes = artifact["bytes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|byte| byte.as_u64().unwrap() as u8)
+            .collect::<Vec<_>>();
+        std::fs::write(
+            root.join(".grove").join(artifact["name"].as_str().unwrap()),
+            bytes,
+        )
+        .unwrap();
+    }
+    let capture = home.join("canonical request.json");
+    let configuration = format!(
+        "[[validators]]\nname=\"capture\"\ncommand=[\"{}\",\"capture\",\"{}\"]\n",
+        quoted(&helper()),
+        quoted(&capture)
+    );
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+    let result = run_cli(&args("render", &root));
+    assert_eq!(result.code, 0, "{}", result.err_rendered(false));
+    let request = std::fs::read_to_string(capture).unwrap();
+    let encoded_root =
+        serde_json::to_string(&grove_core::abspath(&root.to_string_lossy())).unwrap();
+    let normalized = request.replace(&encoded_root, "\"<root>\"");
+    assert_eq!(normalized, expected);
+}
+
+#[test]
 fn validators_run_in_file_order_and_stop_at_first_denial() {
     let _helper_cleanup = HelperCleanup::new();
     let _lock = ENVIRONMENT

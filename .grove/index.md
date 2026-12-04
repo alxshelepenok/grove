@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 57 | validated B 1 · answered Q 6 · accepted D 30 · active Discovery 20 |
-| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
+| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 5 | 1 | C: validated B 0 · answered Q 0 · accepted D 4 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
+| A-03 | Rust core | 5 | 0 | C: validated B 0 · answered Q 0 · accepted D 4 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -34,7 +34,7 @@
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
 | G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
-| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=3 target=4 | partial |
+| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=4 target=4 | verified |
 
 ## Work items
 
@@ -74,7 +74,7 @@
 | W-234 | feature | Centralize Grove mutations in a staged transaction | G-53 | complicated | ⊤ | done |  |
 | W-235 | feature | Load and enforce user-configured validators | G-53 | complicated | ⊤ | done |  |
 | W-236 | feature | Expose full-state validation through CLI and MCP | G-53 | clear | ⊤ | done |  |
-| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | ready |  |
+| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | done |  |
 | W-238 | refactor | Decouple Rust public state model and split oversized tests | G-53 | complicated | ⊤ | done |  |
 
 ## Decisions
@@ -260,7 +260,7 @@ graph TD
   W_234["W-234: Centralize Grove mutations in a staged transaction"]:::done
   W_235["W-235: Load and enforce user-configured validators"]:::done
   W_236["W-236: Expose full-state validation through CLI and MCP"]:::done
-  W_237["W-237: Mirror validator behavior in the Julia reference"]:::ready
+  W_237["W-237: Mirror validator behavior in the Julia reference"]:::done
   W_238["W-238: Decouple Rust public state model and split oversized tests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
