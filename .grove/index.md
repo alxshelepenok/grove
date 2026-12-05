@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 59 | validated B 1 · answered Q 6 · accepted D 32 · active Discovery 20 |
+| C (content) | 60 | validated B 1 · answered Q 6 · accepted D 33 · active Discovery 20 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 7 | 0 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 9 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -79,6 +79,7 @@
 | W-239 | feature | Condense and clarify the validator specification | G-53 | clear | ⊤ | done |  |
 | W-240 | feature | Use numeric versions in validator messages | G-53 | clear | ⊤ | done |  |
 | W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | done |  |
+| W-242 | bug | Prevent pre-command root flags from panicking mutations | G-53 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -117,6 +118,7 @@
 | D-63 | Treat configured validators as trusted user executables | accepted |  |
 | D-64 | Version validator messages with a numeric field | accepted |  |
 | D-65 | Name validator responses results | accepted |  |
+| D-66 | Accept global CLI flags before or after the command | accepted |  |
 
 ## Open questions
 
@@ -154,6 +156,7 @@
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
 | T-13 | Foundational Rust model coupling | open | W-238 | – |
 | T-14 | Verdict terminology is overloaded and misleading | open | W-241 | – |
+| T-15 | Pre-command root flags are treated as diagnostic command text | open | W-242 | – |
 
 ## Discoveries
 
@@ -271,6 +274,7 @@ graph TD
   W_239["W-239: Condense and clarify the validator specification"]:::done
   W_240["W-240: Use numeric versions in validator messages"]:::done
   W_241["W-241: Replace verdict terminology with result"]:::done
+  W_242["W-242: Prevent pre-command root flags from panicking mutations"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -304,6 +308,7 @@ graph TD
   D_63["D-63: Treat configured validators as trusted user executables"]:::decision
   D_64["D-64: Version validator messages with a numeric field"]:::decision
   D_65["D-65: Name validator responses results"]:::decision
+  D_66["D-66: Accept global CLI flags before or after the command"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -326,6 +331,7 @@ graph TD
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
   T_13["T-13: Foundational Rust model coupling"]:::theme
   T_14["T-14: Verdict terminology is overloaded and misleading"]:::theme
+  T_15["T-15: Pre-command root flags are treated as diagnostic command text"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -460,6 +466,7 @@ graph TD
   T_12 -->|causes| W_224
   T_13 -->|causes| W_238
   T_14 -->|causes| W_241
+  T_15 -->|causes| W_242
   W_02 -->|produces| Y_02
   W_03 ==>|blocks| W_06
   W_03 -->|produces| D_11
@@ -594,6 +601,7 @@ graph TD
   W_240 ==>|blocks| W_241
   W_240 -->|implements| D_64
   W_241 -->|implements| D_65
+  W_242 -->|implements| D_66
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78

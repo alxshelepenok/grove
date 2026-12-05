@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:64ffd01b4fcd4f5a648c932686de11fd9372fd110440a7876e1d201f47037028
+# checksum: sha256:59331f9f69b0339388e201cf1ae23a2c813ecfe551dbfc10ab937cc9298435e0
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -787,6 +787,30 @@ w W-241 type=refactor status=done cynefin=clear t_created=2026-12-05T00:54:15Z t
   why:
     | Follow-up terminology refinement of the already verified validator outcome; fitness remains neutral.
 
+w W-242 type=bug status=done cynefin=clear t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T12:07:05Z "Prevent pre-command root flags from panicking mutations"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/cli.rs, packages/core/src/diagnostic.rs, packages/core/tests
+  ac:
+    | Existing global flags `--root`, `--quiet`, `--json`, and `--no-render` are accepted before or after the command, and duplicate occurrences follow last-argument-wins semantics.
+    | A mutation using a pre-command Windows drive root completes with the same state and output contract as the equivalent command-first invocation and never panics.
+    | Invalid roots, unknown commands, and arbitrary user tokens containing forbidden diagnostic characters return structured diagnostics and defined exits without unwinding.
+    | Focused CLI regressions, Rust workspace tests, Julia and shared conformance suites, formatting, lint, coupling, and Grove integrity checks pass while MCP command-first behavior remains unchanged.
+  repro:
+    | Run `grove --root=<windows-drive-path> add q --title=x`; the process treats the flag as an unknown command, passes the drive separator into authored diagnostic text, panics in `packages/core/src/diagnostic.rs`, and exits 101 before mutation.
+  evidence_strategy:
+    | Add process-level regressions for pre-command and post-command global flags, Windows drive roots, duplicate precedence, invalid roots, and unknown tokens containing forbidden diagnostic characters.
+    | Run focused CLI tests, full Rust workspace, Julia and shared conformance, formatting, lint, coupling, and Grove integrity checks.
+  evidence:
+    | AC 1: Three focused CLI process regressions passed, covering all four global flags on both sides of commands and last-occurrence precedence.
+    | AC 2: Equivalent pre-command and command-first Windows-root mutations both exited 0, printed `Q-01`, and produced identical list state.
+    | AC 3: Invalid-root and hostile-token regressions passed; colon, semicolon, and em-dash command tokens returned structured exit-1 diagnostics without exit 101.
+    | AC 4: Focused CLI, full Rust workspace, Julia with 40 green conformance scenarios, formatting, Clippy, coupling, Rust test layout, Markdown formatting, and Grove integrity checks all passed; 29 MCP tests passed.
+  plan:
+    | Separate leading global options from command discovery, parse all global options in original argv order, and make unknown-command diagnostics safe for arbitrary user input.
+  why:
+    | Follow-up CLI robustness correction discovered while exercising the validator mutation path; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1205,6 +1229,22 @@ d D-65 status=accepted t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T00:54
   validation:
     | Search tracked source, documentation, tests, and fixtures case-insensitively for the removed term and run complete Rust, Julia, and conformance suites.
 
+d D-66 status=accepted t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24:03Z "Accept global CLI flags before or after the command"
+  context:
+    | A mutation invoked as `grove --root=<windows-drive-path> add ...` treats the first global flag as the command and interpolates its value into authored diagnostic text.
+    | The Windows drive separator is forbidden in authored diagnostic text, so the infallible diagnostic constructor panics instead of returning a structured CLI error.
+  options:
+    | OC1: Keep command-first syntax and safely reject all pre-command flags.
+    | OC2: Accept existing global flags before or after the command and ensure arbitrary user tokens cannot panic diagnostic construction.
+  decision:
+    | Use OC2. Existing global flags are accepted before or after the command with their established value syntax and semantics.
+    | When a global flag appears more than once, its last occurrence in argv wins. User-provided command text is carried as diagnostic detail rather than authored text when it can violate text constraints.
+  consequences:
+    | CLI preparation must locate the command after leading global flags and merge leading and trailing global options without changing positional command arguments.
+    | MCP command-first invocation remains valid and unchanged.
+  validation:
+    | Exercise mutations and reads with global flags on both sides of the command, Windows drive paths, duplicate flags, malformed roots, and arbitrary unknown-command tokens; no case may panic.
+
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
     | attestations already give a GitHub-backed second path; cosign keyless would add a Sigstore-anchored one without storing another key, at the cost of another tool in the sign job; deferred from v1, revisit after the first releases
@@ -1307,6 +1347,8 @@ t T-13 status=open t_created=2026-12-03T16:05:47Z t_updated=2026-12-03T16:05:47Z
     | Mandatory coupling analysis reports foundational `Node` and `State` dependency concentration and an oversized desktop view integration target; remediation must preserve public behavior without suppressions.
 
 t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-05T00:54:56Z "Verdict terminology is overloaded and misleading"
+
+t T-15 status=open t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24:03Z "Pre-command root flags are treated as diagnostic command text"
 
 y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-12-03T14:59:58Z "Normalize at capture, never inject test clocks"
   tags: normalization
@@ -1723,6 +1765,7 @@ e T-12 causes W-221 t_created=2026-10-25T08:40:53Z
 e T-12 causes W-224 t_created=2026-10-25T23:56:55Z
 e T-13 causes W-238 t_created=2026-12-03T16:05:47Z
 e T-14 causes W-241 t_created=2026-12-05T00:54:56Z
+e T-15 causes W-242 t_created=2026-12-05T11:24:03Z
 e W-02 produces Y-02 t_created=2026-07-27T18:20:21Z
 e W-03 blocks W-06 t_created=2026-07-19T01:21:11Z
 e W-03 produces D-11 t_created=2026-08-08T23:06:24Z
@@ -1857,6 +1900,7 @@ e W-239 implements D-64 t_created=2026-12-05T00:12:54Z
 e W-240 blocks W-241 t_created=2026-12-05T00:54:56Z
 e W-240 implements D-64 t_created=2026-12-05T00:12:54Z
 e W-241 implements D-65 t_created=2026-12-05T00:54:56Z
+e W-242 implements D-66 t_created=2026-12-05T11:24:03Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z

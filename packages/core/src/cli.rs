@@ -11,6 +11,7 @@ use crate::ops::*;
 use crate::project_path::abspath;
 use crate::render::render_index;
 use crate::session::effective_session_token;
+use crate::severity::Severity;
 use crate::state::State;
 use crate::transaction::{commit, ManagedCandidate, MutationIntent, TransactionOutcome};
 
@@ -309,10 +310,15 @@ pub fn cmd_add(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)
         return usage_fail("add", USAGE_ADD);
     }
     if pos.len() > 1 {
-        return OpResult::fail(
+        let text = format!("add received unexpected positional argument {}", pos[1]);
+        return OpResult::fail_diag(
             EXIT_ERR,
-            Code::Interface,
-            &format!("add received unexpected positional argument {}", pos[1]),
+            interface_error_with_user_value(
+                text,
+                "add received an unexpected positional argument",
+                "argument",
+                &pos[1],
+            ),
         );
     }
     if kw.is_empty() && pos[0].as_str() != "a" && pos[0].as_str() != "y" {
@@ -840,12 +846,28 @@ pub fn cmd_specification(
 }
 
 pub fn unknown_command_result(cmd: &str) -> OpResult {
+    let text = format!("unknown command {cmd}");
     let mut r = OpResult::fail_diag(
         EXIT_ERR,
-        Diagnostic::error(Code::Interface, &format!("unknown command {cmd}")),
+        interface_error_with_user_value(text, "unknown command", "command", cmd),
     );
     r.raw_err.push_str(HELP);
     r
+}
+
+fn interface_error_with_user_value(
+    text: String,
+    fallback: &str,
+    detail_key: &str,
+    detail_value: &str,
+) -> Diagnostic {
+    Diagnostic::new(Severity::Error, Code::Interface, &text).unwrap_or_else(|_| {
+        Diagnostic::error_details(
+            Code::Interface,
+            fallback,
+            vec![(detail_key.to_string(), detail_value.to_string())],
+        )
+    })
 }
 
 pub const SESSION_READ_COMMANDS: [&str; 21] = [
@@ -906,6 +928,18 @@ enum CliRequest {
     },
 }
 
+fn is_global_arg(arg: &str) -> bool {
+    let Some(option) = arg.strip_prefix("--") else {
+        return false;
+    };
+    let name = option.split_once('=').map_or(option, |(name, _)| name);
+    matches!(name, "root" | "quiet" | "json" | "no-render")
+}
+
+fn command_index(args: &[String]) -> Option<usize> {
+    args.iter().position(|arg| !is_global_arg(arg))
+}
+
 fn cli_prepare(args: &[String]) -> CliRequest {
     if args.is_empty() {
         let mut r = OpResult::ok();
@@ -917,12 +951,21 @@ fn cli_prepare(args: &[String]) -> CliRequest {
         r.out.push_str(HELP);
         return CliRequest::Immediate(r);
     }
-    let cmd = args[0].clone();
+    let Some(command_index) = command_index(args) else {
+        return CliRequest::Immediate(unknown_command_result(&args[0]));
+    };
+    let cmd = args[command_index].clone();
     if !COMMAND_NAMES.contains(&cmd.as_str()) {
         return CliRequest::Immediate(unknown_command_result(&cmd));
     }
-    let (mut ctx, pos, kw) = parse_args(&args[1..]);
-    let root_given = args[1..]
+    let command_args: Vec<String> = args
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != command_index)
+        .map(|(_, arg)| arg.clone())
+        .collect();
+    let (mut ctx, pos, kw) = parse_args(&command_args);
+    let root_given = command_args
         .iter()
         .any(|a| a == "--root" || a.starts_with("--root="));
     match crate::projects::resolve_root(ctx.root(), &kw, root_given) {
