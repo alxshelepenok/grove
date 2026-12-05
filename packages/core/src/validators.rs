@@ -1217,16 +1217,16 @@ fn validate_output(validator: &ValidatorConfig, output: ProcessOutput) -> Result
             format!("process exited with status {}", output.status),
         ));
     }
-    validate_verdict(validator, &output.stdout)
+    validate_result(validator, &output.stdout)
 }
 
-fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Diagnostic> {
+fn validate_result(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Diagnostic> {
     let text = std::str::from_utf8(stdout)
         .map_err(|_| runner_error(&validator.name, "stdout is not valid UTF-8"))?;
     let json = parse_json(text)
-        .map_err(|error| runner_error(&validator.name, format!("invalid verdict JSON: {error}")))?;
+        .map_err(|error| runner_error(&validator.name, format!("invalid result JSON: {error}")))?;
     reject_duplicate_keys(&json)
-        .map_err(|error| runner_error(&validator.name, format!("invalid verdict JSON: {error}")))?;
+        .map_err(|error| runner_error(&validator.name, format!("invalid result JSON: {error}")))?;
     let fields = object_fields(&json, &["version", "decision", "diagnostics"])
         .map_err(|error| runner_error(&validator.name, error))?;
     let version = required_integer(fields, "version")
@@ -1234,7 +1234,7 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
     if version != VERSION {
         return Err(runner_error(
             &validator.name,
-            "verdict version is unsupported",
+            "result version is unsupported",
         ));
     }
     let decision = required_string(fields, "decision")
@@ -1244,7 +1244,7 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
     if diagnostics.len() > validator.max_diagnostics {
         return Err(runner_error(
             &validator.name,
-            "verdict contains too many diagnostics",
+            "result contains too many diagnostics",
         ));
     }
     let parsed = diagnostics
@@ -1256,11 +1256,11 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
         "allow" if parsed.is_empty() => Ok(()),
         "allow" => Err(runner_error(
             &validator.name,
-            "allow verdict must have no diagnostics",
+            "allow result must have no diagnostics",
         )),
         "deny" if parsed.is_empty() => Err(runner_error(
             &validator.name,
-            "deny verdict must contain a diagnostic",
+            "deny result must contain a diagnostic",
         )),
         "deny" => {
             let mut details = vec![("validator".to_string(), validator.name.clone())];
@@ -1274,7 +1274,7 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
         }
         _ => Err(runner_error(
             &validator.name,
-            "verdict decision is unsupported",
+            "result decision is unsupported",
         )),
     }
 }
@@ -1282,12 +1282,12 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
 fn object_fields<'a>(value: &'a Json, allowed: &[&str]) -> Result<&'a [(String, Json)], String> {
     let fields = value
         .as_obj()
-        .ok_or_else(|| "verdict must be an object".to_string())?;
+        .ok_or_else(|| "result must be an object".to_string())?;
     if let Some((key, _)) = fields
         .iter()
         .find(|(key, _)| !allowed.contains(&key.as_str()))
     {
-        return Err(format!("verdict contains unsupported field '{key}'"));
+        return Err(format!("result contains unsupported field '{key}'"));
     }
     Ok(fields)
 }
@@ -1297,7 +1297,7 @@ fn required_string<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a st
         .iter()
         .find(|(name, _)| name == key)
         .and_then(|(_, value)| value.as_str())
-        .ok_or_else(|| format!("verdict field '{key}' must be a string"))
+        .ok_or_else(|| format!("result field '{key}' must be a string"))
 }
 
 fn required_integer(fields: &[(String, Json)], key: &str) -> Result<i64, String> {
@@ -1308,7 +1308,7 @@ fn required_integer(fields: &[(String, Json)], key: &str) -> Result<i64, String>
             Json::Int(value) => Some(*value),
             _ => None,
         })
-        .ok_or_else(|| format!("verdict field '{key}' must be an integer"))
+        .ok_or_else(|| format!("result field '{key}' must be an integer"))
 }
 
 fn required_array<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a [Json], String> {
@@ -1317,7 +1317,7 @@ fn required_array<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a [Js
         .find(|(name, _)| name == key)
         .and_then(|(_, value)| value.as_arr())
         .map(Vec::as_slice)
-        .ok_or_else(|| format!("verdict field '{key}' must be an array"))
+        .ok_or_else(|| format!("result field '{key}' must be an array"))
 }
 
 pub(crate) fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
@@ -1683,19 +1683,19 @@ mod tests {
     }
 
     #[test]
-    fn verdict_schema_accepts_allow_and_maps_denial_to_invariant() {
+    fn result_schema_accepts_allow_and_maps_denial_to_invariant() {
         let validator = config();
         let allow = br#"{"version":1,"decision":"allow","diagnostics":[]}"#;
-        assert!(validate_verdict(&validator, allow).is_ok());
+        assert!(validate_result(&validator, allow).is_ok());
         let deny = br#"{"version":1,"decision":"deny","diagnostics":[{"text":"policy rejected","details":{"rule":"one"}}]}"#;
         assert_eq!(
-            validate_verdict(&validator, deny).unwrap_err().code,
+            validate_result(&validator, deny).unwrap_err().code,
             Code::Invariant
         );
     }
 
     #[test]
-    fn verdict_schema_rejects_version_ambiguity_and_bounds() {
+    fn result_schema_rejects_version_ambiguity_and_bounds() {
         let validator = config();
         for invalid in [
             br#""#.as_slice(),
@@ -1711,12 +1711,12 @@ mod tests {
             br#"{"version":1,"decision":"allow","diagnostics":[],"extra":true}"#,
         ] {
             assert_eq!(
-                validate_verdict(&validator, invalid).unwrap_err().code,
+                validate_result(&validator, invalid).unwrap_err().code,
                 Code::System
             );
         }
         assert_eq!(
-            validate_verdict(&validator, &[0xff]).unwrap_err().code,
+            validate_result(&validator, &[0xff]).unwrap_err().code,
             Code::System
         );
     }

@@ -346,7 +346,7 @@ function reject_duplicate_json_keys(text::String)::Nothing
     nothing
 end
 
-function validator_verdict(config::ValidatorConfig, bytes::Vector{UInt8})::Union{Nothing,Diagnostic}
+function validator_result(config::ValidatorConfig, bytes::Vector{UInt8})::Union{Nothing,Diagnostic}
     isvalid(String, bytes) || throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "stdout is not valid UTF-8")))
     text = String(bytes)
@@ -354,32 +354,32 @@ function validator_verdict(config::ValidatorConfig, bytes::Vector{UInt8})::Union
         JSON.parse(text)
     catch e
         throw(CliFailure(EXIT_ERR,
-            validator_runner_error(config.name, "invalid verdict JSON: $(sprint(showerror, e))")))
+            validator_runner_error(config.name, "invalid result JSON: $(sprint(showerror, e))")))
     end
     try
         reject_duplicate_json_keys(text)
     catch e
         throw(CliFailure(EXIT_ERR,
-            validator_runner_error(config.name, "invalid verdict JSON: $(sprint(showerror, e))")))
+            validator_runner_error(config.name, "invalid result JSON: $(sprint(showerror, e))")))
     end
     value isa AbstractDict || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict must be an object")))
+        validator_runner_error(config.name, "result must be an object")))
     Set(String.(keys(value))) == Set(["version", "decision", "diagnostics"]) ||
         throw(CliFailure(EXIT_ERR,
-            validator_runner_error(config.name, "verdict contains unsupported or missing fields")))
+            validator_runner_error(config.name, "result contains unsupported or missing fields")))
     version = value["version"]
     version isa Integer && !(version isa Bool) || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict field 'version' must be an integer")))
+        validator_runner_error(config.name, "result field 'version' must be an integer")))
     version == VALIDATOR_VERSION || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict version is unsupported")))
+        validator_runner_error(config.name, "result version is unsupported")))
     decision = value["decision"]
     decision isa AbstractString || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict field 'decision' must be a string")))
+        validator_runner_error(config.name, "result field 'decision' must be a string")))
     diagnostics = value["diagnostics"]
     diagnostics isa AbstractVector || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict field 'diagnostics' must be an array")))
+        validator_runner_error(config.name, "result field 'diagnostics' must be an array")))
     length(diagnostics) <= config.max_diagnostics || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict contains too many diagnostics")))
+        validator_runner_error(config.name, "result contains too many diagnostics")))
     parsed = try
         String[denial_text(d, config.max_diagnostic_bytes) for d in diagnostics]
     catch e
@@ -388,13 +388,13 @@ function validator_verdict(config::ValidatorConfig, bytes::Vector{UInt8})::Union
     end
     if decision == "allow"
         isempty(parsed) || throw(CliFailure(EXIT_ERR,
-            validator_runner_error(config.name, "allow verdict must have no diagnostics")))
+            validator_runner_error(config.name, "allow result must have no diagnostics")))
         return nothing
     end
     decision == "deny" || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict decision is unsupported")))
+        validator_runner_error(config.name, "result decision is unsupported")))
     isempty(parsed) && throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "deny verdict must contain a diagnostic")))
+        validator_runner_error(config.name, "deny result must contain a diagnostic")))
     details = Pair{String,String}["validator" => config.name]
     for (index, diagnostic) in enumerate(parsed)
         push!(details, "diagnostic_$(lpad(index - 1, 3, '0'))" => diagnostic)
@@ -405,7 +405,7 @@ end
 function run_validator(config::ValidatorConfig, config_dir::AbstractString,
                        request::AbstractString;
                        runner::ValidatorRunner=NativeValidatorRunner())::Union{Nothing,Diagnostic}
-    validator_verdict(config, execute_validator(runner, config, config_dir, request))
+    validator_result(config, execute_validator(runner, config, config_dir, request))
 end
 
 function enforce_validators(command::AbstractString, root::AbstractString, before,

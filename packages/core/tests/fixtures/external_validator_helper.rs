@@ -8,7 +8,7 @@ fn input() -> Vec<u8> {
     input
 }
 
-fn verdict(decision: &str, diagnostics: &str) {
+fn result(decision: &str, diagnostics: &str) {
     input();
     print!(
         "{{\"version\":1,\"decision\":\"{decision}\",\"diagnostics\":{diagnostics}}}"
@@ -132,39 +132,39 @@ fn main() {
         "bad-decision" => print!(
             "{{\"version\":1,\"decision\":\"maybe\",\"diagnostics\":[]}}"
         ),
-        "deny" => verdict("deny", "[{\"text\":\"fixture denied\"}]"),
-        "deny-details" => verdict(
+        "deny" => result("deny", "[{\"text\":\"fixture denied\"}]"),
+        "deny-details" => result(
             "deny",
             "[{\"text\":\"fixture denied\",\"details\":{\"rule\":\"one\"}}]",
         ),
-        "diagnostic-flood" => verdict(
+        "diagnostic-flood" => result(
             "deny",
             "[{\"text\":\"one\"},{\"text\":\"two\"},{\"text\":\"three\"}]",
         ),
-        "diagnostic-large" => verdict(
+        "diagnostic-large" => result(
             "deny",
             "[{\"text\":\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\"}]",
         ),
-        "diagnostic-unknown" => verdict("deny", "[{\"text\":\"one\",\"other\":true}]"),
+        "diagnostic-unknown" => result("deny", "[{\"text\":\"one\",\"other\":true}]"),
         "diagnostic-bad-details" => {
-            verdict("deny", "[{\"text\":\"one\",\"details\":{\"rule\":1}}]")
+            result("deny", "[{\"text\":\"one\",\"details\":{\"rule\":1}}]")
         }
-        "allow-diagnostics" => verdict("allow", "[{\"text\":\"one\"}]"),
-        "deny-empty" => verdict("deny", "[]"),
+        "allow-diagnostics" => result("allow", "[{\"text\":\"one\"}]"),
+        "deny-empty" => result("deny", "[]"),
         "environment" => {
             let unexpected = std::env::vars()
                 .any(|(key, _)| key != "SYSTEMROOT" && key != "SystemRoot");
             if unexpected {
                 std::process::exit(8);
             }
-            verdict("allow", "[]");
+            result("allow", "[]");
         }
         "capture" => {
             let path = std::env::args().nth(2).unwrap();
             let mut input = Vec::new();
             std::io::stdin().read_to_end(&mut input).unwrap();
             std::fs::write(path, input).unwrap();
-            verdict("allow", "[]");
+            result("allow", "[]");
         }
         "deny-active-state" => {
             let state = state_lock(&input());
@@ -197,7 +197,7 @@ fn main() {
             std::fs::write(started, b"started").unwrap();
             for _ in 0..1_000 {
                 if std::path::Path::new(&release).is_file() {
-                    verdict("allow", "[]");
+                    result("allow", "[]");
                     return;
                 }
                 std::thread::sleep(Duration::from_millis(10));
@@ -215,9 +215,9 @@ fn main() {
                 .unwrap();
             writeln!(file, "{label}").unwrap();
             if decision == "deny" {
-                verdict("deny", "[{\"text\":\"ordered denial\"}]");
+                result("deny", "[{\"text\":\"ordered denial\"}]");
             } else {
-                verdict("allow", "[]");
+                result("allow", "[]");
             }
         }
         _ => {
@@ -226,7 +226,7 @@ fn main() {
             if input.is_empty() {
                 std::process::exit(9);
             }
-            verdict("allow", "[]");
+            result("allow", "[]");
         }
     }
 }

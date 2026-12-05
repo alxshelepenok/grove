@@ -11,7 +11,7 @@ use crate::field::{field_form, FieldValue, Form};
 use crate::fitness::{
     goal_structured_kind, rederive_goals, refresh_goal_structured_fitness, GOAL_FITNESS_KINDS,
 };
-use crate::guards::{guard_status_transition, terminal_freeze_msg, GuardVerdict};
+use crate::guards::{guard_status_transition, terminal_freeze_msg, GuardResult};
 use crate::ids::id_cmp;
 use crate::journal::*;
 use crate::json_parse::parse_json;
@@ -530,13 +530,13 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
                 return r;
             }
         }
-        let verdict = {
+        let result = {
             let n = st.nodes.get(id).expect("checked");
             guard_status_transition(st, n, new_status)
         };
-        match verdict {
-            GuardVerdict::Ok => {}
-            GuardVerdict::Invalid(diags) => {
+        match result {
+            GuardResult::Ok => {}
+            GuardResult::Invalid(diags) => {
                 return OpResult {
                     code: EXIT_ERR,
                     out: String::new(),
@@ -545,7 +545,7 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
                     journal: Vec::new(),
                 }
             }
-            GuardVerdict::Reject(diags) => {
+            GuardResult::Reject(diags) => {
                 return OpResult {
                     code: EXIT_GUARD,
                     out: String::new(),

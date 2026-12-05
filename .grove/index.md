@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 59 | validated B 1 · answered Q 6 · accepted D 32 · active Discovery 20 |
-| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
+| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 7 | 1 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
+| A-03 | Rust core | 7 | 0 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -78,7 +78,7 @@
 | W-238 | refactor | Decouple Rust public state model and split oversized tests | G-53 | complicated | ⊤ | done |  |
 | W-239 | feature | Condense and clarify the validator specification | G-53 | clear | ⊤ | done |  |
 | W-240 | feature | Use numeric versions in validator messages | G-53 | clear | ⊤ | done |  |
-| W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | ready |  |
+| W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -270,7 +270,7 @@ graph TD
   W_238["W-238: Decouple Rust public state model and split oversized tests"]:::done
   W_239["W-239: Condense and clarify the validator specification"]:::done
   W_240["W-240: Use numeric versions in validator messages"]:::done
-  W_241["W-241: Replace verdict terminology with result"]:::ready
+  W_241["W-241: Replace verdict terminology with result"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision

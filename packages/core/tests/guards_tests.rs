@@ -3,16 +3,16 @@ mod common;
 use common::*;
 use grove_core::*;
 
-fn expect_invalid(v: &GuardVerdict) -> &Vec<Diagnostic> {
+fn expect_invalid(v: &GuardResult) -> &Vec<Diagnostic> {
     match v {
-        GuardVerdict::Invalid(m) => m,
+        GuardResult::Invalid(m) => m,
         _ => panic!("expected Invalid, got exit code {}", v.exit_code()),
     }
 }
 
-fn expect_reject(v: &GuardVerdict) -> &Vec<Diagnostic> {
+fn expect_reject(v: &GuardResult) -> &Vec<Diagnostic> {
     match v {
-        GuardVerdict::Reject(m) => m,
+        GuardResult::Reject(m) => m,
         _ => panic!("expected Reject, got exit code {}", v.exit_code()),
     }
 }
@@ -25,9 +25,9 @@ fn texts(v: &[Diagnostic]) -> Vec<&str> {
     v.iter().map(|d| d.text.as_str()).collect()
 }
 
-fn expect_ok(v: &GuardVerdict) {
+fn expect_ok(v: &GuardResult) {
     match v {
-        GuardVerdict::Ok => {}
+        GuardResult::Ok => {}
         _ => panic!("expected Ok, got exit code {}", v.exit_code()),
     }
 }

@@ -8,18 +8,18 @@ use crate::node::Node;
 use crate::state::State;
 use crate::status::{is_terminal, listnodes, status_set};
 
-pub enum GuardVerdict {
+pub enum GuardResult {
     Ok,
     Invalid(Vec<Diagnostic>),
     Reject(Vec<Diagnostic>),
 }
 
-impl GuardVerdict {
+impl GuardResult {
     pub fn exit_code(&self) -> i32 {
         match self {
-            GuardVerdict::Ok => 0,
-            GuardVerdict::Invalid(_) => 1,
-            GuardVerdict::Reject(_) => 4,
+            GuardResult::Ok => 0,
+            GuardResult::Invalid(_) => 1,
+            GuardResult::Reject(_) => 4,
         }
     }
 }
@@ -47,23 +47,23 @@ pub fn terminal_freeze_msg(n: &Node) -> Option<Diagnostic> {
     ))
 }
 
-pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict {
+pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardResult {
     if !status_set(n.kind).contains(&new) {
-        return GuardVerdict::Invalid(vec![Diagnostic::error(
+        return GuardResult::Invalid(vec![Diagnostic::error(
             Code::Invariant,
             &format!("invalid status `{}` for {}", new, n.kind.as_str()),
         )]);
     }
     if !(n.kind == Kind::D && n.status == "accepted" && new == "superseded") {
         if let Some(msg) = terminal_freeze_msg(n) {
-            return GuardVerdict::Reject(vec![msg]);
+            return GuardResult::Reject(vec![msg]);
         }
     }
     if n.kind == Kind::G
         && new == "verified"
         && crate::fitness::goal_structured_kind(n) != Some("manual")
     {
-        return GuardVerdict::Reject(vec![Diagnostic::error(
+        return GuardResult::Reject(vec![Diagnostic::error(
             Code::Invariant,
             &format!("goal {} status is derived from fitness deltas", n.id),
         )]);
@@ -85,7 +85,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
-            return GuardVerdict::Reject(vec![Diagnostic::error_details(
+            return GuardResult::Reject(vec![Diagnostic::error_details(
                 Code::Invariant,
                 &format!(
                     "{} cannot enter ready, the assumption chain must be validated or invalidated_acceptable",
@@ -96,20 +96,20 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
         }
     }
     if n.kind == Kind::T {
-        return GuardVerdict::Reject(vec![Diagnostic::error(
+        return GuardResult::Reject(vec![Diagnostic::error(
             Code::Invariant,
             "theme status is derived and cannot be set manually",
         )]);
     }
     if n.kind == Kind::A {
-        return GuardVerdict::Reject(vec![Diagnostic::error(
+        return GuardResult::Reject(vec![Diagnostic::error(
             Code::Invariant,
             "area status is structural and cannot be set",
         )]);
     }
     if n.kind == Kind::W && new == "progress" {
         if !dor(st, n, false) {
-            return GuardVerdict::Reject(vec![Diagnostic::error(
+            return GuardResult::Reject(vec![Diagnostic::error(
                 Code::Invariant,
                 &format!(
                     "DoR is not satisfied for {}, inspect readiness for the failing conjuncts",
@@ -118,7 +118,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
             )]);
         }
         if !preds_clear(st, &n.id) {
-            return GuardVerdict::Reject(vec![Diagnostic::error(
+            return GuardResult::Reject(vec![Diagnostic::error(
                 Code::Invariant,
                 "predecessors not cleared (goal blockers must be verified, not merely declined, partial, or unverified)",
             )]);
@@ -128,7 +128,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
             .filter(|w| w.status == "progress")
             .count() as i64;
         if wip >= WIP_LIMIT_DEFAULT {
-            return GuardVerdict::Reject(vec![Diagnostic::error_details(
+            return GuardResult::Reject(vec![Diagnostic::error_details(
                 Code::Invariant,
                 "WIP limit reached",
                 vec![("limit".to_string(), WIP_LIMIT_DEFAULT.to_string())],
@@ -137,7 +137,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
     }
     if n.kind == Kind::W && new == "done" {
         if !preds_clear(st, &n.id) {
-            return GuardVerdict::Reject(vec![Diagnostic::error(
+            return GuardResult::Reject(vec![Diagnostic::error(
                 Code::Invariant,
                 "predecessors not cleared (goal blockers must be verified, not merely declined, partial, or unverified)",
             )]);
@@ -148,7 +148,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
                 .iter()
                 .any(|e| e.label == "produces" && e.from == n.id);
             if !has_produces {
-                return GuardVerdict::Reject(vec![Diagnostic::error(
+                return GuardResult::Reject(vec![Diagnostic::error(
                     Code::Invariant,
                     &format!(
                         "{} is a done spike but produces is empty (no outgoing produces edges)",
@@ -158,7 +158,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
             }
         }
         if n.lines("evidence").is_empty() {
-            return GuardVerdict::Reject(vec![Diagnostic::error(
+            return GuardResult::Reject(vec![Diagnostic::error(
                 Code::Invariant,
                 &format!("{} has no evidence, record evidence for the item", n.id),
             )]);
@@ -166,7 +166,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
         let f = n.fitness();
         for g in n.lines("goals") {
             if !f.contains_key(&g) {
-                return GuardVerdict::Reject(vec![Diagnostic::error_details(
+                return GuardResult::Reject(vec![Diagnostic::error_details(
                     Code::Invariant,
                     &format!("missing fitness delta for {g}, stage a delta for every linked goal"),
                     vec![
@@ -188,7 +188,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
                 for (i, issue) in issues.iter().enumerate() {
                     details.push((format!("issue_{}", i + 1), issue.text.clone()));
                 }
-                return GuardVerdict::Reject(vec![Diagnostic::error_details(
+                return GuardResult::Reject(vec![Diagnostic::error_details(
                     Code::Invariant,
                     &format!(
                         "anchors not satisfied for {}, activation from proposed is refused",
@@ -202,7 +202,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
             cur == "active" && new == "stale"
         };
         if !ok {
-            return GuardVerdict::Reject(vec![Diagnostic::error_details(
+            return GuardResult::Reject(vec![Diagnostic::error_details(
                 Code::Invariant,
                 &format!("illegal discovery transition {} to {}", cur, new),
                 vec![(
@@ -212,5 +212,5 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardVerdict 
             )]);
         }
     }
-    GuardVerdict::Ok
+    GuardResult::Ok
 }

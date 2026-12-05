@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:afc5d7180aa5134d732688b0f884f585dcff7e45ccdaf1667f1415e15f932c8e
+# checksum: sha256:64ffd01b4fcd4f5a648c932686de11fd9372fd110440a7876e1d201f47037028
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -763,7 +763,7 @@ w W-240 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-241 type=refactor status=ready cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T00:55:01Z "Replace verdict terminology with result"
+w W-241 type=refactor status=done cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T01:59:37Z "Replace verdict terminology with result"
   goals: G-53
   fitness: G-53=+0
   surface: docs/specification.md, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, packages/core/src/guards.rs, packages/core/src/ops.rs
@@ -777,6 +777,11 @@ w W-241 type=refactor status=ready cynefin=clear t_created=2026-12-05T00:54:15Z 
   evidence_strategy:
     | Search tracked Rust, Julia, Markdown, JSON, and TOML source and fixture surfaces case-insensitively for `verdict` after the rename.
     | Run focused validator and guard tests, then full Rust workspace, Julia, canonical-request, conformance, formatting, lint, coupling, and Grove checks.
+  evidence:
+    | AC 1: A case-insensitive tracked-source search across Rust, Julia, Markdown, JSON, and TOML surfaces outside Grove state found no `verdict` occurrence.
+    | AC 2: Focused Rust and Julia validator tests passed, including exact versioned response-schema and byte-identical canonical-request checks.
+    | AC 3: Direct inspection found consistent `GuardResult` naming, and all 34 guard tests preserving exit and diagnostic assertions passed.
+    | AC 4: Full Rust, Julia, canonical-request, shared-conformance, formatting, lint, coupling, and Grove integrity checks exited successfully.
   plan:
     | Rename user-facing prose and diagnostics first, then Rust and Julia symbols and tests, verify zero current-surface occurrences, and run complete parity and regression suites.
   why:

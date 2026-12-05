@@ -181,7 +181,7 @@ fn alignment_trigger_surfaces_verified_goal_below_target() {
 }
 
 #[test]
-fn declined_verdict_survives_at_target_and_positive_aggregates() {
+fn declined_result_survives_at_target_and_positive_aggregates() {
     let mut st = State::default();
     let mut g = plain(Kind::G, "G-01", "declined");
     attr(&mut g, "fitness_kind", "count");

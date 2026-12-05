@@ -67,7 +67,7 @@
       ],
       "exit": 1,
       "stdout": "",
-      "stderr": "error SYSTEM external validator execution failed\n  validator=validator-1\n  reason=invalid verdict JSON: Unexpected end of input Line: 0 Around: ...{... ^\n",
+      "stderr": "error SYSTEM external validator execution failed\n  validator=validator-1\n  reason=invalid result JSON: Unexpected end of input Line: 0 Around: ...{... ^\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
     },
