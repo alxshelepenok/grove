@@ -11,7 +11,7 @@ fn input() -> Vec<u8> {
 fn verdict(decision: &str, diagnostics: &str) {
     input();
     print!(
-        "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"{decision}\",\"diagnostics\":{diagnostics}}}"
+        "{{\"version\":1,\"decision\":\"{decision}\",\"diagnostics\":{diagnostics}}}"
     );
 }
 
@@ -111,16 +111,26 @@ fn main() {
         "malformed" => print!("{{"),
         "multiple" => print!("{{}} {{}}"),
         "duplicate" => print!(
-            "{{\"protocol\":\"grove-candidate-validation-v1\",\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[]}}"
+            "{{\"version\":1,\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}}"
         ),
         "unknown-field" => print!(
-            "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[],\"other\":true}}"
+            "{{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[],\"other\":true}}"
         ),
         "bad-protocol" => {
             print!("{{\"protocol\":\"other\",\"decision\":\"allow\",\"diagnostics\":[]}}")
         }
+        "missing-version" => print!("{{\"decision\":\"allow\",\"diagnostics\":[]}}"),
+        "string-version" => {
+            print!("{{\"version\":\"1\",\"decision\":\"allow\",\"diagnostics\":[]}}")
+        }
+        "float-version" => {
+            print!("{{\"version\":1.0,\"decision\":\"allow\",\"diagnostics\":[]}}")
+        }
+        "unsupported-version" => {
+            print!("{{\"version\":2,\"decision\":\"allow\",\"diagnostics\":[]}}")
+        }
         "bad-decision" => print!(
-            "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"maybe\",\"diagnostics\":[]}}"
+            "{{\"version\":1,\"decision\":\"maybe\",\"diagnostics\":[]}}"
         ),
         "deny" => verdict("deny", "[{\"text\":\"fixture denied\"}]"),
         "deny-details" => verdict(
@@ -160,11 +170,11 @@ fn main() {
             let state = state_lock(&input());
             if state.contains("ACTIVE_POLICY_VIOLATION") && !state.contains(":archive\nq Q-01") {
                 print!(
-                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"active policy violation\"}}]}}"
+                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"active policy violation\"}}]}}"
                 );
             } else {
                 print!(
-                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[]}}"
+                    "{{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}}"
                 );
             }
         }
@@ -172,11 +182,11 @@ fn main() {
             let state = state_lock(&input());
             if state.contains(":archive") && state.contains("ARCHIVED_POLICY_VIOLATION") {
                 print!(
-                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"archived policy violation\"}}]}}"
+                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"archived policy violation\"}}]}}"
                 );
             } else {
                 print!(
-                    "{{\"protocol\":\"grove-candidate-validation-v1\",\"decision\":\"allow\",\"diagnostics\":[]}}"
+                    "{{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}}"
                 );
             }
         }

@@ -358,7 +358,7 @@ fn exact_request(
         .filter_map(|(name, bytes)| bytes.as_ref().map(|_| *name))
         .collect::<Vec<_>>();
     format!(
-        "{{\"protocol\":\"grove-candidate-validation-v1\",\"intent\":{{\"command\":{},\"root\":{}}},\"before\":[{before_json}],\"candidate\":[{candidate_json}],\"delta\":[{delta}],\"staged_artifacts\":{}}}\n",
+        "{{\"version\":1,\"intent\":{{\"command\":{},\"root\":{}}},\"before\":[{before_json}],\"candidate\":[{candidate_json}],\"delta\":[{delta}],\"staged_artifacts\":{}}}\n",
         serde_json::to_string(command).unwrap(),
         serde_json::to_string(&grove_core::abspath(&root.to_string_lossy())).unwrap(),
         serde_json::to_string(&staged).unwrap()
@@ -977,6 +977,10 @@ fn runner_and_protocol_failures_are_atomic_and_bounded() {
         "duplicate",
         "unknown-field",
         "bad-protocol",
+        "missing-version",
+        "string-version",
+        "float-version",
+        "unsupported-version",
         "bad-decision",
         "timeout",
         "stdout-flood",
@@ -1135,7 +1139,8 @@ fn discovery_order_environment_spaces_and_request_are_durable() {
     );
     assert!(first.ends_with(b"\n"));
     let parsed: serde_json::Value = serde_json::from_slice(&first).unwrap();
-    assert_eq!(parsed["protocol"], "grove-candidate-validation-v1");
+    assert_eq!(parsed["version"], 1);
+    assert!(parsed.get("protocol").is_none());
     assert_eq!(parsed["intent"]["command"], "render");
     assert_eq!(parsed["before"].as_array().unwrap().len(), 4);
     assert_eq!(parsed["candidate"].as_array().unwrap().len(), 4);

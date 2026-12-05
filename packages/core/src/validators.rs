@@ -11,7 +11,7 @@ use std::io::{Read, Seek, SeekFrom, Write};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 
-const PROTOCOL: &str = "grove-candidate-validation-v1";
+const VERSION: i64 = 1;
 const DEFAULT_TIMEOUT_MS: u64 = 10_000;
 const DEFAULT_STDOUT_BYTES: usize = 262_144;
 const DEFAULT_STDERR_BYTES: usize = 65_536;
@@ -1227,14 +1227,14 @@ fn validate_verdict(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Di
         .map_err(|error| runner_error(&validator.name, format!("invalid verdict JSON: {error}")))?;
     reject_duplicate_keys(&json)
         .map_err(|error| runner_error(&validator.name, format!("invalid verdict JSON: {error}")))?;
-    let fields = object_fields(&json, &["protocol", "decision", "diagnostics"])
+    let fields = object_fields(&json, &["version", "decision", "diagnostics"])
         .map_err(|error| runner_error(&validator.name, error))?;
-    let protocol = required_string(fields, "protocol")
+    let version = required_integer(fields, "version")
         .map_err(|error| runner_error(&validator.name, error))?;
-    if protocol != PROTOCOL {
+    if version != VERSION {
         return Err(runner_error(
             &validator.name,
-            "verdict protocol is unsupported",
+            "verdict version is unsupported",
         ));
     }
     let decision = required_string(fields, "decision")
@@ -1298,6 +1298,17 @@ fn required_string<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a st
         .find(|(name, _)| name == key)
         .and_then(|(_, value)| value.as_str())
         .ok_or_else(|| format!("verdict field '{key}' must be a string"))
+}
+
+fn required_integer(fields: &[(String, Json)], key: &str) -> Result<i64, String> {
+    fields
+        .iter()
+        .find(|(name, _)| name == key)
+        .and_then(|(_, value)| match value {
+            Json::Int(value) => Some(*value),
+            _ => None,
+        })
+        .ok_or_else(|| format!("verdict field '{key}' must be an integer"))
 }
 
 fn required_array<'a>(fields: &'a [(String, Json)], key: &str) -> Result<&'a [Json], String> {
@@ -1393,9 +1404,7 @@ fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<String, Str
 
 fn candidate_request(context: &ValidationContext<'_>) -> String {
     let mut output = String::new();
-    output.push_str("{\"protocol\":");
-    push_json_string(&mut output, PROTOCOL);
-    output.push_str(",\"intent\":{\"command\":");
+    output.push_str("{\"version\":1,\"intent\":{\"command\":");
     push_json_string(&mut output, context.intent().command());
     output.push_str(",\"root\":");
     push_json_string(&mut output, context.intent().root());
@@ -1429,9 +1438,7 @@ fn candidate_request(context: &ValidationContext<'_>) -> String {
 
 fn full_state_request(ctx: &impl CommandContext, current: &ManagedCandidate) -> String {
     let mut output = String::new();
-    output.push_str("{\"protocol\":");
-    push_json_string(&mut output, PROTOCOL);
-    output.push_str(",\"intent\":{\"command\":\"validate\",\"root\":");
+    output.push_str("{\"version\":1,\"intent\":{\"command\":\"validate\",\"root\":");
     push_json_string(&mut output, &abspath(ctx.root()));
     output.push_str(",\"mode\":\"full-state\"},\"before\":");
     push_artifacts(&mut output, current);
@@ -1678,10 +1685,9 @@ mod tests {
     #[test]
     fn verdict_schema_accepts_allow_and_maps_denial_to_invariant() {
         let validator = config();
-        let allow =
-            br#"{"protocol":"grove-candidate-validation-v1","decision":"allow","diagnostics":[]}"#;
+        let allow = br#"{"version":1,"decision":"allow","diagnostics":[]}"#;
         assert!(validate_verdict(&validator, allow).is_ok());
-        let deny = br#"{"protocol":"grove-candidate-validation-v1","decision":"deny","diagnostics":[{"text":"policy rejected","details":{"rule":"one"}}]}"#;
+        let deny = br#"{"version":1,"decision":"deny","diagnostics":[{"text":"policy rejected","details":{"rule":"one"}}]}"#;
         assert_eq!(
             validate_verdict(&validator, deny).unwrap_err().code,
             Code::Invariant
@@ -1689,16 +1695,20 @@ mod tests {
     }
 
     #[test]
-    fn verdict_schema_rejects_protocol_ambiguity_and_bounds() {
+    fn verdict_schema_rejects_version_ambiguity_and_bounds() {
         let validator = config();
         for invalid in [
             br#""#.as_slice(),
             br#"{}"#,
-            br#"{"protocol":"grove-candidate-validation-v1","protocol":"grove-candidate-validation-v1","decision":"allow","diagnostics":[]}"#,
-            br#"{"protocol":"grove-candidate-validation-v1","decision":"allow","diagnostics":[]} {}"#,
-            br#"{"protocol":"other","decision":"allow","diagnostics":[]}"#,
-            br#"{"protocol":"grove-candidate-validation-v1","decision":"other","diagnostics":[]}"#,
-            br#"{"protocol":"grove-candidate-validation-v1","decision":"allow","diagnostics":[],"extra":true}"#,
+            br#"{"version":1,"version":1,"decision":"allow","diagnostics":[]}"#,
+            br#"{"version":1,"decision":"allow","diagnostics":[]} {}"#,
+            br#"{"version":2,"decision":"allow","diagnostics":[]}"#,
+            br#"{"version":1.0,"decision":"allow","diagnostics":[]}"#,
+            br#"{"version":"1","decision":"allow","diagnostics":[]}"#,
+            br#"{"version":true,"decision":"allow","diagnostics":[]}"#,
+            br#"{"protocol":"obsolete","decision":"allow","diagnostics":[]}"#,
+            br#"{"version":1,"decision":"other","diagnostics":[]}"#,
+            br#"{"version":1,"decision":"allow","diagnostics":[],"extra":true}"#,
         ] {
             assert_eq!(
                 validate_verdict(&validator, invalid).unwrap_err().code,

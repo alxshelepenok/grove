@@ -1,4 +1,4 @@
-const VALIDATOR_PROTOCOL = "grove-candidate-validation-v1"
+const VALIDATOR_VERSION = 1
 const VALIDATOR_ARTIFACTS = ("state.lock", "index.md", "journal.log", "glossary.md")
 const VALIDATOR_DEFAULT_TIMEOUT_MS = 10_000
 const VALIDATOR_DEFAULT_STDOUT_BYTES = 262_144
@@ -172,7 +172,7 @@ function validator_request(command::AbstractString, root::AbstractString, before
     intent = Pair{String,Any}["command" => String(command), "root" => abspath(root)]
     full_state && push!(intent, "mode" => "full-state")
     payload = StrMap{Any}(Pair{String,Any}[
-        "protocol" => VALIDATOR_PROTOCOL,
+        "version" => VALIDATOR_VERSION,
         "intent" => StrMap{Any}(intent),
         "before" => before_entries,
         "candidate" => candidate_entries,
@@ -364,11 +364,14 @@ function validator_verdict(config::ValidatorConfig, bytes::Vector{UInt8})::Union
     end
     value isa AbstractDict || throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "verdict must be an object")))
-    Set(String.(keys(value))) == Set(["protocol", "decision", "diagnostics"]) ||
+    Set(String.(keys(value))) == Set(["version", "decision", "diagnostics"]) ||
         throw(CliFailure(EXIT_ERR,
             validator_runner_error(config.name, "verdict contains unsupported or missing fields")))
-    value["protocol"] == VALIDATOR_PROTOCOL || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "verdict protocol is unsupported")))
+    version = value["version"]
+    version isa Integer && !(version isa Bool) || throw(CliFailure(EXIT_ERR,
+        validator_runner_error(config.name, "verdict field 'version' must be an integer")))
+    version == VALIDATOR_VERSION || throw(CliFailure(EXIT_ERR,
+        validator_runner_error(config.name, "verdict version is unsupported")))
     decision = value["decision"]
     decision isa AbstractString || throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "verdict field 'decision' must be a string")))

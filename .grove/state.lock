@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:9f4054a12b2b1bb230116102fc22dae8023a022264398839291e96662b821e92
+# checksum: sha256:afc5d7180aa5134d732688b0f884f585dcff7e45ccdaf1667f1415e15f932c8e
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -712,6 +712,76 @@ w W-238 type=refactor status=done cynefin=complicated t_created=2026-12-03T16:04
   plan:
     | Revert the incomplete W-234 type split, design narrow state and node capability interfaces, migrate core consumers in cohesive slices, update MCP and desktop consumers, split oversized desktop test targets, and run every mandatory gate.
 
+w W-239 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T00:43:41Z "Condense and clarify the validator specification"
+  goals: G-53
+  fitness: G-53=+0
+  surface: docs/specification.md, packages/grove/conformance/corpus/specification.json
+  ac:
+    | Section 8.5 contains no more than 130 prose words excluding fenced examples while preserving the validator configuration, message exchange, fail-closed behavior, atomicity, full-state validation, outputs, and exits.
+    | Section 8.5 includes minimal `validators.toml`, request, and verdict examples using numeric `version: 1` and explains that the executable exchange is the protocol while `version` identifies its schema generation.
+    | The validate-specific MCP paragraph is removed from section 8.7; any non-redundant CLI and MCP parity rule appears once in section 8.5.
+    | The specification and its conformance fixture contain no `grove-candidate-validation-v1` identifier and remain consistently formatted.
+  hypothesis:
+    | A compact example-led contract will make validator configuration and message semantics understandable without duplicating the general CLI, JSON, and MCP contracts.
+  evidence_strategy:
+    | Measure section 8.5 prose excluding fenced examples and inspect the rendered section for the configuration, request, verdict, version explanation, and cross-references.
+    | Run Markdown formatting, specification corpus checks, and searches for the removed identifier and duplicated MCP wording.
+  evidence:
+    | AC 1: Section 8.5 contains exactly 130 prose words excluding fenced examples and retains all required validator behaviors and cross-references.
+    | AC 2: Section 8.5 contains minimal TOML, request, and verdict examples using numeric version 1 and states the protocol/schema-generation distinction.
+    | AC 3: Section 8.7 contains no validate-specific paragraph, and section 8.5 contains exactly one MCP parity rule.
+    | AC 4: The removed identifier is absent from the specification and its fixture; formatting passed and all 40 conformance scenarios were green.
+  plan:
+    | Replace the long narrative with compact examples and cross-references, move or remove the validate-specific MCP wording, and refresh the specification corpus fixture.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-240 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T01:20:49Z "Use numeric versions in validator messages"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/validators.rs, packages/core/tests, packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | Rust and Julia validator requests and verdicts use the exact integer field `version: 1`; the `protocol` field and `grove-candidate-validation-v1` identifier are rejected as unknown input.
+    | Unknown, missing, duplicate, non-integer, and unsupported versions fail closed with the existing configuration or runner diagnostic and exit contracts.
+    | The shared canonical fixture proves byte-identical Rust and Julia requests, and portable helpers return versioned verdicts without machine-specific paths.
+    | All Rust workspace, Julia, and shared conformance suites pass with no remaining reference to the removed protocol identifier.
+    | Section 8.5 ends after the verdict example; the two narrative paragraphs describing snapshots, failures, locks, mutation behavior, result statuses, exits, and MCP parity are removed without replacement.
+  hypothesis:
+    | A numeric schema version will express compatibility directly and avoid coupling the single validator protocol to a misleading candidate-only name before release.
+  evidence_strategy:
+    | Run focused Rust and Julia tests for accepted and rejected version fields, including duplicate and unknown fields and unsupported generations.
+    | Run the canonical request byte comparison, Rust workspace tests, full Julia tests, conformance verification, formatting, lint, coupling, and Grove integrity checks.
+    | Inspect section 8.5 and its specification corpus fixture to confirm the verdict example is the section's final content and the removed narrative is absent.
+  evidence:
+    | AC 1: Focused Rust and Julia tests accepted integer `version: 1` and rejected legacy `protocol`, duplicate, unknown, malformed, and unsupported inputs.
+    | AC 2: Version failure tests rejected missing, duplicate, non-integer, and unsupported versions with nonzero runner failures, SYSTEM diagnostics, and unchanged artifacts.
+    | AC 3: The canonical comparison reported byte-identical Rust and Julia requests, and inspected portable helpers emitted versioned verdicts.
+    | AC 4: Rust workspace tests, the complete Julia package suite, and all 40 shared conformance scenarios passed; tracked deliverable files contained no removed identifier.
+    | AC 5: Specification section 8.5 and its corpus fixture were byte-identical and ended with the versioned verdict example.
+  plan:
+    | Change request serialization and verdict parsing in both implementations, update helpers and fixtures together, add strict version failure coverage, and regenerate only affected conformance artifacts.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-241 type=refactor status=ready cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T00:55:01Z "Replace verdict terminology with result"
+  goals: G-53
+  fitness: G-53=+0
+  surface: docs/specification.md, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, packages/core/src/guards.rs, packages/core/src/ops.rs
+  ac:
+    | Current source, documentation, tests, helpers, diagnostics, and fixtures use `result` instead of `verdict`; a case-insensitive search of those tracked surfaces returns no remaining occurrence.
+    | Rust and Julia validator parsing functions, response helpers, and tests use result-based names while preserving the exact versioned JSON response schema and behavior.
+    | `GuardVerdict` and associated local variables and tests are renamed consistently to result terminology without changing guard exits or diagnostics.
+    | Rust workspace, Julia, canonical-request comparison, shared conformance, formatting, lint, coupling, and Grove integrity checks all pass.
+  hypothesis:
+    | Consistent result terminology will make validator and guard outcomes immediately understandable without changing any serialized contract or runtime behavior.
+  evidence_strategy:
+    | Search tracked Rust, Julia, Markdown, JSON, and TOML source and fixture surfaces case-insensitively for `verdict` after the rename.
+    | Run focused validator and guard tests, then full Rust workspace, Julia, canonical-request, conformance, formatting, lint, coupling, and Grove checks.
+  plan:
+    | Rename user-facing prose and diagnostics first, then Rust and Julia symbols and tests, verify zero current-surface occurrences, and run complete parity and regression suites.
+  why:
+    | Follow-up terminology refinement of the already verified validator outcome; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1098,6 +1168,38 @@ d D-63 status=accepted t_created=2026-12-03T22:09:13Z t_updated=2026-12-03T22:51
   validation:
     | Verify direct no-shell execution, minimal environment, strict configuration/protocol parsing, bounded temporary-file I/O, timeout/output termination and reap for the direct process plus ordinary owned process group or Job Object, and byte-preserving mutation refusal across CLI, MCP, and desktop.
 
+d D-64 status=accepted t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T00:12:54Z "Version validator messages with a numeric field"
+  context:
+    | The validator interface is one stdin/stdout message exchange whose current `protocol` value combines an interface name and version even though only its schema generation varies.
+    | Full-state validation reuses the same message shape, so the existing candidate-specific identifier is misleading. No released validator contract requires backward compatibility.
+  options:
+    | OC1: Keep the string `grove-candidate-validation-v1` as a combined protocol identifier.
+    | OC2: Keep the `protocol` field but change its value to integer `1`.
+    | OC3: Replace the discriminator with an integer `version` field and increment it only for incompatible message-schema changes.
+  decision:
+    | Use OC3. Validator requests and verdicts contain exactly `version: 1` for the interface generation; unknown versions fail closed.
+    | The overall executable stdin/stdout exchange remains the validator protocol, while the JSON field represents only its numeric version.
+  consequences:
+    | Rust, Julia, helpers, fixtures, conformance checks, and specification examples must change together before the validator interface is released.
+    | No backward-compatibility path is required because the validator interface has not been released.
+  validation:
+    | Prove byte-identical Rust and Julia requests from one canonical fixture, reject unknown or malformed versions, and pass complete Rust, Julia, and shared conformance suites.
+
+d D-65 status=accepted t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T00:54:56Z "Name validator responses results"
+  context:
+    | The repository uses `verdict` for validator responses, guard outcomes, diagnostics, and tests even though the value is an ordinary computation result rather than a judicial judgment.
+  options:
+    | OC1: Keep `verdict` throughout the repository.
+    | OC2: Use `result` only in user-facing validator documentation while retaining internal verdict names.
+    | OC3: Replace verdict terminology with result consistently in source, diagnostics, tests, fixtures, and current documentation.
+  decision:
+    | Use OC3. Name validator responses and other computed outcomes results; use result-based identifiers and diagnostic text consistently.
+  consequences:
+    | The validator JSON fields remain unchanged because `verdict` is terminology around the response, not a serialized field.
+    | Rust and Julia identifiers, user-visible errors, test names, helpers, fixtures, and current documentation must change together without altering behavior.
+  validation:
+    | Search tracked source, documentation, tests, and fixtures case-insensitively for the removed term and run complete Rust, Julia, and conformance suites.
+
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
     | attestations already give a GitHub-backed second path; cosign keyless would add a Sigstore-anchored one without storing another key, at the cost of another tool in the sign job; deferred from v1, revisit after the first releases
@@ -1198,6 +1300,8 @@ t T-12 status=open t_created=2026-10-24T18:57:59Z t_updated=2026-10-25T23:56:55Z
 t T-13 status=open t_created=2026-12-03T16:05:47Z t_updated=2026-12-03T16:05:47Z "Foundational Rust model coupling"
   notes:
     | Mandatory coupling analysis reports foundational `Node` and `State` dependency concentration and an oversized desktop view integration target; remediation must preserve public behavior without suppressions.
+
+t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-05T00:54:56Z "Verdict terminology is overloaded and misleading"
 
 y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-12-03T14:59:58Z "Normalize at capture, never inject test clocks"
   tags: normalization
@@ -1613,6 +1717,7 @@ e T-12 causes W-220 t_created=2026-10-24T20:51:59Z
 e T-12 causes W-221 t_created=2026-10-25T08:40:53Z
 e T-12 causes W-224 t_created=2026-10-25T23:56:55Z
 e T-13 causes W-238 t_created=2026-12-03T16:05:47Z
+e T-14 causes W-241 t_created=2026-12-05T00:54:56Z
 e W-02 produces Y-02 t_created=2026-07-27T18:20:21Z
 e W-03 blocks W-06 t_created=2026-07-19T01:21:11Z
 e W-03 produces D-11 t_created=2026-08-08T23:06:24Z
@@ -1742,6 +1847,11 @@ e W-237 implements D-60 t_created=2026-12-03T13:55:18Z
 e W-237 implements D-61 t_created=2026-12-03T13:55:19Z
 e W-238 blocks W-234 t_created=2026-12-03T16:50:36Z
 e W-238 implements D-62 t_created=2026-12-03T16:05:32Z
+e W-239 blocks W-240 t_created=2026-12-05T00:12:54Z
+e W-239 implements D-64 t_created=2026-12-05T00:12:54Z
+e W-240 blocks W-241 t_created=2026-12-05T00:54:56Z
+e W-240 implements D-64 t_created=2026-12-05T00:12:54Z
+e W-241 implements D-65 t_created=2026-12-05T00:54:56Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z

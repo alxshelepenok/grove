@@ -875,55 +875,32 @@ counted where applicable.
 
 ### 8.5 External state validation
 
-`validate` is distinct from `check`. `check` remains limited to the lock
-checksum and built-in structural rules. `validate` reads
-`$GROVE_HOME/validators.toml` and runs every `[[validators]]` entry in file
-order. A missing or whitespace-only file configures no validators and succeeds
-with an empty result list. Invalid TOML, unknown fields, duplicate names, an
-empty command, or an out-of-range resource limit is a configuration failure.
+`validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
+blank configuration succeeds empty; invalid configuration fails closed.
 
-Each validator receives the external validation protocol on standard input and
-returns its strict verdict on standard output. The request protocol is
-`grove-candidate-validation-v1`. Its intent has command `validate`, normalized
-project root, and mode `full-state`. The `before` and `candidate` artifact
-arrays are identical complete snapshots of `state.lock`, `index.md`,
-`journal.log`, and `glossary.md`; absent optional artifacts are represented
-explicitly. `state.lock` contains both active and archived records. `delta` and
-`staged_artifacts` are empty. This mode distinguishes a current-state validation
-from automatic candidate-mutation validation while reusing the same
-configuration, process runner, resource bounds, request serialization, and
-verdict protocol.
+```toml
+[[validators]]
+name = "policy"
+command = ["policy-validator"]
+```
 
-The verdict has exactly `protocol`, `decision`, and `diagnostics`. The protocol
-must match the request protocol. Decision is `allow` with no diagnostics or
-`deny` with at least one structured diagnostic. Invalid UTF-8 or JSON, unknown
-or duplicate fields, unsupported values, resource-limit excess, timeout, missing
-executable, nonzero process exit, or malformed diagnostics is an operational
-failure.
+The executable stdin/stdout exchange is the validator protocol; numeric
+`version` identifies its schema generation.
 
-All validators run where safely possible, including after a denial or an
-operational failure. One ordered result is emitted per configured validator.
-Each result contains `name`, a status of `allow`, `deny`, or `error`, and its
-structured diagnostics. Exit 1 takes precedence when any result is `error`;
-otherwise any `deny` returns exit 3; all `allow` results, including the empty
-list, return exit 0. Denials use `INVARIANT`; configuration, runner, and
-protocol failures use `SYSTEM`.
+```json
+{
+    "version": 1,
+    "intent": { "command": "validate", "root": "<root>", "mode": "full-state" },
+    "before": [],
+    "candidate": [],
+    "delta": [],
+    "staged_artifacts": []
+}
+```
 
-The command holds shared read ownership for its complete snapshot and validator
-run, so it cannot race a writer. It never upgrades to exclusive ownership and
-never stages, recovers, cleans up, renders, rewrites, or journals a transaction.
-Pending transaction recovery is a `SYSTEM` failure and remains untouched.
-Validation does not rewrite the lock, index, journal, glossary, project
-registry, or transaction bookkeeping.
-
-Text output writes one tab-separated `name` and status line to standard output
-per validator in file order. Diagnostics use the normal diagnostic channel. JSON
-output is one deterministic object with `command`, `ok`, `validators`, and
-aggregate `diagnostics`; diagnostics are not duplicated on standard error. It
-contains no timestamps, durations, process identifiers, or machine paths other
-than the normalized project identity already present in the validator request.
-The aggregate includes diagnostics produced while acquiring or releasing shared
-ownership, including stale-lock warnings, exactly once.
+```json
+{ "version": 1, "decision": "allow", "diagnostics": [] }
+```
 
 ### 8.6 JSON envelopes
 
@@ -1016,12 +993,6 @@ Replay failures are counted rather than fatal.
 `grove-mcp` exposes the command interface one-to-one as `mcp__grove__*` tools
 over newline-delimited JSON-RPC on stdio. Supported protocol versions are
 `2024-11-05`, `2025-03-26`, and `2025-06-18`.
-
-The `validate` tool invokes the same core command path as the CLI. Its ordered
-output, structured diagnostics, and numeric exits are identical to the CLI text
-contract. Its optional `json` Boolean selects the identical deterministic JSON
-contract; diagnostics embedded in that output are not duplicated in the MCP
-envelope diagnostic array.
 
 Methods are `initialize`, `notifications/initialized`, `ping`, `tools/list`, and
 `tools/call`. Tool argument and Grove guard failures are tool results with

@@ -30,7 +30,8 @@ end
         @test M.main(["add", "q", "--title=allowed", "--root=$root", "--quiet"]) == M.EXIT_OK
         request = read(capture, String)
         payload = JSON.parse(request)
-        @test payload["protocol"] == M.VALIDATOR_PROTOCOL
+        @test payload["version"] == M.VALIDATOR_VERSION
+        @test !haskey(payload, "protocol")
         @test payload["intent"]["command"] == "add"
         @test payload["intent"]["root"] == abspath(root)
         @test [x["name"] for x in payload["before"]] == collect(M.VALIDATOR_ARTIFACTS)
@@ -46,6 +47,24 @@ end
         saved === nothing ? delete!(ENV, "GROVE_HOME") : (ENV["GROVE_HOME"] = saved)
         rm(home; recursive=true, force=true)
         rm(root; recursive=true, force=true)
+    end
+end
+
+@testset "validators: verdict version is exact and supported" begin
+    config = M.ValidatorConfig("version", ["validator"], 1_000, 1_000, 1_000, 10, 1_000)
+    allow = Vector{UInt8}(codeunits("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}"))
+    @test M.validator_verdict(config, allow) === nothing
+    for invalid in [
+        "{\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"version\":1,\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"version\":\"1\",\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"version\":1.0,\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"version\":true,\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"version\":2,\"decision\":\"allow\",\"diagnostics\":[]}",
+        "{\"protocol\":\"obsolete\",\"decision\":\"allow\",\"diagnostics\":[]}",
+    ]
+        @test_throws M.CliFailure M.validator_verdict(config,
+            Vector{UInt8}(codeunits(invalid)))
     end
 end
 
