@@ -140,7 +140,7 @@ end
     end
 end
 
-@testset "goal_fitness: declined verdict survives at-target and positive aggregates" begin
+@testset "goal_fitness: declined result survives at-target and positive aggregates" begin
     let st = M.State()
         g = M.Node(:g, "G-01"; title="g", status=:declined)
         g.attrs["fitness_kind"] = "count"

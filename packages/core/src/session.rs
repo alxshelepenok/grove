@@ -1,29 +1,29 @@
-use crate::message::{Code, Diagnostic};
-use crate::model::{Kind, Node};
-use crate::times::{parse_rfc3339_utc_second, unix_now, utc_stamp_second};
+use crate::diagnostic::Diagnostic;
+use crate::node_record::NodeRecord;
+use crate::times::{parse_rfc3339_utc_second, unix_now};
 use sha2::{Digest, Sha256};
 
 pub const SESSION_DISPLAY_STALE_AFTER_HOURS: i64 = 24;
 
-pub fn progress_has_session_record(w: &Node) -> bool {
-    match w.attrs.get("session") {
+pub fn progress_has_session_record_record(w: &NodeRecord) -> bool {
+    match w.data.attrs.get("session") {
         Some(v) => !v.trim().is_empty(),
         None => false,
     }
 }
 
-pub fn session_token_matches(w: &Node, eff: &str) -> bool {
-    if !progress_has_session_record(w) {
+pub fn session_token_matches_record(w: &NodeRecord, eff: &str) -> bool {
+    if !progress_has_session_record_record(w) {
         return false;
     }
-    w.attrs.get("session").map(|s| s.trim()) == Some(eff.trim())
+    w.data.attrs.get("session").map(|s| s.trim()) == Some(eff.trim())
 }
 
-pub fn session_claim_age_stale(w: &Node) -> bool {
-    session_claim_age_stale_at(w, unix_now())
+pub fn session_claim_age_stale_record(w: &NodeRecord) -> bool {
+    session_claim_age_stale_at_record(w, unix_now())
 }
 
-pub fn session_claim_age_stale_at(w: &Node, now_unix: i64) -> bool {
+pub fn session_claim_age_stale_at_record(w: &NodeRecord, now_unix: i64) -> bool {
     let sa = w.attr("session_at");
     let ts = match parse_rfc3339_utc_second(&sa) {
         Some(ts) => ts,
@@ -32,22 +32,21 @@ pub fn session_claim_age_stale_at(w: &Node, now_unix: i64) -> bool {
     now_unix - ts > SESSION_DISPLAY_STALE_AFTER_HOURS * 3600
 }
 
-pub fn progress_session_display_stale(w: &Node, eff: &str) -> bool {
+pub fn progress_session_display_stale_record(w: &NodeRecord, eff: &str) -> bool {
     if w.status != "progress" {
         return false;
     }
-    if !progress_has_session_record(w) {
+    if !progress_has_session_record_record(w) {
         return true;
     }
-    if !session_token_matches(w, eff) {
+    if !session_token_matches_record(w, eff) {
         return true;
     }
-    session_claim_age_stale(w)
+    session_claim_age_stale_record(w)
 }
 
-pub fn session_release_denied_message(w: &Node) -> Diagnostic {
-    Diagnostic::error_details(
-        Code::Invariant,
+pub fn session_release_denied_message_record(w: &NodeRecord) -> Diagnostic {
+    Diagnostic::invariant_error_details(
         &format!(
             "cannot release {}, the token differs and the claim is fresh (under {}h)",
             w.id, SESSION_DISPLAY_STALE_AFTER_HOURS
@@ -59,60 +58,46 @@ pub fn session_release_denied_message(w: &Node) -> Diagnostic {
     )
 }
 
-pub fn session_mutate_denied_message(w: &Node) -> Diagnostic {
-    Diagnostic::error(
-        Code::Invariant,
-        &format!(
-            "{} is progress and owned by another session, adopt the claim or coordinate a handoff",
-            w.id
-        ),
-    )
+pub fn session_mutate_denied_message_record(w: &NodeRecord) -> Diagnostic {
+    Diagnostic::invariant_error(&format!(
+        "{} is progress and owned by another session, adopt the claim or coordinate a handoff",
+        w.id
+    ))
 }
 
-pub fn session_denial_progress_mutate(w: &Node, eff: &str) -> Option<Diagnostic> {
-    if w.kind != Kind::W {
+pub fn session_denial_progress_mutate_record(w: &NodeRecord, eff: &str) -> Option<Diagnostic> {
+    if w.kind.as_str() != "w" {
         return None;
     }
     if w.status != "progress" {
         return None;
     }
-    if !progress_has_session_record(w) {
+    if !progress_has_session_record_record(w) {
         return None;
     }
-    if session_token_matches(w, eff) {
+    if session_token_matches_record(w, eff) {
         return None;
     }
-    Some(session_mutate_denied_message(w))
+    Some(session_mutate_denied_message_record(w))
 }
 
-pub fn session_denial_progress_release(w: &Node, eff: &str) -> Option<Diagnostic> {
-    if w.kind != Kind::W {
+pub fn session_denial_progress_release_record(w: &NodeRecord, eff: &str) -> Option<Diagnostic> {
+    if w.kind.as_str() != "w" {
         return None;
     }
     if w.status != "progress" {
         return None;
     }
-    if !progress_has_session_record(w) {
+    if !progress_has_session_record_record(w) {
         return None;
     }
-    if session_token_matches(w, eff) {
+    if session_token_matches_record(w, eff) {
         return None;
     }
-    if session_claim_age_stale(w) {
+    if session_claim_age_stale_record(w) {
         return None;
     }
-    Some(session_release_denied_message(w))
-}
-
-pub fn assign_w_claim_session(w: &mut Node, token: &str) {
-    w.attrs
-        .insert("session".to_string(), token.trim().to_string());
-    w.attrs.insert("session_at".to_string(), utc_stamp_second());
-}
-
-pub fn clear_w_session_attrs(w: &mut Node) {
-    w.attrs.remove("session");
-    w.attrs.remove("session_at");
+    Some(session_release_denied_message_record(w))
 }
 
 pub fn host_slug_for_session() -> String {

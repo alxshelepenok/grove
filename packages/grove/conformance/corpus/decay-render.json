@@ -10,7 +10,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -21,7 +21,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -32,7 +32,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -44,7 +44,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [

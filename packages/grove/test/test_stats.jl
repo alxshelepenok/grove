@@ -137,7 +137,7 @@ end
     @test s["cv_series"][end] == Dict("ts" => "2026-01-02T00:00:00Z", "c" => 1, "v" => 0)
 end
 
-@testset "stats: DoR guard journals dor_reject and undo skips it" begin
+@testset "stats: DoR guard preserves journal and undo reaches the last mutation" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -151,11 +151,10 @@ end
         jp = joinpath(tmp, ".grove", "journal.log")
         _, recs = M.journal_read_nonempty_pairs(jp)
         last = recs[end]
-        @test last["cmd"] == "set"
-        @test last["inv"]["op"] == "dor_reject"
+        @test last["cmd"] == "add"
+        @test last["inv"]["op"] == "rm_node"
         @test last["inv"]["id"] == "W-01"
-        @test last["inv"]["missing"] isa Vector
-        @test !isempty(last["inv"]["missing"])
+        @test all(get(rec["inv"], "op", "") != "dor_reject" for rec in recs)
         @test M.main(["undo", "--steps=1", "--root=$tmp", "--quiet"]) == 0
         st = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
         @test !haskey(st.nodes, "W-01")

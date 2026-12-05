@@ -1,18 +1,24 @@
-use crate::cli::{abspath, json_cli_out, CliCtx};
+use crate::abspath;
+use crate::cli::json_cli_out;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
+use crate::field::{field_form, field_order, FieldValue, Form};
 use crate::gitutil::{git_repository_root, git_show_path, read_worktree_lock_text};
-use crate::json::{JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{field_form, field_order, FieldValue, Form, Kind, Node, State};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::node_record::NodeRecord;
 use crate::ops::{kw_get, OpResult, EXIT_ERR};
 use crate::parse::parse_strict;
-use crate::status::listnodes;
+use crate::state_view::StateView;
 use std::collections::{BTreeMap, BTreeSet};
 
 type EdgeKey = (String, String, String);
 
-fn edge_multiset_counts(st: &State) -> BTreeMap<EdgeKey, i64> {
+fn edge_multiset_counts(st: &StateView) -> BTreeMap<EdgeKey, i64> {
     let mut d: BTreeMap<EdgeKey, i64> = BTreeMap::new();
-    for e in &st.edges {
+    for e in &st.topology.edges {
         *d.entry((e.from.clone(), e.label.clone(), e.to.clone()))
             .or_insert(0) += 1;
     }
@@ -42,28 +48,28 @@ fn multiset_diff(a: &BTreeMap<EdgeKey, i64>, b: &BTreeMap<EdgeKey, i64>) -> Vec<
     outs
 }
 
-fn field_lines(n: &Node, fname: &str) -> Vec<String> {
-    match n.fields.get(fname) {
+fn field_lines(n: &NodeRecord, fname: &str) -> Vec<String> {
+    match n.data.fields.get(fname) {
         Some(FieldValue::Prose(v)) | Some(FieldValue::RefList(v)) => v.clone(),
         _ => Vec::new(),
     }
 }
 
-fn field_single(n: &Node, fname: &str) -> String {
-    match n.fields.get(fname) {
+fn field_single(n: &NodeRecord, fname: &str) -> String {
+    match n.data.fields.get(fname) {
         Some(FieldValue::Single(s)) => s.clone(),
         _ => String::new(),
     }
 }
 
-fn field_fitness(n: &Node, fname: &str) -> BTreeMap<String, i64> {
-    match n.fields.get(fname) {
+fn field_fitness(n: &NodeRecord, fname: &str) -> BTreeMap<String, i64> {
+    match n.data.fields.get(fname) {
         Some(FieldValue::Fitness(m)) => m.clone(),
         _ => BTreeMap::new(),
     }
 }
 
-fn field_semantically_equal(kind: Kind, fname: &str, a: &Node, b: &Node) -> bool {
+fn field_semantically_equal(kind: Kind, fname: &str, a: &NodeRecord, b: &NodeRecord) -> bool {
     match field_form(kind, fname) {
         Some(Form::Prose) | Some(Form::RefList) => {
             let mut va = field_lines(a, fname);
@@ -81,14 +87,14 @@ fn field_semantically_equal(kind: Kind, fname: &str, a: &Node, b: &Node) -> bool
     }
 }
 
-fn node_semantically_equal(a: &Node, b: &Node) -> bool {
+fn node_semantically_equal(a: &NodeRecord, b: &NodeRecord) -> bool {
     a.kind == b.kind
         && a.title == b.title
         && a.wtype == b.wtype
         && a.status == b.status
         && a.cynefin == b.cynefin
         && a.archived == b.archived
-        && a.attrs == b.attrs
+        && a.data.attrs == b.data.attrs
         && field_order(a.kind)
             .iter()
             .all(|fname| field_semantically_equal(a.kind, fname, a, b))
@@ -104,7 +110,7 @@ fn fmt_fitness_dict(d: &BTreeMap<String, i64>) -> String {
         .join(", ")
 }
 
-fn fmt_single_field(kind: Kind, fname: &str, n: &Node) -> String {
+fn fmt_single_field(kind: Kind, fname: &str, n: &NodeRecord) -> String {
     match field_form(kind, fname) {
         Some(Form::Prose) => {
             let lines = field_lines(n, fname);
@@ -129,8 +135,8 @@ fn fmt_single_field(kind: Kind, fname: &str, n: &Node) -> String {
     }
 }
 
-fn node_field_snap(kind: Kind, n: &Node, fname: &str) -> String {
-    if !n.fields.contains_key(fname) {
+fn node_field_snap(kind: Kind, n: &NodeRecord, fname: &str) -> String {
+    if !n.data.fields.contains_key(fname) {
         return match field_form(kind, fname) {
             Some(Form::Prose) | Some(Form::RefList) => "(empty)".to_string(),
             _ => String::new(),
@@ -139,7 +145,7 @@ fn node_field_snap(kind: Kind, n: &Node, fname: &str) -> String {
     fmt_single_field(kind, fname, n)
 }
 
-fn discrete_header_line(n: &Node) -> String {
+fn discrete_header_line(n: &NodeRecord) -> String {
     let mut parts = vec![format!("{} {}", n.kind.as_str(), n.id)];
     match n.kind {
         Kind::W => {
@@ -196,14 +202,14 @@ fn julia_repr_str(s: &str) -> String {
     out
 }
 
-fn describe_node_changes(a: &Node, b: &Node) -> Vec<String> {
+fn describe_node_changes(a: &NodeRecord, b: &NodeRecord) -> Vec<String> {
     let mut out = Vec::new();
     let na = discrete_header_line(a);
     let nb = discrete_header_line(b);
     if na != nb {
         out.push(format!("  header: {na} -> {nb}"));
     }
-    if a.attrs != b.attrs {
+    if a.data.attrs != b.data.attrs {
         out.push("  attrs: changed".to_string());
     }
     for fname in field_order(a.kind) {
@@ -221,20 +227,21 @@ fn describe_node_changes(a: &Node, b: &Node) -> Vec<String> {
     out
 }
 
-fn kind_ids(st: &State, kind: Kind) -> BTreeSet<String> {
-    listnodes(st, kind, false)
-        .iter()
-        .map(|n| n.id.clone())
+fn kind_ids(st: &StateView, kind: Kind) -> BTreeSet<String> {
+    st.records
+        .values()
+        .filter(|node| node.kind == kind && !node.archived)
+        .map(|node| node.id.clone())
         .collect()
 }
 
 fn changed_pair<'a>(
-    ref_st: &'a State,
-    wt_st: &'a State,
+    ref_st: &'a StateView,
+    wt_st: &'a StateView,
     cid: &str,
-) -> Option<(&'a Node, &'a Node)> {
-    let nr = &ref_st.nodes[cid];
-    let nw = &wt_st.nodes[cid];
+) -> Option<(&'a NodeRecord, &'a NodeRecord)> {
+    let nr = &ref_st.records[cid];
+    let nw = &wt_st.records[cid];
     if nr.kind == nw.kind && node_semantically_equal(nr, nw) {
         None
     } else {
@@ -242,7 +249,7 @@ fn changed_pair<'a>(
     }
 }
 
-fn lock_structural_lines(ref_st: &State, wt_st: &State) -> Vec<String> {
+fn lock_structural_lines(ref_st: &StateView, wt_st: &StateView) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
     for kind in Kind::ALL {
         let ids_ref = kind_ids(ref_st, kind);
@@ -250,7 +257,7 @@ fn lock_structural_lines(ref_st: &State, wt_st: &State) -> Vec<String> {
         let added: Vec<String> = ids_wt.difference(&ids_ref).cloned().collect();
         let removed: Vec<String> = ids_ref.difference(&ids_wt).cloned().collect();
         let common: Vec<String> = ids_ref.intersection(&ids_wt).cloned().collect();
-        let chlines: Vec<(&Node, &Node)> = common
+        let chlines: Vec<(&NodeRecord, &NodeRecord)> = common
             .iter()
             .filter_map(|cid| changed_pair(ref_st, wt_st, cid))
             .collect();
@@ -261,7 +268,7 @@ fn lock_structural_lines(ref_st: &State, wt_st: &State) -> Vec<String> {
         if !added.is_empty() {
             out.push("### added (+)".to_string());
             for id in &added {
-                let n = &wt_st.nodes[id];
+                let n = &wt_st.records[id];
                 let ttl = if n.title.is_empty() {
                     "(no title)"
                 } else {
@@ -273,7 +280,7 @@ fn lock_structural_lines(ref_st: &State, wt_st: &State) -> Vec<String> {
         if !removed.is_empty() {
             out.push("### removed (-)".to_string());
             for id in &removed {
-                let n = &ref_st.nodes[id];
+                let n = &ref_st.records[id];
                 let ttl = if n.title.is_empty() {
                     "(no title)"
                 } else {
@@ -310,7 +317,11 @@ fn lock_structural_lines(ref_st: &State, wt_st: &State) -> Vec<String> {
     out
 }
 
-pub fn print_lock_structural_diff(ref_label: &str, ref_st: &State, wt_st: &State) -> String {
+pub fn print_lock_structural_diff_view(
+    ref_label: &str,
+    ref_st: &StateView,
+    wt_st: &StateView,
+) -> String {
     let mut out = String::from("# grove diff (ref -> worktree)\n\n");
     out.push_str(&format!("baseline: `{ref_label}`\n\n"));
     for line in lock_structural_lines(ref_st, wt_st) {
@@ -320,7 +331,7 @@ pub fn print_lock_structural_diff(ref_label: &str, ref_st: &State, wt_st: &State
     out
 }
 
-fn payload_title(n: &Node) -> JVal {
+fn payload_title(n: &NodeRecord) -> JVal {
     JVal::Str(if n.title.is_empty() {
         "(no title)".to_string()
     } else {
@@ -328,36 +339,39 @@ fn payload_title(n: &Node) -> JVal {
     })
 }
 
-fn payload_node_entry(n: &Node) -> JVal {
-    JVal::Obj(JuliaDict::from_pairs(vec![
+fn payload_node_entry(n: &NodeRecord) -> JVal {
+    JVal::Obj(JuliaDictStorage::from_pairs(vec![
         ("id".to_string(), JVal::Str(n.id.clone())),
         ("header".to_string(), JVal::Str(discrete_header_line(n))),
         ("title".to_string(), payload_title(n)),
     ]))
 }
 
-pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict {
-    let mut nodes_payload = JuliaDict::new();
+pub fn lock_structural_diff_payload_view(
+    ref_st: &StateView,
+    wt_st: &StateView,
+) -> JuliaDictStorage<JVal> {
+    let mut nodes_payload = JuliaDictStorage::new();
     for kind in Kind::ALL {
         let ids_ref = kind_ids(ref_st, kind);
         let ids_wt = kind_ids(wt_st, kind);
         let added: Vec<String> = ids_wt.difference(&ids_ref).cloned().collect();
         let removed: Vec<String> = ids_ref.difference(&ids_wt).cloned().collect();
         let common: Vec<String> = ids_ref.intersection(&ids_wt).cloned().collect();
-        let chlines: Vec<(&Node, &Node)> = common
+        let chlines: Vec<(&NodeRecord, &NodeRecord)> = common
             .iter()
             .filter_map(|cid| changed_pair(ref_st, wt_st, cid))
             .collect();
         if added.is_empty() && removed.is_empty() && chlines.is_empty() {
             continue;
         }
-        let mut block = JuliaDict::new();
+        let mut block = JuliaDictStorage::new();
         block.insert(
             "added".to_string(),
             JVal::Arr(
                 added
                     .iter()
-                    .map(|id| payload_node_entry(&wt_st.nodes[id]))
+                    .map(|id| payload_node_entry(&wt_st.records[id]))
                     .collect(),
             ),
         );
@@ -366,7 +380,7 @@ pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict 
             JVal::Arr(
                 removed
                     .iter()
-                    .map(|id| payload_node_entry(&ref_st.nodes[id]))
+                    .map(|id| payload_node_entry(&ref_st.records[id]))
                     .collect(),
             ),
         );
@@ -376,7 +390,7 @@ pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict 
                 chlines
                     .iter()
                     .map(|(nr, nw)| {
-                        JVal::Obj(JuliaDict::from_pairs(vec![
+                        JVal::Obj(JuliaDictStorage::from_pairs(vec![
                             ("id".to_string(), JVal::Str(nw.id.clone())),
                             (
                                 "detail_lines".to_string(),
@@ -398,7 +412,7 @@ pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict 
     let mut edges_added: Vec<JVal> = Vec::new();
     let mut edges_removed: Vec<JVal> = Vec::new();
     for (sig, (f, lbl, t)) in &ere {
-        let d = JVal::Obj(JuliaDict::from_pairs(vec![
+        let d = JVal::Obj(JuliaDictStorage::from_pairs(vec![
             ("from".to_string(), JVal::Str(f.clone())),
             ("label".to_string(), JVal::Str(lbl.clone())),
             ("to".to_string(), JVal::Str(t.clone())),
@@ -409,12 +423,12 @@ pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict 
             edges_added.push(d);
         }
     }
-    let sem = nodes_payload.len() > 0 || !edges_added.is_empty() || !edges_removed.is_empty();
-    JuliaDict::from_pairs(vec![
+    let sem = !nodes_payload.is_empty() || !edges_added.is_empty() || !edges_removed.is_empty();
+    JuliaDictStorage::from_pairs(vec![
         ("nodes".to_string(), JVal::Obj(nodes_payload)),
         (
             "edges".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("added".to_string(), JVal::Arr(edges_added)),
                 ("removed".to_string(), JVal::Arr(edges_removed)),
             ])),
@@ -423,9 +437,9 @@ pub fn lock_structural_diff_payload(ref_st: &State, wt_st: &State) -> JuliaDict 
     ])
 }
 
-pub fn cmd_diff(_ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_diff(_ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     let git_ref = kw_get(kw, "since").unwrap_or("HEAD");
-    let rp = abspath(&_ctx.root);
+    let rp = abspath(_ctx.root());
     if !git_repository_root(&rp) {
         return OpResult::fail_diag(
             EXIT_ERR,
@@ -505,8 +519,8 @@ pub fn cmd_diff(_ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRe
             )
         }
     };
-    if _ctx.json {
-        let mut pl = lock_structural_diff_payload(&st_ref, &st_wt);
+    if _ctx.json() {
+        let mut pl = lock_structural_diff_payload_view(&st_ref.to_view(), &st_wt.to_view());
         pl.insert("command".to_string(), JVal::Str("diff".to_string()));
         pl.insert("since".to_string(), JVal::Str(git_ref.to_string()));
         let mut r = OpResult::ok();
@@ -514,6 +528,6 @@ pub fn cmd_diff(_ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRe
         return r;
     }
     let mut r = OpResult::ok();
-    r.out = print_lock_structural_diff(git_ref, &st_ref, &st_wt);
+    r.out = print_lock_structural_diff_view(git_ref, &st_ref.to_view(), &st_wt.to_view());
     r
 }

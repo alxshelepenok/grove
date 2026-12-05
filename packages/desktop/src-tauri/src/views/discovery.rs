@@ -1,6 +1,6 @@
 use super::{load_state, status_variant};
 use crate::templates::Templates;
-use grove_core::{content_health, listnodes, CliCtx, Kind, Node, State};
+use grove_core::{content_health, listnodes, CliCtx, GraphRead, Kind, NodeRead};
 use serde_json::{json, Value};
 
 pub const C_RULE: &str = "C(term) = non-archived accepted D + answered Q + validated B + active discovery whose tags contain the term; qualifying records matching no term are unattributed";
@@ -36,23 +36,23 @@ pub fn parse_glossary(text: &str) -> Vec<GlossaryTerm> {
     out
 }
 
-fn is_content(n: &Node) -> bool {
-    match n.kind {
-        Kind::D => n.status == "accepted",
-        Kind::Q => n.status == "answered",
-        Kind::B => n.status == "validated",
-        Kind::Y => n.status == "active",
+fn is_content(n: &impl NodeRead) -> bool {
+    match n.kind() {
+        Kind::D => n.status() == "accepted",
+        Kind::Q => n.status() == "answered",
+        Kind::B => n.status() == "validated",
+        Kind::Y => n.status() == "active",
         _ => false,
     }
 }
 
-fn discovery_view(y: &Node) -> Value {
+fn discovery_view(y: &impl NodeRead) -> Value {
     let surface = y.lines("surface");
     json!({
-        "id": y.id,
-        "title": y.title,
-        "status": y.status,
-        "status_variant": status_variant(Kind::Y, &y.status),
+        "id": y.id(),
+        "title": y.title(),
+        "status": y.status(),
+        "status_variant": status_variant(Kind::Y, y.status()),
         "tags": y.lines("tags"),
         "surface": surface,
         "has_surface": !surface.is_empty(),
@@ -60,24 +60,24 @@ fn discovery_view(y: &Node) -> Value {
     })
 }
 
-pub fn model(st: &State, glossary: &str) -> Value {
+pub fn model(st: &impl GraphRead, glossary: &str) -> Value {
     let glossary_terms = parse_glossary(glossary);
     let mut term_ids: Vec<Vec<String>> = glossary_terms.iter().map(|_| Vec::new()).collect();
     let mut unattributed: Vec<String> = Vec::new();
-    for n in st.nodes.values() {
-        if n.archived || !is_content(n) {
+    for n in st.nodes().values() {
+        if n.archived() || !is_content(n) {
             continue;
         }
         let tags = n.lines("tags");
         let mut matched = false;
         for (i, t) in glossary_terms.iter().enumerate() {
             if tags.iter().any(|tag| tag == &t.term) {
-                term_ids[i].push(n.id.clone());
+                term_ids[i].push(n.id().to_string());
                 matched = true;
             }
         }
         if !matched {
-            unattributed.push(n.id.clone());
+            unattributed.push(n.id().to_string());
         }
     }
     let terms: Vec<Value> = glossary_terms
@@ -99,7 +99,7 @@ pub fn model(st: &State, glossary: &str) -> Value {
     let mut active: Vec<Value> = Vec::new();
     let mut inactive: Vec<Value> = Vec::new();
     for y in listnodes(st, Kind::Y, false) {
-        if y.status == "active" {
+        if y.status() == "active" {
             active.push(discovery_view(y));
         } else {
             inactive.push(discovery_view(y));

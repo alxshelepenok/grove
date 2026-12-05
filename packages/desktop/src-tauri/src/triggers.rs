@@ -1,4 +1,4 @@
-use grove_core::{listnodes, Kind, Node, State};
+use grove_core::{listnodes, GraphRead, Kind, NodeRead};
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -111,19 +111,23 @@ pub fn journal_len(root: &str) -> u64 {
         .unwrap_or(0)
 }
 
-fn node_ref(n: &Node) -> NodeRef {
+fn node_ref(n: &impl NodeRead) -> NodeRef {
     NodeRef {
-        id: n.id.clone(),
-        title: n.title.clone(),
+        id: n.id().to_string(),
+        title: n.title().to_string(),
     }
 }
 
-pub fn significant_done(st: &State, critical_path: &BTreeSet<String>, w: &Node) -> bool {
-    grove_core::work_significant_when_done(st, w) || critical_path.contains(&w.id)
+pub fn significant_done(
+    st: &impl GraphRead,
+    critical_path: &BTreeSet<String>,
+    w: &impl NodeRead,
+) -> bool {
+    grove_core::work_significant_when_done(st, w) || critical_path.contains(w.id())
 }
 
-fn stale_reason(w: &Node, session: &str) -> Option<String> {
-    if w.status != "progress" {
+fn stale_reason(w: &impl NodeRead, session: &str) -> Option<String> {
+    if w.status() != "progress" {
         return None;
     }
     if !grove_core::progress_has_session_record(w) {
@@ -146,52 +150,57 @@ fn stale_reason(w: &Node, session: &str) -> Option<String> {
     }
 }
 
-pub fn detect(st: &State, session: &str, dismissals: &Dismissals, journal_len: u64) -> TriggerSet {
+pub fn detect(
+    st: &impl GraphRead,
+    session: &str,
+    dismissals: &Dismissals,
+    journal_len: u64,
+) -> TriggerSet {
     let cp: BTreeSet<String> = grove_core::critical_path(st).into_iter().collect();
     let mut ts = TriggerSet {
         critical_path: cp.iter().cloned().collect(),
         ..TriggerSet::default()
     };
     for q in listnodes(st, Kind::Q, false) {
-        if q.cynefin.as_deref() == Some("chaotic") {
+        if q.cynefin() == Some("chaotic") {
             ts.chaotic_q.push(node_ref(q));
         }
-        if q.status == "open" {
+        if q.status() == "open" {
             ts.open_q.push(node_ref(q));
         }
     }
     for b in listnodes(st, Kind::B, false) {
-        if b.status == "invalidated_blocking" {
+        if b.status() == "invalidated_blocking" {
             ts.blocked_b.push(node_ref(b));
         }
-        if b.status == "proposed" || b.status == "testing" {
+        if b.status() == "proposed" || b.status() == "testing" {
             ts.open_b.push(node_ref(b));
         }
     }
     for g in listnodes(st, Kind::G, false) {
-        if g.status == "verified" {
+        if g.status() == "verified" {
             ts.verified_g.push(node_ref(g));
         }
     }
     for d in listnodes(st, Kind::D, false) {
-        if d.status == "proposed" {
+        if d.status() == "proposed" {
             ts.proposed_d.push(node_ref(d));
         }
     }
     for w in listnodes(st, Kind::W, false) {
-        if w.status == "done" {
+        if w.status() == "done" {
             let significant = significant_done(st, &cp, w);
             ts.done_w.push(DoneWork {
-                id: w.id.clone(),
-                title: w.title.clone(),
+                id: w.id().to_string(),
+                title: w.title().to_string(),
                 significant,
-                dismissed: significant && dismissals.is_dismissed(&w.id, journal_len),
+                dismissed: significant && dismissals.is_dismissed(w.id(), journal_len),
             });
         }
         if let Some(reason) = stale_reason(w, session) {
             ts.stale_claims.push(StaleClaim {
-                id: w.id.clone(),
-                title: w.title.clone(),
+                id: w.id().to_string(),
+                title: w.title().to_string(),
                 session: w.attr("session"),
                 reason,
             });
@@ -199,13 +208,13 @@ pub fn detect(st: &State, session: &str, dismissals: &Dismissals, journal_len: u
     }
     let mut ready = grove_core::ready(st);
     ready.sort_by(|a, b| {
-        let ca = if cp.contains(&a.id) { 0 } else { 1 };
-        let cb = if cp.contains(&b.id) { 0 } else { 1 };
-        let ia = -(grove_core::impact(st, &a.id).len() as i64);
-        let ib = -(grove_core::impact(st, &b.id).len() as i64);
+        let ca = if cp.contains(a.id()) { 0 } else { 1 };
+        let cb = if cp.contains(b.id()) { 0 } else { 1 };
+        let ia = -(grove_core::impact(st, a.id()).len() as i64);
+        let ib = -(grove_core::impact(st, b.id()).len() as i64);
         (ca, ia)
             .cmp(&(cb, ib))
-            .then_with(|| grove_core::id_cmp(&a.id, &b.id))
+            .then_with(|| grove_core::id_cmp(a.id(), b.id()))
     });
     ts.ready = ready.into_iter().map(node_ref).collect();
     ts.idle = ts.ready.is_empty() && (!ts.open_q.is_empty() || !ts.open_b.is_empty());

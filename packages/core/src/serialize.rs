@@ -1,18 +1,22 @@
-use crate::model::{field_order, Edge, FieldValue, Kind, Node, State};
+use crate::edge::Edge;
+use crate::field::{field_order, FieldValue};
+use crate::kind::Kind;
+use crate::node_record::NodeRecord;
 use crate::quote::{maybe_quote, quote_str};
+use crate::state_view::StateView;
 
-pub fn serialize_body(st: &State) -> String {
+pub fn serialize_view_body(st: &StateView) -> String {
     let mut out = String::new();
-    if !(st.id_stride == 1 && st.id_offset == 1 && st.id_pad_width == 2) {
+    if !(st.identity.stride == 1 && st.identity.offset == 1 && st.identity.width == 2) {
         out.push_str(&format!(
             "# @grove-id stride={} offset={} pad={}\n\n",
-            st.id_stride, st.id_offset, st.id_pad_width
+            st.identity.stride, st.identity.offset, st.identity.width
         ));
     }
     for archived in [false, true] {
         let mut first_in_section = true;
         if archived {
-            if !st.nodes.values().any(|n| n.archived) {
+            if !st.records.values().any(|n| n.archived) {
                 break;
             }
             if out.is_empty() {
@@ -22,7 +26,8 @@ pub fn serialize_body(st: &State) -> String {
             }
         }
         for kind in Kind::ALL {
-            let mut nodes: Vec<&Node> = st.nodes.values().filter(|n| n.kind == kind).collect();
+            let mut nodes: Vec<&NodeRecord> =
+                st.records.values().filter(|n| n.kind == kind).collect();
             nodes.sort_by(|a, b| a.id.cmp(&b.id));
             for n in nodes {
                 if n.archived != archived {
@@ -32,11 +37,11 @@ pub fn serialize_body(st: &State) -> String {
                     out.push('\n');
                 }
                 first_in_section = false;
-                serialize_node(&mut out, n);
+                serialize_node_record(&mut out, n);
             }
         }
         if !archived {
-            let mut edges: Vec<&Edge> = st.edges.iter().collect();
+            let mut edges: Vec<&Edge> = st.topology.edges.iter().collect();
             edges.sort_by(|a, b| (&a.from, &a.label, &a.to).cmp(&(&b.from, &b.label, &b.to)));
             if !edges.is_empty() {
                 out.push('\n');
@@ -57,8 +62,8 @@ pub fn serialize_body(st: &State) -> String {
     out
 }
 
-pub fn serialize(st: &State) -> String {
-    let body = serialize_body(st);
+pub fn serialize_view(st: &StateView) -> String {
+    let body = serialize_view_body(st);
     let cks = crate::checksum_of(&body);
     let mut out = String::with_capacity(body.len() + 128);
     out.push_str("@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:");
@@ -71,13 +76,13 @@ pub fn serialize(st: &State) -> String {
     out
 }
 
-pub fn serialize_node_string(n: &Node) -> String {
+pub fn serialize_node_view(n: &NodeRecord) -> String {
     let mut out = String::new();
-    serialize_node(&mut out, n);
+    serialize_node_record(&mut out, n);
     out
 }
 
-fn serialize_node(out: &mut String, n: &Node) {
+fn serialize_node_record(out: &mut String, n: &NodeRecord) {
     out.push_str(n.kind.as_str());
     out.push(' ');
     out.push_str(&n.id);
@@ -97,7 +102,7 @@ fn serialize_node(out: &mut String, n: &Node) {
         Kind::G => {
             out.push_str(" status=");
             out.push_str(&n.status);
-            if let Some(f) = n.attrs.get("fitness") {
+            if let Some(f) = n.data.attrs.get("fitness") {
                 out.push_str(" fitness=");
                 out.push_str(&maybe_quote(f));
             }
@@ -115,7 +120,7 @@ fn serialize_node(out: &mut String, n: &Node) {
             }
         }
     }
-    for (k, v) in &n.attrs {
+    for (k, v) in &n.data.attrs {
         if matches!(k.as_str(), "fitness" | "goal" | "date") {
             continue;
         }
@@ -130,7 +135,7 @@ fn serialize_node(out: &mut String, n: &Node) {
     }
     out.push('\n');
     for fname in field_order(n.kind) {
-        let Some(v) = n.fields.get(*fname) else {
+        let Some(v) = n.data.fields.get(*fname) else {
             continue;
         };
         match v {

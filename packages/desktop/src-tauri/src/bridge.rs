@@ -1,7 +1,7 @@
 use grove_core::{run_cli, EXIT_OK};
 
-pub const READ_COMMANDS: [&str; 8] = [
-    "status", "stats", "list", "show", "packet", "triage", "check", "next",
+pub const READ_COMMANDS: [&str; 9] = [
+    "status", "stats", "list", "show", "packet", "triage", "check", "validate", "next",
 ];
 
 pub const WRITE_COMMANDS: [&str; 11] = [

@@ -1,14 +1,20 @@
+use crate::api_compat::progress_has_session_record;
+use crate::api_compat::reconcile_counters;
+use crate::api_compat::stamp_touch_node;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::field::{field_form, FieldValue, Form};
 use crate::fitness::rederive_goals;
-use crate::ids::reconcile_counters;
 use crate::invariants::validate_and_push_edge;
-use crate::json::{emit_jval, parse_json, JVal, Json, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{field_form, FieldValue, Form, Node, State};
+use crate::json_emit::emit_jval;
+use crate::json_parse::{parse_json, Json};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::node::Node;
 use crate::renumber::apply_renumber;
-use crate::session::progress_has_session_record;
-use crate::times::{stamp_touch_node, utc_stamp_second};
+use crate::state::State;
+use crate::times::utc_stamp_second;
 use std::collections::{BTreeMap, BTreeSet};
-use std::io::Write;
 use std::path::Path;
 
 pub const JOURNAL_GATE_OP: &str = "gate";
@@ -26,8 +32,8 @@ fn s(v: &str) -> JVal {
     JVal::Str(v.to_string())
 }
 
-pub fn wrap_journal_record(cmd: &str, inv: JuliaDict) -> String {
-    let rec = JuliaDict::from_pairs(vec![
+pub fn wrap_journal_record(cmd: &str, inv: JuliaDictStorage<JVal>) -> String {
+    let rec = JuliaDictStorage::from_pairs(vec![
         ("v".to_string(), JVal::Int(1)),
         ("ts".to_string(), s(&utc_stamp_second())),
         ("cmd".to_string(), s(cmd)),
@@ -150,7 +156,7 @@ pub fn stamp_journal_session(line: &str, token: &str) -> String {
     if fields.iter().any(|(k, _)| k == "session") {
         return line.to_string();
     }
-    let mut d = JuliaDict::from_pairs(
+    let mut d = JuliaDictStorage::from_pairs(
         fields
             .iter()
             .map(|(k, _)| (k.clone(), JVal::Null))
@@ -184,15 +190,15 @@ pub fn stamp_journal_session(line: &str, token: &str) -> String {
     out
 }
 
-pub fn jinv_rm_node(id: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_rm_node(id: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("rm_node")),
         ("id".to_string(), s(id)),
     ])
 }
 
-pub fn jinv_unlink_edge(from: &str, label: &str, to: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_unlink_edge(from: &str, label: &str, to: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("unlink_edge")),
         ("from".to_string(), s(from)),
         ("label".to_string(), s(label)),
@@ -200,8 +206,13 @@ pub fn jinv_unlink_edge(from: &str, label: &str, to: &str) -> JuliaDict {
     ])
 }
 
-pub fn jinv_restore_edge(from: &str, label: &str, to: &str, t_created: Option<&str>) -> JuliaDict {
-    let mut d = JuliaDict::from_pairs(vec![
+pub fn jinv_restore_edge(
+    from: &str,
+    label: &str,
+    to: &str,
+    t_created: Option<&str>,
+) -> JuliaDictStorage<JVal> {
+    let mut d = JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("restore_edge")),
         ("from".to_string(), s(from)),
         ("label".to_string(), s(label)),
@@ -220,8 +231,8 @@ pub fn jinv_restore_fitness_key(
     gid: &str,
     had_key: bool,
     previous: Option<i64>,
-) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("restore_fitness_key")),
         ("wid".to_string(), s(wid)),
         ("gid".to_string(), s(gid)),
@@ -233,8 +244,8 @@ pub fn jinv_restore_fitness_key(
     ])
 }
 
-pub fn session_journal_snap(w: &Node) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn session_journal_snap(w: &Node) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         (
             "had_session_before".to_string(),
             JVal::Bool(progress_has_session_record(w)),
@@ -248,7 +259,7 @@ pub fn session_journal_snap(w: &Node) -> JuliaDict {
     ])
 }
 
-pub fn jinv_merge_snap(mut inv: JuliaDict, w: &Node) -> JuliaDict {
+pub fn jinv_merge_snap(mut inv: JuliaDictStorage<JVal>, w: &Node) -> JuliaDictStorage<JVal> {
     inv.merge_from(&session_journal_snap(w));
     inv
 }
@@ -256,10 +267,10 @@ pub fn jinv_merge_snap(mut inv: JuliaDict, w: &Node) -> JuliaDict {
 pub fn jinv_set_w_status_with_goals(
     id: &str,
     old_w_status: &str,
-    goal_statuses: JuliaDict,
+    goal_statuses: JuliaDictStorage<JVal>,
     w: &Node,
-) -> JuliaDict {
-    let inv = JuliaDict::from_pairs(vec![
+) -> JuliaDictStorage<JVal> {
+    let inv = JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_w_status_with_goals")),
         ("id".to_string(), s(id)),
         ("old_w_status".to_string(), s(old_w_status)),
@@ -268,18 +279,18 @@ pub fn jinv_set_w_status_with_goals(
     jinv_merge_snap(inv, w)
 }
 
-pub fn jinv_session_restore_claim(id: &str, w: &Node) -> JuliaDict {
-    let base = JuliaDict::from_pairs(vec![
+pub fn jinv_session_restore_claim(id: &str, w: &Node) -> JuliaDictStorage<JVal> {
+    let base = JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("session_restore_claim")),
         ("id".to_string(), s(id)),
     ]);
-    let mut merged = JuliaDict::slot_copy(&base);
+    let mut merged = JuliaDictStorage::slot_copy(&base);
     merged.merge_from(&session_journal_snap(w));
     merged
 }
 
-pub fn goal_statuses_jdict(st: &State, w: &Node) -> JuliaDict {
-    let mut gs = JuliaDict::new();
+pub fn goal_statuses_jdict(st: &State, w: &Node) -> JuliaDictStorage<JVal> {
+    let mut gs = JuliaDictStorage::new();
     for gid in w.lines("goals") {
         let Some(g) = st.nodes.get(&gid) else {
             continue;
@@ -290,11 +301,11 @@ pub fn goal_statuses_jdict(st: &State, w: &Node) -> JuliaDict {
 }
 
 pub fn fitness_map_jval(map: &BTreeMap<String, i64>) -> JVal {
-    let mut src = JuliaDict::new();
+    let mut src = JuliaDictStorage::new();
     for k in map.keys() {
         src.insert(k.clone(), JVal::Null);
     }
-    let mut out = JuliaDict::with_sizehint(map.len());
+    let mut out = JuliaDictStorage::with_sizehint(map.len());
     for (k, _) in src.iter_pairs() {
         let v = map.get(k).copied().unwrap_or(0);
         out.insert(k.clone(), JVal::Int(v));
@@ -302,16 +313,16 @@ pub fn fitness_map_jval(map: &BTreeMap<String, i64>) -> JVal {
     JVal::Obj(out)
 }
 
-pub fn jinv_field_pop_last(id: &str, field: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_field_pop_last(id: &str, field: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("field_pop_last")),
         ("id".to_string(), s(id)),
         ("field".to_string(), s(field)),
     ])
 }
 
-pub fn jinv_field_restore_lines(id: &str, field: &str, lines: &[String]) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_field_restore_lines(id: &str, field: &str, lines: &[String]) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("field_restore_lines")),
         ("id".to_string(), s(id)),
         ("field".to_string(), s(field)),
@@ -322,8 +333,12 @@ pub fn jinv_field_restore_lines(id: &str, field: &str, lines: &[String]) -> Juli
     ])
 }
 
-pub fn jinv_field_restore_fitness(id: &str, field: &str, map: &BTreeMap<String, i64>) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_field_restore_fitness(
+    id: &str,
+    field: &str,
+    map: &BTreeMap<String, i64>,
+) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("field_restore_fitness")),
         ("id".to_string(), s(id)),
         ("field".to_string(), s(field)),
@@ -331,8 +346,8 @@ pub fn jinv_field_restore_fitness(id: &str, field: &str, map: &BTreeMap<String, 
     ])
 }
 
-pub fn jinv_field_restore_single(id: &str, field: &str, value: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_field_restore_single(id: &str, field: &str, value: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("field_restore_single")),
         ("id".to_string(), s(id)),
         ("field".to_string(), s(field)),
@@ -340,8 +355,13 @@ pub fn jinv_field_restore_single(id: &str, field: &str, value: &str) -> JuliaDic
     ])
 }
 
-pub fn jinv_field_insert_line(id: &str, field: &str, index: i64, line: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_field_insert_line(
+    id: &str,
+    field: &str,
+    index: i64,
+    line: &str,
+) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("field_insert_line")),
         ("id".to_string(), s(id)),
         ("field".to_string(), s(field)),
@@ -350,16 +370,21 @@ pub fn jinv_field_insert_line(id: &str, field: &str, index: i64, line: &str) -> 
     ])
 }
 
-pub fn jinv_set_simple_old(op: &str, id: &str, old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_simple_old(op: &str, id: &str, old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s(op)),
         ("id".to_string(), s(id)),
         ("old".to_string(), s(old)),
     ])
 }
 
-pub fn jinv_set_g_attr_fitness_kind(id: &str, had_before: bool, old: &str, new: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_g_attr_fitness_kind(
+    id: &str,
+    had_before: bool,
+    old: &str,
+    new: &str,
+) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_g_attr_fitness_kind")),
         ("id".to_string(), s(id)),
         ("had_before".to_string(), JVal::Bool(had_before)),
@@ -368,8 +393,8 @@ pub fn jinv_set_g_attr_fitness_kind(id: &str, had_before: bool, old: &str, new: 
     ])
 }
 
-pub fn jinv_set_requires_coverage(id: &str, had_before: bool, old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_requires_coverage(id: &str, had_before: bool, old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_requires_coverage")),
         ("id".to_string(), s(id)),
         ("had_before".to_string(), JVal::Bool(had_before)),
@@ -377,8 +402,8 @@ pub fn jinv_set_requires_coverage(id: &str, had_before: bool, old: &str) -> Juli
     ])
 }
 
-pub fn jinv_set_g_area(id: &str, had_before: bool, old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_g_area(id: &str, had_before: bool, old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_g_area")),
         ("id".to_string(), s(id)),
         ("had_before".to_string(), JVal::Bool(had_before)),
@@ -386,8 +411,8 @@ pub fn jinv_set_g_area(id: &str, had_before: bool, old: &str) -> JuliaDict {
     ])
 }
 
-pub fn jinv_set_g_attr_fitness(id: &str, had_before: bool, old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_g_attr_fitness(id: &str, had_before: bool, old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_g_attr_fitness")),
         ("id".to_string(), s(id)),
         ("had_before".to_string(), JVal::Bool(had_before)),
@@ -395,8 +420,8 @@ pub fn jinv_set_g_attr_fitness(id: &str, had_before: bool, old: &str) -> JuliaDi
     ])
 }
 
-pub fn jinv_set_g_fitness_target(id: &str, had_before: bool, old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_g_fitness_target(id: &str, had_before: bool, old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_g_fitness_target")),
         ("id".to_string(), s(id)),
         ("had_before".to_string(), JVal::Bool(had_before)),
@@ -404,16 +429,16 @@ pub fn jinv_set_g_fitness_target(id: &str, had_before: bool, old: &str) -> Julia
     ])
 }
 
-pub fn jinv_set_status_plain(id: &str, old_status: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_set_status_plain(id: &str, old_status: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("set_status_plain")),
         ("id".to_string(), s(id)),
         ("old_status".to_string(), s(old_status)),
     ])
 }
 
-pub fn jinv_renumber_swap(from_new: &str, to_old: &str) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_renumber_swap(from_new: &str, to_old: &str) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("renumber_swap")),
         ("from".to_string(), s(from_new)),
         ("to".to_string(), s(to_old)),
@@ -421,12 +446,12 @@ pub fn jinv_renumber_swap(from_new: &str, to_old: &str) -> JuliaDict {
 }
 
 pub fn jinv_glossary_rename_restore(
-    tags: JuliaDict,
+    tags: JuliaDictStorage<JVal>,
     old: &str,
     new: &str,
     glossary_changed: bool,
-) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("glossary_rename_restore")),
         ("tags".to_string(), JVal::Obj(tags)),
         ("old".to_string(), s(old)),
@@ -435,8 +460,8 @@ pub fn jinv_glossary_rename_restore(
     ])
 }
 
-pub fn jinv_dor_reject(id: &str, missing: &[String]) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_dor_reject(id: &str, missing: &[String]) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("dor_reject")),
         ("id".to_string(), s(id)),
         (
@@ -446,23 +471,11 @@ pub fn jinv_dor_reject(id: &str, missing: &[String]) -> JuliaDict {
     ])
 }
 
-pub fn jinv_undo(steps: i64) -> JuliaDict {
-    JuliaDict::from_pairs(vec![
+pub fn jinv_undo(steps: i64) -> JuliaDictStorage<JVal> {
+    JuliaDictStorage::from_pairs(vec![
         ("op".to_string(), s("undo")),
         ("steps".to_string(), JVal::Int(steps)),
     ])
-}
-
-pub fn append_journal_record(path: &Path, line: &str) -> std::io::Result<()> {
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let mut f = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(path)?;
-    writeln!(f, "{line}")?;
-    Ok(())
 }
 
 pub fn journal_read_nonempty_pairs(path: &Path) -> (Vec<String>, Vec<Json>) {
@@ -517,26 +530,19 @@ pub fn journal_tail_mutation_view(recs: &[Json], n: usize) -> Option<Vec<usize>>
     Some(idxs)
 }
 
-pub fn journal_drop_lines_inplace(path: &Path, idxs: &[usize]) -> std::io::Result<()> {
-    if idxs.is_empty() {
-        return Ok(());
-    }
+pub fn journal_without_lines(path: &Path, idxs: &[usize]) -> Vec<u8> {
     let (rawlines, _) = journal_read_nonempty_pairs(path);
     let drop: BTreeSet<usize> = idxs.iter().copied().collect();
     let keep: Vec<String> = rawlines
         .iter()
         .enumerate()
         .filter(|(i, _)| !drop.contains(i))
-        .map(|(_, l)| l.clone())
+        .map(|(_, line)| line.clone())
         .collect();
     if keep.is_empty() {
-        match std::fs::remove_file(path) {
-            Ok(()) => Ok(()),
-            Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(()),
-            Err(e) => Err(e),
-        }
+        Vec::new()
     } else {
-        std::fs::write(path, keep.join("\n") + "\n")
+        (keep.join("\n") + "\n").into_bytes()
     }
 }
 
@@ -781,7 +787,7 @@ pub fn journal_apply_inverse(st: &mut State, inv: &Json) -> Option<Diagnostic> {
         "set_status_plain" => {
             let id = req!(inv_str(inv, "id"), "id");
             let old_status = req!(inv_str(inv, "old_status"), "old_status");
-            let is_w = st.nodes.get(id).map(|n| n.kind) == Some(crate::model::Kind::W);
+            let is_w = st.nodes.get(id).map(|n| n.kind) == Some(crate::kind::Kind::W);
             let Some(n) = st.nodes.get_mut(id) else {
                 return fail(format!("missing node {id}"));
             };

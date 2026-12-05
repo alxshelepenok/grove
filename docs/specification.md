@@ -758,14 +758,14 @@ Other command flags are `packet --cone --cone-depth --cone-max`, `diff --since`,
 
 ### 8.2 Exit codes
 
-| Code | Meaning                                                   |
-| ---- | --------------------------------------------------------- |
-| 0    | Success.                                                  |
-| 1    | Generic error, including bad arguments and missing files. |
-| 2    | Checksum mismatch on verified load.                       |
-| 3    | Invariant violation from `check` or failed undo inverse.  |
-| 4    | Guard refusal.                                            |
-| 5    | Not found where the command performs that check.          |
+| Code | Meaning                                                        |
+| ---- | -------------------------------------------------------------- |
+| 0    | Success.                                                       |
+| 1    | Generic or validator configuration, runner, or protocol error. |
+| 2    | Checksum mismatch on verified load.                            |
+| 3    | Invariant violation, validator denial, or failed undo inverse. |
+| 4    | Guard refusal.                                                 |
+| 5    | Not found where the command performs that check.               |
 
 ### 8.3 Mutation commands
 
@@ -840,6 +840,7 @@ empty-value removal.
 | `list KIND`                 | Nodes with optional status and Cynefin filters.                                       |
 | `graph`                     | Mermaid projection.                                                                   |
 | `check`                     | Checksum and machine-checkable invariants, edge integrity, anchors, and decay.        |
+| `validate`                  | Every configured external validator over the complete current state.                  |
 | `stats`                     | Read-only telemetry from journal and current lock.                                    |
 | `diff --since=REF`          | Structural changes against a Git ref, default `HEAD`.                                 |
 | `log [ID] --limit=N`        | Newest-first node, edge, and journal timeline; zero disables the cap.                 |
@@ -872,7 +873,36 @@ reordering. `log ID` also matches identifiers inside inverse payloads. `stats`
 never writes project state; missing or malformed journal data is tolerated and
 counted where applicable.
 
-### 8.5 JSON envelopes
+### 8.5 External state validation
+
+`validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
+blank configuration succeeds empty; invalid configuration fails closed.
+
+```toml
+[[validators]]
+name = "policy"
+command = ["policy-validator"]
+```
+
+The executable stdin/stdout exchange is the validator protocol; numeric
+`version` identifies its schema generation.
+
+```json
+{
+    "version": 1,
+    "intent": { "command": "validate", "root": "<root>", "mode": "full-state" },
+    "before": [],
+    "candidate": [],
+    "delta": [],
+    "staged_artifacts": []
+}
+```
+
+```json
+{ "version": 1, "decision": "allow", "diagnostics": [] }
+```
+
+### 8.6 JSON envelopes
 
 Read commands supporting `--json` emit one UTF-8 JSON object on success and
 include `command`. Exit codes are unchanged. `check` failure returns exit 3 with
@@ -942,6 +972,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
 | `check`          | `ok`, `errors`.                                                                                                  |
+| `validate`       | `ok`, `validators:[{name,status,diagnostics}]`, `diagnostics`.                                                   |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
 | `specification`  | `mode`, `markdown`.                                                                                              |
 | `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
@@ -957,7 +988,7 @@ contain `goal` and `paths`.
 `surprise_series`, `cv_series`, and `replay_failures`. Undefined rates are null.
 Replay failures are counted rather than fatal.
 
-### 8.6 MCP transport
+### 8.7 MCP transport
 
 `grove-mcp` exposes the command interface one-to-one as `mcp__grove__*` tools
 over newline-delimited JSON-RPC on stdio. Supported protocol versions are

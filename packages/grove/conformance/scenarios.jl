@@ -721,4 +721,15 @@ const SCENARIOS = Scenario[
         ["@2", "show", "Y-01"],
         ["projects"],
     ]; two_roots=true),
+    scenario("validators", [
+        ["init", "--quiet"],
+        ["!validators", "allow", "deny"],
+        ["validate"],
+        ["add", "q", "--title=Denied", "--quiet"],
+        ["!validators", "malformed"],
+        ["add", "q", "--title=Runner failure", "--quiet"],
+        ["!validators", "allow"],
+        ["add", "q", "--title=Allowed", "--quiet"],
+        ["validate"],
+    ]),
 ]

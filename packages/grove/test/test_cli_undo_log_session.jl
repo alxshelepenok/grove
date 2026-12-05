@@ -3,7 +3,8 @@
     try
         jp = joinpath(tmp, ".grove", "journal.log")
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
-        @test !isfile(jp)
+        @test isfile(jp)
+        @test isempty(read(jp))
         @test M.main(["add", "a", "--title=Area", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "g", "--title=X", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet"]) == 0
         @test isfile(jp)

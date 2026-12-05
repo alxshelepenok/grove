@@ -114,10 +114,8 @@ fn full_graph(st: &State, include_archived: bool) -> (Vec<Value>, Vec<Value>) {
                     }
                 }
             }
-            Kind::T => {
-                if !themed.contains(&n.id) {
-                    virtual_edges.push(contains(ROOT_ID, &n.id));
-                }
+            Kind::T if !themed.contains(&n.id) => {
+                virtual_edges.push(contains(ROOT_ID, &n.id));
             }
             _ => {}
         }

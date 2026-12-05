@@ -1,4 +1,6 @@
-use crate::model::{Kind, State};
+use crate::graph_topology::GraphTopology;
+use crate::identity_allocation::IdentityAllocation;
+use crate::kind::Kind;
 use std::cmp::Ordering;
 
 pub fn id_sort_key(id: &str) -> (char, i64, &str) {
@@ -65,37 +67,37 @@ pub fn format_allocated_id(prefix: char, numeric: i64, min_pad: i64) -> String {
     format!("{prefix}-{numeric:0>w$}")
 }
 
-pub fn next_id(st: &mut State, kind: Kind) -> String {
-    let stride = st.id_stride.max(1);
-    let off = st.id_offset.max(1);
+pub fn next_allocated_id(allocation: &mut IdentityAllocation, kind: Kind) -> String {
+    let stride = allocation.stride.max(1);
+    let off = allocation.offset.max(1);
     let prefix = family_prefix(kind);
-    let cur = st.counters.get(&prefix).copied().unwrap_or(0);
+    let cur = allocation.counters.get(&prefix).copied().unwrap_or(0);
     let nextnum = if cur <= 0 { off } else { cur + stride };
-    st.counters.insert(prefix, nextnum);
-    format_allocated_id(prefix, nextnum, st.id_pad_width)
+    allocation.counters.insert(prefix, nextnum);
+    format_allocated_id(prefix, nextnum, allocation.width)
 }
 
-pub fn record_id(st: &mut State, id: &str) {
+pub fn record_allocated_id(allocation: &mut IdentityAllocation, id: &str) {
     if id.is_empty() {
         return;
     }
     if let Ok((p, n)) = parse_id_numeric(id) {
-        let cur = st.counters.get(&p).copied().unwrap_or(0);
+        let cur = allocation.counters.get(&p).copied().unwrap_or(0);
         if n > cur {
-            st.counters.insert(p, n);
+            allocation.counters.insert(p, n);
         }
     }
 }
 
-pub fn reconcile_counters(st: &mut State) {
-    st.counters.clear();
-    let mut ids: Vec<String> = st.nodes.keys().cloned().collect();
-    for e in &st.edges {
+pub fn reconcile_allocation(allocation: &mut IdentityAllocation, topology: &GraphTopology) {
+    allocation.counters.clear();
+    let mut ids: Vec<String> = topology.node_ids.iter().cloned().collect();
+    for e in &topology.edges {
         ids.push(e.from.clone());
         ids.push(e.to.clone());
     }
     for id in ids {
-        record_id(st, &id);
+        record_allocated_id(allocation, &id);
     }
 }
 

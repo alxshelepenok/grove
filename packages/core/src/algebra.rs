@@ -1,27 +1,30 @@
+use crate::api_compat::stamp_touch_node;
 use crate::ids::id_cmp;
-use crate::model::{Kind, Node, State};
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::state::State;
 use crate::status::{clears_blocks_predecessor, is_terminal, listnodes};
-use crate::times::stamp_touch_node;
+use crate::{GraphRead, NodeRead};
 use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
-pub fn blocked_by(st: &State, id: &str) -> Vec<String> {
-    st.edges
+pub fn blocked_by(st: &impl GraphRead, id: &str) -> Vec<String> {
+    st.edges()
         .iter()
         .filter(|e| e.label == "blocks" && e.to == id)
         .map(|e| e.from.clone())
         .collect()
 }
 
-pub fn blocks_of(st: &State, id: &str) -> Vec<String> {
-    st.edges
+pub fn blocks_of(st: &impl GraphRead, id: &str) -> Vec<String> {
+    st.edges()
         .iter()
         .filter(|e| e.label == "blocks" && e.from == id)
         .map(|e| e.to.clone())
         .collect()
 }
 
-pub fn deps(st: &State, id: &str) -> Vec<String> {
-    fn visit(st: &State, x: &str, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
+pub fn deps<G: GraphRead>(st: &G, id: &str) -> Vec<String> {
+    fn visit<G: GraphRead>(st: &G, x: &str, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
         for p in blocked_by(st, x) {
             if seen.insert(p.clone()) {
                 visit(st, &p, seen, order);
@@ -35,8 +38,8 @@ pub fn deps(st: &State, id: &str) -> Vec<String> {
     order
 }
 
-pub fn impact(st: &State, id: &str) -> Vec<String> {
-    fn visit(st: &State, x: &str, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
+pub fn impact<G: GraphRead>(st: &G, id: &str) -> Vec<String> {
+    fn visit<G: GraphRead>(st: &G, x: &str, seen: &mut BTreeSet<String>, order: &mut Vec<String>) {
         for s in blocks_of(st, x) {
             if seen.insert(s.clone()) {
                 order.push(s.clone());
@@ -50,9 +53,9 @@ pub fn impact(st: &State, id: &str) -> Vec<String> {
     order
 }
 
-pub fn preds_clear(st: &State, id: &str) -> bool {
+pub fn preds_clear(st: &impl GraphRead, id: &str) -> bool {
     for p in blocked_by(st, id) {
-        match st.nodes.get(&p) {
+        match st.nodes().get(&p) {
             None => return false,
             Some(n) => {
                 if !clears_blocks_predecessor(n) {
@@ -64,59 +67,59 @@ pub fn preds_clear(st: &State, id: &str) -> bool {
     true
 }
 
-pub fn ac_of(n: &Node) -> Vec<String> {
+pub fn ac_of(n: &impl NodeRead) -> Vec<String> {
     n.lines("ac")
 }
 
-pub fn goals_of(n: &Node) -> Vec<String> {
+pub fn goals_of(n: &impl NodeRead) -> Vec<String> {
     n.lines("goals")
 }
 
-pub fn asks_of(st: &State, w: &Node) -> Vec<String> {
-    st.edges
+pub fn asks_of(st: &impl GraphRead, w: &impl NodeRead) -> Vec<String> {
+    st.edges()
         .iter()
-        .filter(|e| e.label == "asks" && e.to == w.id)
+        .filter(|e| e.label == "asks" && e.to == w.id())
         .map(|e| e.from.clone())
         .collect()
 }
 
-pub fn implements_of(st: &State, w: &Node) -> Vec<String> {
-    st.edges
+pub fn implements_of(st: &impl GraphRead, w: &impl NodeRead) -> Vec<String> {
+    st.edges()
         .iter()
-        .filter(|e| e.label == "implements" && e.from == w.id)
+        .filter(|e| e.label == "implements" && e.from == w.id())
         .map(|e| e.to.clone())
         .collect()
 }
 
-pub fn bchain(st: &State, w: &Node) -> Vec<String> {
+pub fn bchain(st: &impl GraphRead, w: &impl NodeRead) -> Vec<String> {
     let mut out = BTreeSet::new();
-    for e in &st.edges {
-        if e.label != "targets" || e.to != w.id {
+    for e in st.edges() {
+        if e.label != "targets" || e.to != w.id() {
             continue;
         }
-        if let Some(fromn) = st.nodes.get(&e.from) {
-            if fromn.kind == Kind::B {
+        if let Some(fromn) = st.nodes().get(&e.from) {
+            if fromn.kind() == Kind::B {
                 out.insert(e.from.clone());
             }
         }
     }
-    for e in &st.edges {
+    for e in st.edges() {
         if e.label != "tests" {
             continue;
         }
-        let bf = st.nodes.get(&e.from);
-        let qt = st.nodes.get(&e.to);
+        let bf = st.nodes().get(&e.from);
+        let qt = st.nodes().get(&e.to);
         let (bf, qt) = match (bf, qt) {
             (Some(bf), Some(qt)) => (bf, qt),
             _ => continue,
         };
-        if !(bf.kind == Kind::B && qt.kind == Kind::Q) {
+        if !(bf.kind() == Kind::B && qt.kind() == Kind::Q) {
             continue;
         }
         let linked = st
-            .edges
+            .edges()
             .iter()
-            .any(|ed| ed.label == "asks" && ed.from == e.to && ed.to == w.id);
+            .any(|ed| ed.label == "asks" && ed.from == e.to && ed.to == w.id());
         if linked {
             out.insert(e.from.clone());
         }
@@ -159,10 +162,10 @@ pub fn rederive_artifacts(st: &mut State) {
     }
 }
 
-pub fn active_discovery_surfaces(st: &State) -> BTreeSet<String> {
+pub fn active_discovery_surfaces(st: &impl GraphRead) -> BTreeSet<String> {
     let mut out = BTreeSet::new();
     for x in listnodes(st, Kind::Y, false) {
-        if x.status != "active" {
+        if x.status() != "active" {
             continue;
         }
         out.extend(x.lines("surface"));
@@ -170,7 +173,7 @@ pub fn active_discovery_surfaces(st: &State) -> BTreeSet<String> {
     out
 }
 
-pub fn coverage(st: &State, w: &Node) -> (f64, Vec<String>, Vec<String>) {
+pub fn coverage(st: &impl GraphRead, w: &impl NodeRead) -> (f64, Vec<String>, Vec<String>) {
     let surface_w = w.lines("surface");
     if surface_w.is_empty() {
         return (0.0, Vec::new(), Vec::new());
@@ -265,15 +268,15 @@ pub fn triage_rows(st: &State) -> Vec<TriageRow> {
     rows
 }
 
-pub fn critical_path(st: &State) -> Vec<String> {
+pub fn critical_path(st: &impl GraphRead) -> Vec<String> {
     let active: BTreeSet<String> = listnodes(st, Kind::W, false)
         .into_iter()
-        .filter(|w| !is_terminal(Kind::W, &w.status))
-        .map(|w| w.id.clone())
+        .filter(|w| !is_terminal(Kind::W, w.status()))
+        .map(|w| w.id().to_string())
         .collect();
     let mut succ: BTreeMap<String, Vec<String>> = BTreeMap::new();
     let mut indeg: BTreeMap<String, i64> = active.iter().map(|id| (id.clone(), 0)).collect();
-    for e in &st.edges {
+    for e in st.edges() {
         if e.label != "blocks" {
             continue;
         }
@@ -527,7 +530,7 @@ pub fn goal_fragility(st: &State, w: &Node) -> Vec<(String, i64)> {
         .collect()
 }
 
-pub fn treewidth_upper(st: &State) -> usize {
+pub fn treewidth_upper(st: &impl crate::GraphRead) -> usize {
     fn fill_missing(nbrs: &BTreeSet<String>, adj: &BTreeMap<String, BTreeSet<String>>) -> usize {
         let mut c = 0;
         for x in nbrs {
@@ -540,13 +543,13 @@ pub fn treewidth_upper(st: &State) -> usize {
         c
     }
     let mut adj: BTreeMap<String, BTreeSet<String>> = BTreeMap::new();
-    for (id, n) in &st.nodes {
-        if n.archived {
+    for (id, n) in st.nodes() {
+        if n.archived() {
             continue;
         }
         adj.insert(id.clone(), BTreeSet::new());
     }
-    for e in &st.edges {
+    for e in st.edges() {
         if e.from == e.to {
             continue;
         }
@@ -664,7 +667,7 @@ pub fn area_work<'a>(st: &'a State, z: &Node) -> Vec<&'a Node> {
     let gids: BTreeSet<String> = area_goals(st, z).iter().map(|g| g.id.clone()).collect();
     listnodes(st, Kind::W, false)
         .into_iter()
-        .filter(|w| goals_of(w).iter().any(|g| gids.contains(g)))
+        .filter(|w| goals_of(*w).iter().any(|g| gids.contains(g)))
         .collect()
 }
 

@@ -1,96 +1,24 @@
-use crate::decay::dashboard_decay_count;
-use crate::json::{emit_jval, JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::State;
+use crate::api_compat::dashboard_decay_count;
+use crate::api_compat::serialize;
+use crate::context::CliCtx;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
+use crate::json_emit::emit_jval;
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
 use crate::ops::*;
+use crate::project_path::abspath;
 use crate::render::render_index;
-use crate::serialize::serialize;
 use crate::session::effective_session_token;
-use std::path::{Path, PathBuf};
+use crate::severity::Severity;
+use crate::state::State;
+use crate::transaction::{commit, ManagedCandidate, MutationIntent, TransactionOutcome};
 
 pub const EXIT_CHECKSUM: i32 = 2;
 
-pub const HELP: &str = "grove (graph-driven reasoning over verified evidence)\n\nRead:\n  ready                        list work items ready to start (critical first)\n  next                         propose single next W with full execution packet\n  packet    <W-NN>             full execution packet for a W [--cone --cone-depth=N --cone-max=N]\n  deps      <ID>               transitive blocks-predecessors\n  impact    <ID>               transitive blocks-successors\n  path                         critical path (longest unfinished blocks chain)\n  triage                       rank open W by discovery need (cov, \u{3c7}, fragility; read-only advisory)\n  dor       <W-NN>             DoR conjunct breakdown\n  show      <ID>               record dump\n  list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]\n  check                        verify lock checksum and invariants\n  graph                        print mermaid block\n  status                       summary: progress work, alignment triggers, invariant notes\n  stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)\n  diff                         structural diff vs git ref (--since=REF, default HEAD)\n  projects                     registry table: name, path, last opened\n  skill     [--install=<dir>]  print the agent skill or install it with specification.md\n  specification                print the embedded normative specification\n  log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)\n  gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]\n\nMutate:\n  init                                       create .grove/state.lock + index.md + glossary.md [--id-stride=N] [--id-offset=K] [--id-width=W]\n  add         <kind> --title=\"\u{2026}\" [...]       create node; prints assigned ID\n  set         <ID> <key>=<value>             guarded transitions\n  field       <ID> <field> add|rm|clear \"\u{2026}\"  append one entry, remove the nth, or clear all\n  link        <from> <label> <to>            labels: blocks|implements|asks|tests|targets|produces|causes|supersedes|distills\n  unlink      <from> <label> <to>            remove an edge\n  evidence    <W-NN> \"\u{2026}\"                     append evidence line\n  fitness     <W-NN> <G-NN> <\u{b1}N>             set per-goal delta\n  archive     <G-NN>                         archive G + exclusive w/d/q/b/t (requires distillation: a linked Discovery or `grove distill G-NN --null`)\n  distill     <G-NN> [--null]                distillation worksheet for a verified goal; --null writes a null-distill attestation (journal, non-mutation)\n  renumber    <ID> --to=<NEW-ID>             rewrite record + refs (not if id in done evidence)\n  undo        [--steps=N]                    revert last N mutations (truncates `.grove/journal.log`)\n  resume      <W-NN>                         adopt session token on a `progress` W (journal undo restores prior claim)\n  handoff     <W-NN> --to=<token>            transfer ownership (holder only)\n  revert      <W-NN>                         `progress` -> `ready`, clear session (holder or stale claim)\n  revalidate  <Y-NN> --surface=\u{2026}|--from=ID   `stale` Discovery -> `active`, paid with a fresh anchor\n  promote     <Y-NN> --to=<project>          copy a Discovery into another project with origin provenance; copy starts `proposed`\n  glossary    rename <old> <new>             rewrite glossary.md term + Discovery tags atomically\n  render                                     regenerate index.md\n  repair      --confirm                      accept current lock contents (recompute checksum)\n\nGlobal flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)\nRoot resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.\n";
-
-#[derive(Clone, Debug)]
-pub struct CliCtx {
-    pub root: String,
-    pub quiet: bool,
-    pub json: bool,
-    pub no_render: bool,
-}
-
-impl CliCtx {
-    pub fn new(root: String) -> CliCtx {
-        CliCtx {
-            root,
-            quiet: false,
-            json: false,
-            no_render: false,
-        }
-    }
-
-    pub fn devdir(&self) -> PathBuf {
-        Path::new(&self.root).join(".grove")
-    }
-
-    pub fn lockpath(&self) -> PathBuf {
-        self.devdir().join("state.lock")
-    }
-
-    pub fn indexpath(&self) -> PathBuf {
-        self.devdir().join("index.md")
-    }
-
-    pub fn glossarypath(&self) -> PathBuf {
-        self.devdir().join("glossary.md")
-    }
-
-    pub fn journalpath(&self) -> PathBuf {
-        self.devdir().join("journal.log")
-    }
-}
-
-fn is_abs_path(p: &str) -> bool {
-    let b = p.as_bytes();
-    p.starts_with('/') || (b.len() >= 3 && b[1] == b':' && b[2] == b'/')
-}
-
-pub fn abspath(p: &str) -> String {
-    let p = p.replace('\\', "/");
-    let joined = if is_abs_path(&p) {
-        p
-    } else {
-        let cwd = std::env::current_dir()
-            .map(|d| d.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_default();
-        format!("{cwd}/{p}")
-    };
-    let mut out: Vec<&str> = Vec::new();
-    for comp in joined.split('/') {
-        match comp {
-            "" | "." => continue,
-            ".." => {
-                out.pop();
-            }
-            c => out.push(c),
-        }
-    }
-    let mut s = String::new();
-    let bytes = joined.as_bytes();
-    if bytes.len() >= 3 && bytes[1] == b':' && bytes[2] == b'/' {
-        s.push_str(&joined[..2]);
-        s.push('/');
-        s.push_str(&out[1..].join("/"));
-    } else {
-        s.push('/');
-        s.push_str(&out.join("/"));
-    }
-    if cfg!(windows) {
-        s = s.replace('/', "\\");
-    }
-    s
-}
+pub const HELP: &str = "grove (graph-driven reasoning over verified evidence)\n\nRead:\n  ready                        list work items ready to start (critical first)\n  next                         propose single next W with full execution packet\n  packet    <W-NN>             full execution packet for a W [--cone --cone-depth=N --cone-max=N]\n  deps      <ID>               transitive blocks-predecessors\n  impact    <ID>               transitive blocks-successors\n  path                         critical path (longest unfinished blocks chain)\n  triage                       rank open W by discovery need (cov, \u{3c7}, fragility; read-only advisory)\n  dor       <W-NN>             DoR conjunct breakdown\n  show      <ID>               record dump\n  list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]\n  check                        verify lock checksum and invariants\n  validate                     run configured validators over complete current state
+  graph                        print mermaid block\n  status                       summary: progress work, alignment triggers, invariant notes\n  stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)\n  diff                         structural diff vs git ref (--since=REF, default HEAD)\n  projects                     registry table: name, path, last opened\n  skill     [--install=<dir>]  print the agent skill or install it with specification.md\n  specification                print the embedded normative specification\n  log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)\n  gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]\n\nMutate:\n  init                                       create .grove/state.lock + index.md + glossary.md [--id-stride=N] [--id-offset=K] [--id-width=W]\n  add         <kind> --title=\"\u{2026}\" [...]       create node; prints assigned ID\n  set         <ID> <key>=<value>             guarded transitions\n  field       <ID> <field> add|rm|clear \"\u{2026}\"  append one entry, remove the nth, or clear all\n  link        <from> <label> <to>            labels: blocks|implements|asks|tests|targets|produces|causes|supersedes|distills\n  unlink      <from> <label> <to>            remove an edge\n  evidence    <W-NN> \"\u{2026}\"                     append evidence line\n  fitness     <W-NN> <G-NN> <\u{b1}N>             set per-goal delta\n  archive     <G-NN>                         archive G + exclusive w/d/q/b/t (requires distillation: a linked Discovery or `grove distill G-NN --null`)\n  distill     <G-NN> [--null]                distillation worksheet for a verified goal; --null writes a null-distill attestation (journal, non-mutation)\n  renumber    <ID> --to=<NEW-ID>             rewrite record + refs (not if id in done evidence)\n  undo        [--steps=N]                    revert last N mutations (truncates `.grove/journal.log`)\n  resume      <W-NN>                         adopt session token on a `progress` W (journal undo restores prior claim)\n  handoff     <W-NN> --to=<token>            transfer ownership (holder only)\n  revert      <W-NN>                         `progress` -> `ready`, clear session (holder or stale claim)\n  revalidate  <Y-NN> --surface=\u{2026}|--from=ID   `stale` Discovery -> `active`, paid with a fresh anchor\n  promote     <Y-NN> --to=<project>          copy a Discovery into another project with origin provenance; copy starts `proposed`\n  glossary    rename <old> <new>             rewrite glossary.md term + Discovery tags atomically\n  render                                     regenerate index.md\n  repair      --confirm                      accept current lock contents (recompute checksum)\n\nGlobal flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)\nRoot resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.\n";
 
 pub fn parse_args(args: &[String]) -> (CliCtx, Vec<String>, Vec<(String, String)>) {
     let cwd = std::env::current_dir()
@@ -119,40 +47,19 @@ pub fn parse_args(args: &[String]) -> (CliCtx, Vec<String>, Vec<(String, String)
     (ctx, pos, kw)
 }
 
-pub fn info(ctx: &CliCtx, r: &mut OpResult, msg: &str) {
-    if !ctx.quiet {
+pub fn info(ctx: &impl CommandContext, r: &mut OpResult, msg: &str) {
+    if !ctx.quiet() {
         r.push_info(Code::Operational, msg);
     }
 }
 
-pub fn json_cli_out(obj: JuliaDict) -> String {
+pub fn json_cli_out(obj: JuliaDictStorage<JVal>) -> String {
     let mut s = emit_jval(&JVal::Obj(obj));
     s.push('\n');
     s
 }
 
-pub fn atomic_write_same_dir(path: &Path, payload: &str) -> std::io::Result<()> {
-    if let Some(d) = path.parent() {
-        std::fs::create_dir_all(d)?;
-    }
-    let fname = path
-        .file_name()
-        .map(|f| f.to_string_lossy().into_owned())
-        .unwrap_or_else(|| "lock".to_string());
-    let tmp = path.with_file_name(format!(".{fname}.tmp-{}", std::process::id()));
-    std::fs::write(&tmp, payload)?;
-    let moved = if path.exists() {
-        std::fs::remove_file(path).and_then(|_| std::fs::rename(&tmp, path))
-    } else {
-        std::fs::rename(&tmp, path)
-    };
-    if moved.is_err() {
-        let _ = std::fs::remove_file(&tmp);
-    }
-    moved
-}
-
-pub fn load(ctx: &CliCtx, verify: bool) -> Result<State, OpResult> {
+pub fn load(ctx: &impl CommandContext, verify: bool) -> Result<State, OpResult> {
     let p = ctx.lockpath();
     if !p.is_file() {
         return Err(OpResult::fail_diag(
@@ -209,47 +116,105 @@ pub fn load(ctx: &CliCtx, verify: bool) -> Result<State, OpResult> {
     }
 }
 
-pub fn persist(ctx: &CliCtx, st: &mut State, journal: Option<&str>) {
-    crate::algebra::rederive_artifacts(st);
-    let payload = serialize(st);
-    let _ = atomic_write_same_dir(&ctx.lockpath(), &payload);
-    if !ctx.no_render {
-        let decay = dashboard_decay_count(ctx, st);
-        let idx = render_index(st, decay);
-        let _ = atomic_write_same_dir(&ctx.indexpath(), &idx);
+fn append_lines(mut base: Vec<u8>, lines: &[String]) -> Vec<u8> {
+    if !base.is_empty() && !base.ends_with(b"\n") {
+        base.push(b'\n');
     }
-    if let Some(line) = journal {
-        let _ = crate::journal::append_journal_record(&ctx.journalpath(), line);
+    for line in lines {
+        base.extend_from_slice(line.as_bytes());
+        base.push(b'\n');
     }
+    base
 }
 
-pub fn persist_result(ctx: &CliCtx, st: &mut State, r: &OpResult, session: &str) {
+pub fn persist_managed(
+    ctx: &impl CommandContext,
+    command: &str,
+    st: &mut State,
+    journal: &[String],
+    glossary: Option<&str>,
+    journal_base: Option<Vec<u8>>,
+) -> Result<TransactionOutcome, Diagnostic> {
+    crate::algebra::rederive_artifacts(st);
+    let mut candidate = ManagedCandidate::from_current(ctx)?;
+    candidate.set("state.lock", serialize(st));
+    if !ctx.no_render() {
+        let decay = dashboard_decay_count(ctx, st);
+        candidate.set("index.md", render_index(st, decay));
+    }
+    let had_journal = candidate.get("journal.log").is_some();
+    let explicit_journal = journal_base.is_some();
+    let base = match journal_base {
+        Some(bytes) => bytes,
+        None => candidate.get("journal.log").unwrap_or_default().to_vec(),
+    };
+    if command == "init" || had_journal || explicit_journal || !journal.is_empty() {
+        candidate.set("journal.log", append_lines(base, journal));
+    }
+    if let Some(text) = glossary {
+        candidate.set("glossary.md", text);
+    }
+    commit(ctx, &MutationIntent::new(command, ctx), &candidate)
+}
+
+pub fn persist(
+    ctx: &impl CommandContext,
+    command: &str,
+    st: &mut State,
+    journal: Option<&str>,
+) -> Result<TransactionOutcome, Diagnostic> {
+    let lines = journal
+        .map(|line| vec![line.to_string()])
+        .unwrap_or_default();
+    persist_managed(ctx, command, st, &lines, None, None)
+}
+
+pub fn persist_journal(
+    ctx: &impl CommandContext,
+    command: &str,
+    lines: &[String],
+) -> Result<TransactionOutcome, Diagnostic> {
+    let mut candidate = ManagedCandidate::from_current(ctx)?;
+    let base = candidate.get("journal.log").unwrap_or_default().to_vec();
+    candidate.set("journal.log", append_lines(base, lines));
+    commit(ctx, &MutationIntent::new(command, ctx), &candidate)
+}
+
+pub fn persist_result(
+    ctx: &impl CommandContext,
+    command: &str,
+    st: &mut State,
+    r: &mut OpResult,
+    session: &str,
+) {
     let stamped: Vec<String> = r
         .journal
         .iter()
         .map(|l| crate::journal::stamp_journal_session(l, session))
         .collect();
-    if r.code != EXIT_OK {
-        for line in &stamped {
-            let _ = crate::journal::append_journal_record(&ctx.journalpath(), line);
+    let result = if r.code == EXIT_OK {
+        persist_managed(ctx, command, st, &stamped, None, None)
+    } else {
+        Ok(TransactionOutcome::default())
+    };
+    match result {
+        Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
+        Err(diag) => {
+            r.code = EXIT_ERR;
+            r.push_diag(diag);
         }
-        return;
-    }
-    persist(ctx, st, stamped.first().map(String::as_str));
-    for line in stamped.iter().skip(1) {
-        let _ = crate::journal::append_journal_record(&ctx.journalpath(), line);
     }
 }
 
-pub fn load_glossary(ctx: &CliCtx) -> Option<String> {
+pub fn load_glossary(ctx: &impl CommandContext) -> Option<String> {
     std::fs::read_to_string(ctx.glossarypath()).ok()
 }
 
-pub fn eff_token(ctx: &CliCtx, kw: &[(String, String)]) -> String {
-    effective_session_token(&ctx.root, kw_get(kw, "session"))
+pub fn eff_token(ctx: &impl CommandContext, kw: &[(String, String)]) -> String {
+    effective_session_token(ctx.root(), kw_get(kw, "session"))
 }
 
-pub fn journal_session_token(ctx: &CliCtx, kw: &[(String, String)]) -> String {
+pub fn journal_session_token(ctx: &impl CommandContext, kw: &[(String, String)]) -> String {
     let t = eff_token(ctx, kw);
     let t = t.trim();
     if t.is_empty() {
@@ -259,7 +224,7 @@ pub fn journal_session_token(ctx: &CliCtx, kw: &[(String, String)]) -> String {
     }
 }
 
-pub fn cmd_init(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_init(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     if ctx.lockpath().is_file() {
         return OpResult::fail_diag(
             EXIT_ERR,
@@ -270,7 +235,6 @@ pub fn cmd_init(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
             ),
         );
     }
-    let _ = std::fs::create_dir_all(ctx.devdir());
     let mut st = State::default();
     if let Some(v) = kw_get(kw, "id-stride") {
         match v.parse::<i64>() {
@@ -313,15 +277,17 @@ pub fn cmd_init(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
     } else if st.id_stride != 1 || st.id_offset != 1 {
         st.id_pad_width = st.id_pad_width.max(3);
     }
-    persist(ctx, &mut st, None);
-    if !ctx.glossarypath().is_file() {
-        let _ = std::fs::write(
-            ctx.glossarypath(),
-            "# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n",
-        );
-    }
+    let glossary = if ctx.glossarypath().is_file() {
+        load_glossary(ctx)
+    } else {
+        Some("# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n".to_string())
+    };
     let mut r = OpResult::ok();
-    if !ctx.quiet {
+    match persist_managed(ctx, "init", &mut st, &[], glossary.as_deref(), None) {
+        Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
+        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+    }
+    if !ctx.quiet() {
         r.push_diag(Diagnostic::info_details(
             Code::Operational,
             "initialised",
@@ -333,7 +299,7 @@ pub fn cmd_init(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
 
 pub const USAGE_ADD: &str = "usage: grove add <kind> --title=\"\u{2026}\" [...]";
 
-pub fn cmd_add(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_add(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if kw_get(kw, "help").is_some() {
         let mut r = OpResult::ok();
         r.out.push_str(USAGE_ADD);
@@ -344,10 +310,15 @@ pub fn cmd_add(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResul
         return usage_fail("add", USAGE_ADD);
     }
     if pos.len() > 1 {
-        return OpResult::fail(
+        let text = format!("add received unexpected positional argument {}", pos[1]);
+        return OpResult::fail_diag(
             EXIT_ERR,
-            Code::Interface,
-            &format!("add received unexpected positional argument {}", pos[1]),
+            interface_error_with_user_value(
+                text,
+                "add received an unexpected positional argument",
+                "argument",
+                &pos[1],
+            ),
         );
     }
     if kw.is_empty() && pos[0].as_str() != "a" && pos[0].as_str() != "y" {
@@ -357,12 +328,12 @@ pub fn cmd_add(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResul
         Ok(s) => s,
         Err(e) => return e,
     };
-    let r = op_add(&mut st, &pos[0], kw);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_add(&mut st, &pos[0], kw);
+    persist_result(ctx, "add", &mut st, &mut r, &journal_session_token(ctx, kw));
     r
 }
 
-pub fn cmd_set(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_set(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.len() < 2 {
         return OpResult::fail(
             EXIT_ERR,
@@ -380,12 +351,12 @@ pub fn cmd_set(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResul
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_set(&mut st, id, key, val, &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_set(&mut st, id, key, val, &eff);
+    persist_result(ctx, "set", &mut st, &mut r, &journal_session_token(ctx, kw));
     r
 }
 
-pub fn cmd_field(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_field(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.len() < 3 {
         return OpResult::fail(
             EXIT_ERR,
@@ -399,12 +370,18 @@ pub fn cmd_field(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRes
     };
     let eff = eff_token(ctx, kw);
     let value = pos.get(3).map(String::as_str);
-    let r = op_field(&mut st, &pos[0], &pos[1], &pos[2], value, &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_field(&mut st, &pos[0], &pos[1], &pos[2], value, &eff);
+    persist_result(
+        ctx,
+        "field",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_link(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_link(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.len() < 3 {
         return OpResult::fail(
             EXIT_ERR,
@@ -417,12 +394,18 @@ pub fn cmd_link(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResu
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_link(&mut st, &pos[0], &pos[1], &pos[2], &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_link(&mut st, &pos[0], &pos[1], &pos[2], &eff);
+    persist_result(
+        ctx,
+        "link",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_unlink(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_unlink(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.len() < 3 {
         return OpResult::fail(
             EXIT_ERR,
@@ -435,12 +418,22 @@ pub fn cmd_unlink(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRe
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_unlink(&mut st, &pos[0], &pos[1], &pos[2], &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_unlink(&mut st, &pos[0], &pos[1], &pos[2], &eff);
+    persist_result(
+        ctx,
+        "unlink",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_evidence(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_evidence(
+    ctx: &impl CommandContext,
+    pos: &[String],
+    kw: &[(String, String)],
+) -> OpResult {
     if pos.len() < 2 {
         return OpResult::fail(
             EXIT_ERR,
@@ -457,7 +450,7 @@ pub fn cmd_evidence(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> Op
     cmd_field(ctx, &args, kw)
 }
 
-pub fn cmd_fitness(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_fitness(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.len() < 3 {
         return OpResult::fail(
             EXIT_ERR,
@@ -474,12 +467,22 @@ pub fn cmd_fitness(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_fitness(&mut st, &pos[0], &pos[1], delta, &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_fitness(&mut st, &pos[0], &pos[1], delta, &eff);
+    persist_result(
+        ctx,
+        "fitness",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_renumber(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_renumber(
+    ctx: &impl CommandContext,
+    pos: &[String],
+    kw: &[(String, String)],
+) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(
             EXIT_ERR,
@@ -503,12 +506,18 @@ pub fn cmd_renumber(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> Op
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_renumber(&mut st, old_id, new_id, &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_renumber(&mut st, old_id, new_id, &eff);
+    persist_result(
+        ctx,
+        "renumber",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_resume(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_resume(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "resume requires a work id");
     }
@@ -517,12 +526,18 @@ pub fn cmd_resume(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRe
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_resume(&mut st, &pos[0], &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_resume(&mut st, &pos[0], &eff);
+    persist_result(
+        ctx,
+        "resume",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_handoff(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_handoff(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(
             EXIT_ERR,
@@ -535,12 +550,18 @@ pub fn cmd_handoff(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_handoff(&mut st, &pos[0], kw_get(kw, "to"), &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_handoff(&mut st, &pos[0], kw_get(kw, "to"), &eff);
+    persist_result(
+        ctx,
+        "handoff",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_revert(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_revert(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "revert requires a work id");
     }
@@ -549,18 +570,24 @@ pub fn cmd_revert(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpRe
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let r = op_revert(&mut st, &pos[0], &eff);
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
+    let mut r = op_revert(&mut st, &pos[0], &eff);
+    persist_result(
+        ctx,
+        "revert",
+        &mut st,
+        &mut r,
+        &journal_session_token(ctx, kw),
+    );
     r
 }
 
-pub fn cmd_undo(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_undo(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     let mut st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let mut glossary = load_glossary(ctx);
-    let r = op_undo(
+    let mut r = op_undo(
         &mut st,
         &ctx.journalpath(),
         glossary.as_mut(),
@@ -568,15 +595,45 @@ pub fn cmd_undo(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
         &journal_session_token(ctx, kw),
     );
     if r.code == EXIT_OK {
-        if let Some(g) = &glossary {
-            let _ = std::fs::write(ctx.glossarypath(), g);
+        let steps = kw_get(kw, "steps")
+            .and_then(|value| value.parse::<i64>().ok())
+            .map(|value| value.max(0) as usize)
+            .unwrap_or(1);
+        if steps == 0 {
+            return r;
         }
-        persist(ctx, &mut st, None);
+        let (_, records) = crate::journal::journal_read_nonempty_pairs(&ctx.journalpath());
+        let Some(indices) = crate::journal::journal_tail_mutation_view(&records, steps) else {
+            return OpResult::fail(
+                EXIT_ERR,
+                Code::System,
+                "could not stage the journal truncation",
+            );
+        };
+        let base = crate::journal::journal_without_lines(&ctx.journalpath(), &indices);
+        match persist_managed(
+            ctx,
+            "undo",
+            &mut st,
+            &r.journal,
+            glossary.as_deref(),
+            Some(base),
+        ) {
+            Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
+            Err(diag) => {
+                r.code = EXIT_ERR;
+                r.push_diag(diag);
+            }
+        }
     }
     r
 }
 
-pub fn cmd_glossary(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_glossary(
+    ctx: &impl CommandContext,
+    pos: &[String],
+    kw: &[(String, String)],
+) -> OpResult {
     if !pos.is_empty() && pos[0] == "rename" {
         return cmd_glossary_rename(ctx, &pos[1..], kw);
     }
@@ -587,7 +644,11 @@ pub fn cmd_glossary(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> Op
     )
 }
 
-pub fn cmd_glossary_rename(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_glossary_rename(
+    ctx: &impl CommandContext,
+    pos: &[String],
+    kw: &[(String, String)],
+) -> OpResult {
     if pos.len() < 2 {
         return OpResult::fail(
             EXIT_ERR,
@@ -600,13 +661,38 @@ pub fn cmd_glossary_rename(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]
         Err(e) => return e,
     };
     let mut glossary = load_glossary(ctx);
-    let r = op_glossary_rename(&mut st, &mut glossary, &pos[0], &pos[1]);
+    let mut r = op_glossary_rename(&mut st, &mut glossary, &pos[0], &pos[1]);
     if r.code == EXIT_OK {
-        if let Some(g) = &glossary {
-            let _ = std::fs::write(ctx.glossarypath(), g);
+        let stamped: Vec<String> = r
+            .journal
+            .iter()
+            .map(|line| {
+                crate::journal::stamp_journal_session(line, &journal_session_token(ctx, kw))
+            })
+            .collect();
+        match persist_managed(
+            ctx,
+            "glossary",
+            &mut st,
+            &stamped,
+            glossary.as_deref(),
+            None,
+        ) {
+            Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
+            Err(diag) => {
+                r.code = EXIT_ERR;
+                r.push_diag(diag);
+            }
         }
+    } else {
+        persist_result(
+            ctx,
+            "glossary",
+            &mut st,
+            &mut r,
+            &journal_session_token(ctx, kw),
+        );
     }
-    persist_result(ctx, &mut st, &r, &journal_session_token(ctx, kw));
     r
 }
 
@@ -634,6 +720,7 @@ pub fn dispatch(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, String)]
         "render" => crate::render::cmd_render(ctx, pos, kw),
         "repair" => crate::check::cmd_repair(ctx, pos, kw),
         "check" => crate::check::cmd_check(ctx, pos, kw),
+        "validate" => crate::validate::cmd_validate(ctx, pos, kw),
         "ready" => crate::packet::cmd_ready(ctx, pos, kw),
         "next" => crate::packet::cmd_next(ctx, pos, kw),
         "packet" => crate::packet::cmd_packet(ctx, pos, kw),
@@ -656,7 +743,7 @@ pub fn dispatch(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, String)]
     }
 }
 
-pub const COMMAND_NAMES: [&str; 40] = [
+pub const COMMAND_NAMES: [&str; 41] = [
     "init",
     "add",
     "set",
@@ -681,6 +768,7 @@ pub const COMMAND_NAMES: [&str; 40] = [
     "list",
     "graph",
     "check",
+    "validate",
     "status",
     "stats",
     "diff",
@@ -699,13 +787,13 @@ pub const COMMAND_NAMES: [&str; 40] = [
     "specification",
 ];
 
-pub fn cmd_skill(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_skill(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     match kw_get(kw, "install") {
         None => {
             let md = crate::skill::stamped_skill_md();
             let mut r = OpResult::ok();
-            if ctx.json {
-                r.out = json_cli_out(JuliaDict::from_pairs(vec![
+            if ctx.json() {
+                r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
                     ("command".to_string(), JVal::Str("skill".to_string())),
                     ("mode".to_string(), JVal::Str("print".to_string())),
                     ("markdown".to_string(), JVal::Str(md)),
@@ -718,8 +806,8 @@ pub fn cmd_skill(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRe
         Some(dir) => match crate::skill::install_into(dir) {
             Ok((files, target)) => {
                 let mut r = OpResult::ok();
-                if ctx.json {
-                    r.out = json_cli_out(JuliaDict::from_pairs(vec![
+                if ctx.json() {
+                    r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
                         ("command".to_string(), JVal::Str("skill".to_string())),
                         ("mode".to_string(), JVal::Str("install".to_string())),
                         ("files".to_string(), JVal::Int(files as i64)),
@@ -735,11 +823,15 @@ pub fn cmd_skill(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRe
     }
 }
 
-pub fn cmd_specification(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_specification(
+    ctx: &impl CommandContext,
+    _pos: &[String],
+    _kw: &[(String, String)],
+) -> OpResult {
     let md = crate::skill::specification_md();
     let mut r = OpResult::ok();
-    if ctx.json {
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+    if ctx.json() {
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             (
                 "command".to_string(),
                 JVal::Str("specification".to_string()),
@@ -754,15 +846,31 @@ pub fn cmd_specification(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]
 }
 
 pub fn unknown_command_result(cmd: &str) -> OpResult {
+    let text = format!("unknown command {cmd}");
     let mut r = OpResult::fail_diag(
         EXIT_ERR,
-        Diagnostic::error(Code::Interface, &format!("unknown command {cmd}")),
+        interface_error_with_user_value(text, "unknown command", "command", cmd),
     );
     r.raw_err.push_str(HELP);
     r
 }
 
-pub const SESSION_READ_COMMANDS: [&str; 20] = [
+fn interface_error_with_user_value(
+    text: String,
+    fallback: &str,
+    detail_key: &str,
+    detail_value: &str,
+) -> Diagnostic {
+    Diagnostic::new(Severity::Error, Code::Interface, &text).unwrap_or_else(|_| {
+        Diagnostic::error_details(
+            Code::Interface,
+            fallback,
+            vec![(detail_key.to_string(), detail_value.to_string())],
+        )
+    })
+}
+
+pub const SESSION_READ_COMMANDS: [&str; 21] = [
     "ready",
     "next",
     "packet",
@@ -775,6 +883,7 @@ pub const SESSION_READ_COMMANDS: [&str; 20] = [
     "list",
     "graph",
     "check",
+    "validate",
     "status",
     "diff",
     "log",
@@ -819,6 +928,18 @@ enum CliRequest {
     },
 }
 
+fn is_global_arg(arg: &str) -> bool {
+    let Some(option) = arg.strip_prefix("--") else {
+        return false;
+    };
+    let name = option.split_once('=').map_or(option, |(name, _)| name);
+    matches!(name, "root" | "quiet" | "json" | "no-render")
+}
+
+fn command_index(args: &[String]) -> Option<usize> {
+    args.iter().position(|arg| !is_global_arg(arg))
+}
+
 fn cli_prepare(args: &[String]) -> CliRequest {
     if args.is_empty() {
         let mut r = OpResult::ok();
@@ -830,15 +951,24 @@ fn cli_prepare(args: &[String]) -> CliRequest {
         r.out.push_str(HELP);
         return CliRequest::Immediate(r);
     }
-    let cmd = args[0].clone();
+    let Some(command_index) = command_index(args) else {
+        return CliRequest::Immediate(unknown_command_result(&args[0]));
+    };
+    let cmd = args[command_index].clone();
     if !COMMAND_NAMES.contains(&cmd.as_str()) {
         return CliRequest::Immediate(unknown_command_result(&cmd));
     }
-    let (mut ctx, pos, kw) = parse_args(&args[1..]);
-    let root_given = args[1..]
+    let command_args: Vec<String> = args
+        .iter()
+        .enumerate()
+        .filter(|(index, _)| *index != command_index)
+        .map(|(_, arg)| arg.clone())
+        .collect();
+    let (mut ctx, pos, kw) = parse_args(&command_args);
+    let root_given = command_args
         .iter()
         .any(|a| a == "--root" || a.starts_with("--root="));
-    match crate::projects::resolve_root(&ctx.root, &kw, root_given) {
+    match crate::projects::resolve_root(ctx.root(), &kw, root_given) {
         Ok(Some(resolved)) => ctx.root = resolved,
         Ok(None) => {
             return CliRequest::Immediate(OpResult {
@@ -851,32 +981,17 @@ fn cli_prepare(args: &[String]) -> CliRequest {
         }
         Err(d) => return CliRequest::Immediate(OpResult::fail_diag(EXIT_NOTFOUND, d)),
     }
-    let note = crate::projects::registry_note_open(&ctx.root, &cmd);
+    let note = if cmd == "validate" {
+        None
+    } else {
+        crate::projects::registry_note_open(ctx.root(), &cmd)
+    };
     CliRequest::Dispatch {
         ctx,
         cmd,
         pos,
         kw,
         note,
-    }
-}
-
-pub fn run_cli(args: &[String]) -> OpResult {
-    match cli_prepare(args) {
-        CliRequest::Immediate(r) => r,
-        CliRequest::Dispatch {
-            ctx,
-            cmd,
-            pos,
-            kw,
-            note,
-        } => {
-            let mut r = dispatch(&ctx, &cmd, &pos, &kw);
-            if let Some(w) = note {
-                r.diags.insert(0, w);
-            }
-            r
-        }
     }
 }
 
@@ -890,11 +1005,18 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
             kw,
             note,
         } => crate::session_lock::with_session_locks_enabled(|| {
-            let locked = if SESSION_READ_COMMANDS.contains(&cmd.as_str()) {
-                crate::session_lock::with_session_shared(&ctx, || dispatch(&ctx, &cmd, &pos, &kw))
+            let locked = if cmd == "promote" {
+                Ok((dispatch(&ctx, &cmd, &pos, &kw), Vec::new()))
+            } else if cmd == "validate" {
+                with_unrecovered_shared(&ctx, || dispatch(&ctx, &cmd, &pos, &kw))
+            } else if SESSION_READ_COMMANDS.contains(&cmd.as_str()) {
+                with_recovered_shared(&ctx, || dispatch(&ctx, &cmd, &pos, &kw))
             } else if SESSION_MUTATE_COMMANDS.contains(&cmd.as_str()) {
                 crate::session_lock::with_session_exclusive(&ctx, || {
-                    dispatch(&ctx, &cmd, &pos, &kw)
+                    match crate::transaction::recover(&ctx) {
+                        Ok(()) => dispatch(&ctx, &cmd, &pos, &kw),
+                        Err(diag) => OpResult::fail_diag(EXIT_ERR, diag),
+                    }
                 })
             } else {
                 Ok((dispatch(&ctx, &cmd, &pos, &kw), Vec::new()))
@@ -906,22 +1028,90 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
             match locked {
                 Ok((mut r, warnings)) => {
                     pre.extend(warnings);
-                    pre.extend(r.diags.drain(..));
-                    r.diags = pre;
+                    if cmd == "validate" && ctx.json() {
+                        r = crate::validate::finalize_json_result(r, pre);
+                    } else {
+                        pre.append(&mut r.diags);
+                        r.diags = pre;
+                    }
                     r
                 }
                 Err(t) => {
                     pre.extend(t.warnings);
                     pre.push(t.diag);
-                    OpResult {
-                        code: EXIT_GUARD,
-                        out: String::new(),
-                        diags: pre,
-                        raw_err: String::new(),
-                        journal: Vec::new(),
+                    if cmd == "validate" && ctx.json() {
+                        crate::validate::json_diagnostics_result(EXIT_GUARD, pre)
+                    } else {
+                        OpResult {
+                            code: EXIT_GUARD,
+                            out: String::new(),
+                            diags: pre,
+                            raw_err: String::new(),
+                            journal: Vec::new(),
+                        }
                     }
                 }
             }
         }),
     }
+}
+
+fn with_unrecovered_shared(
+    ctx: &impl CommandContext,
+    operation: impl Fn() -> OpResult,
+) -> Result<(OpResult, Vec<Diagnostic>), crate::session_lock::SessionLockTimeout> {
+    let mut warnings = Vec::new();
+    let shared = crate::session_lock::acquire_shared(ctx, &mut warnings)?;
+    if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+        crate::session_lock::release_shared(shared);
+        let result = if ctx.json() {
+            crate::validate::json_failure_result(diagnostic)
+        } else {
+            OpResult::fail_diag(EXIT_ERR, diagnostic)
+        };
+        return Ok((result, warnings));
+    }
+    let mut result = operation();
+    if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+        result = if ctx.json() {
+            crate::validate::json_failure_result(diagnostic)
+        } else {
+            OpResult::fail_diag(EXIT_ERR, diagnostic)
+        };
+    }
+    crate::session_lock::release_shared(shared);
+    Ok((result, warnings))
+}
+
+fn with_recovered_shared(
+    ctx: &impl CommandContext,
+    operation: impl Fn() -> OpResult,
+) -> Result<(OpResult, Vec<Diagnostic>), crate::session_lock::SessionLockTimeout> {
+    let mut warnings = Vec::new();
+    loop {
+        let shared = crate::session_lock::acquire_shared(ctx, &mut warnings)?;
+        if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+            crate::session_lock::release_shared(shared);
+            return Ok((OpResult::fail_diag(EXIT_ERR, diagnostic), warnings));
+        }
+        if !crate::transaction::recovery_pending(ctx) {
+            let mut result = operation();
+            if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
+                result = OpResult::fail_diag(EXIT_ERR, diagnostic);
+            }
+            crate::session_lock::release_shared(shared);
+            return Ok((result, warnings));
+        }
+        crate::session_lock::release_shared(shared);
+        let exclusive = crate::session_lock::acquire_exclusive(ctx, &mut warnings)?;
+        let recovered = crate::transaction::recover(ctx);
+        crate::session_lock::release_exclusive(exclusive);
+        if let Err(diag) = recovered {
+            return Ok((OpResult::fail_diag(EXIT_ERR, diag), warnings));
+        }
+    }
+}
+
+pub fn run_cli(args: &[String]) -> OpResult {
+    run_cli_session_locked(args)
 }

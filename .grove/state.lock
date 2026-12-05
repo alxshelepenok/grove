@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:adcc86ee00f955cbbe845f58d8d23d2d3a360aa76480d7eccf4aee2a28d694f9
+# checksum: sha256:59331f9f69b0339388e201cf1ae23a2c813ecfe551dbfc10ab937cc9298435e0
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -27,6 +27,11 @@ g G-52 status=verified fitness_kind=manual t_created=2026-10-26T01:41:46Z t_upda
   area: A-02
   notes:
     | Defer distillation while accepted decisions D-57 and D-58 retain the design rationale. --distill-deferred
+
+g G-53 status=verified fitness_kind=count t_created=2026-12-03T13:53:47Z t_updated=2026-12-04T23:31:21Z "Configured validators reject unsafe Grove state before durable mutation"
+  area: A-03
+  fitness_target: 4
+  fitness_current: 4
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -578,6 +583,234 @@ w W-233 type=bug status=done cynefin=complicated t_created=2026-10-29T02:00:20Z 
     | Repeated the original real NDJSON scenario against the rebuilt binary. A consumer reading only structuredContent receives the G-52 record through output with exitCode 0, check returns output null with OPERATIONAL diagnostics, and a missing node returns output null with exitCode 5 and INTERFACE diagnostics. The advertised schema requires output, exitCode, and diagnostics.
     | Updated docs/specification.md section 8.6 with the output and outputSchema contract and regenerated the canonical specification fixture from Julia. Full Julia conformance verification finishes with conformance: 39 scenarios green. Markdown formatting, git diff --check, and grove check pass.
 
+w W-234 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T19:34:21Z "Centralize Grove mutations in a staged transaction"
+  goals: G-53
+  fitness: G-53=+1
+  surface: packages/core/src, packages/desktop/src-tauri/src
+  ac:
+    | Every project-state mutation stages canonical lock, index, journal, and optional glossary changes before any managed artifact is published.
+    | CLI, MCP, desktop, initialization, repair, undo, archive, revalidation, journal-only operations, and promotion targets use the same transaction boundary.
+    | All affected project locks are acquired in deterministic canonical-path order and remain held through validation, commit, persisted-byte verification, and recovery bookkeeping.
+    | A failed operation or rejected candidate leaves every managed project artifact byte-for-byte unchanged.
+    | Persistence and replacement failures are returned as structured SYSTEM diagnostics rather than discarded.
+    | Interrupted commits are detected and deterministically completed or refused without guessing.
+  hypothesis:
+    | A staged transaction beneath interface dispatch will remove mutation bypasses and provide one reliable candidate-validation seam without changing command-specific graph semantics.
+  evidence_strategy:
+    | Inventory every production durable writer and prove through focused tests that each reaches the transaction boundary.
+    | Inject failures and crash points before and after each commit phase and compare complete managed-artifact inventories and bytes.
+    | Run concurrent CLI, MCP, desktop, undo, glossary, and cross-project promotion scenarios and verify locking, recovery, canonical checksums, and existing conformance behavior.
+  evidence:
+    | Functional acceptance verified in `packages/core/src/transaction.rs`, `packages/core/src/session_lock.rs`, `packages/core/src/cli.rs`, `packages/core/src/context.rs`, and desktop/MCP call paths: all six W-234 criteria passed independent review.
+    | `cargo test --workspace --no-fail-fast` passed with all workspace tests and doctests; focused transaction tests passed 18/18 and session-lock tests passed 14/14 with one subprocess helper intentionally ignored and executed by its parent.
+    | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `ge format --md --check .`, and `git diff --check` passed.
+    | `ge review --rust-coupling --rust-tests` reported zero cycles and zero Rust test-layout findings; four baseline high findings remain in `packages/core/src/json.rs`, `packages/core/src/message.rs`, `packages/core/src/model.rs`, and `packages/desktop/src-tauri/tests/views_tests.rs` and are assigned to W-238.
+    | Blocking W-238 completed the mandatory Rust coupling gate: grade S with zero critical, high, circular, or Rust test-layout findings; all W-234 functional and project-wide gates are now green.
+  plan:
+    | Introduce mutation intent and plan types, route current handlers through them, stage all managed artifacts, implement ordered multi-project locking and recovery, then remove direct durable writes.
+
+w W-235 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-03T22:51:26Z "Load and enforce user-configured validators"
+  goals: G-53
+  fitness: G-53=+1
+  surface: packages/core/src, packages/core/tests
+  ac:
+    | Grove loads ordered `[[validators]]` entries from `$GROVE_HOME/validators.toml` with no project-level configuration or version field.
+    | A missing or empty file configures no external validators; a present malformed file, duplicate validator name, unknown key, or invalid value refuses validation and mutation.
+    | Every configured validator is enforcing for every project and runs in file order with no per-command bypass.
+    | The runner executes argument arrays without a shell, resolves `${config_dir}` from the canonical configuration target, uses a minimal environment, and enforces time, stdout, stderr, and diagnostic limits.
+    | Each validator receives one deterministic JSON candidate request and must return exactly one supported JSON verdict; denial maps to INVARIANT diagnostics and runner failure maps to SYSTEM diagnostics.
+    | Automatic mutation validation evaluates the deterministic delta and occurs before transaction publication.
+  hypothesis:
+    | A global language-neutral executable registry can support custom Python policy while keeping Grove independent of a particular scripting runtime and preserving deterministic mutation semantics.
+  evidence_strategy:
+    | Test GROVE_HOME discovery, arrays-of-tables parsing, file order, missing and empty files, malformed and duplicate entries, canonical linked-config resolution, and absence of project overrides.
+    | Exercise allow, deny, timeout, nonzero exit, invalid UTF-8, malformed or multiple JSON values, oversized output, excess diagnostics, environment stripping, and paths with spaces on Windows and Unix.
+    | For every failure class compare lock, index, journal, and glossary bytes before and after the attempted mutation.
+  evidence:
+    | Strict validator configuration and protocol are implemented in `packages/core/src/validators.rs`: only literal ordered `[[validators]]` is accepted from `$GROVE_HOME/validators.toml`; deterministic `grove-candidate-validation-v1` requests and strict allow/deny verdicts map denial to INVARIANT and operational failures to SYSTEM.
+    | External-validator coverage in `packages/core/tests/validator_external_tests.rs` verifies init, ordinary, journal-only, glossary, repair, undo, render, archive, revalidate, and promotion paths; representative refusal classes preserve `state.lock`, `index.md`, `journal.log`, and `glossary.md` presence and bytes and leave no transaction bookkeeping.
+    | Windows lifecycle tests verify suspended native creation, Job assignment before resume, checked bounded cleanup, argument quoting, and injected creation, assignment, termination, wait, and exit-code failures; 14 validator unit/native tests passed.
+    | GitHub Actions run 47220103916 passed the native validator matrix for commit `6a0f4e3d5bcb3c2c37cf3afd46b7d023744eff02`: Ubuntu job 144659777523 passed 12 tests, macOS ARM64 job 144659776038 passed 13 tests, and macOS x64 job 144659777313 passed 13 tests.
+    | `cargo test --workspace --locked` passed with 594 tests and one intentional ignored helper; `cargo fmt --all -- --check`, workspace Clippy with warnings denied, `ge format --md --check .`, and `git diff --check` passed.
+    | `ge review --rust-coupling --rust-tests` passed with grade S, zero critical or high findings, zero cycles, and zero Rust test-layout findings; repeated and concurrent external suites left zero runner, helper-directory, and helper-process residue.
+    | Transaction implementation and tests are co-located at `packages/core/src/transaction/mod.rs` and `packages/core/src/transaction/tests/mod.rs`; validator and legacy JSON fixtures are organized under `packages/core/tests/fixtures/` with no active wave2b or support-directory references.
+  plan:
+    | Add validator configuration types and parser, define canonical request and response models, implement the bounded process strategy, and connect it to the transaction candidate phase.
+
+w W-236 type=feature status=done cynefin=clear t_created=2026-12-03T13:54:35Z t_updated=2026-12-04T22:04:01Z "Expose full-state validation through CLI and MCP"
+  goals: G-53
+  fitness: G-53=+1
+  surface: packages/core/src, packages/mcp/src, packages/core/tests, packages/mcp/tests, docs/specification.md
+  ac:
+    | `grove validate` runs every configured validator read-only over the complete active and archived state and never changes lock, index, journal, glossary, or registry content.
+    | Validation success exits 0, policy denial exits 3 with INVARIANT diagnostics, and configuration or runner failure exits 1 with SYSTEM diagnostics.
+    | `grove validate --json` emits one deterministic machine-readable result containing command identity, validator results, and structured diagnostics.
+    | The MCP server exposes validate with the same output, diagnostics, and numeric exit contract as the CLI.
+    | `check` retains its checksum and structural-invariant contract and does not become an alias for policy validation.
+    | Help, specification, command catalogs, locking classification, role examples, and tests describe the new command consistently.
+  hypothesis:
+    | A distinct read-only validate command will make full-state policy audits explicit without weakening or overloading the established structural check contract.
+  evidence_strategy:
+    | Run CLI and MCP fixtures for no validators, pass, deny, malformed configuration, process failure, active and archived violations, deterministic JSON, stderr separation, and complete non-mutation.
+    | Verify existing check outputs and exits remain byte-compatible where the new command is not invoked.
+  evidence:
+    | AC 1: CLI validation fixtures verified complete active and archived snapshots and unchanged lock, index, journal, glossary, registry, and transaction artifacts.
+    | AC 2: CLI fixtures observed exit 0 for success, exit 3 with INVARIANT diagnostics for denial, and exit 1 with SYSTEM diagnostics for configuration and runner failures.
+    | AC 3: Repeated JSON validation fixtures produced identical single results containing `command`, validator results, and structured diagnostics with no stderr duplication.
+    | AC 4: MCP parity fixtures matched CLI output, diagnostics, and exits for success, denial, and runner failure in text and JSON modes.
+    | AC 5: Existing check text/JSON and invariant corpus tests passed unchanged.
+    | AC 6: Help, specification, command classification, MCP catalog, role-configuration, and validation tests all passed with `validate` represented as a distinct read-only command.
+  plan:
+    | Add the read-only command to dispatch and MCP catalogs, reuse the validator runner in full-state mode, define result rendering, and update the normative specification.
+
+w W-237 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:35Z t_updated=2026-12-04T23:31:21Z "Mirror validator behavior in the Julia reference"
+  goals: G-53
+  fitness: G-53=+1
+  surface: packages/grove/src, packages/grove/test, packages/grove/conformance
+  ac:
+    | The Julia developer CLI loads the same user validator configuration and implements the same candidate and full-state protocol semantics as the Rust primary artifacts.
+    | Julia mutation denial and runner failures preserve every managed artifact and return diagnostics and exits equivalent to Rust.
+    | The conformance corpus covers transaction denial, validator ordering, full-state validate, and representative runner failures without embedding machine-specific executable paths.
+    | Rust and Julia produce equivalent canonical validator requests and externally visible results for shared fixtures.
+  hypothesis:
+    | Mirroring the stabilized Rust contract in the Julia reference will preserve its value as an executable specification without making Julia part of the end-user runtime.
+  evidence_strategy:
+    | Run Julia unit tests, Rust workspace tests, and byte-comparison conformance scenarios for allow, deny, malformed configuration, and full-state validation.
+    | Compare canonical request fixtures and all managed artifact bytes before and after rejected mutations in both implementations.
+  evidence:
+    | AC 1: Julia candidate and full-state validator testsets, all 20 Rust external-validator tests, and all 9 validator conformance steps passed.
+    | AC 2: Denial, malformed-configuration, and runner-failure tests preserved all four managed artifact byte snapshots and produced the expected diagnostics and exits.
+    | AC 3: The validator corpus scenario passed all 9 steps and its recorded configuration uses symbolic modes without executable paths.
+    | AC 4: Rust and Julia canonical validator requests were byte-identical, and both implementations passed their shared conformance fixtures.
+  plan:
+    | Port the final configuration, protocol, and transaction-facing behavior after the Rust contract is stable, then record cross-implementation fixtures.
+
+w W-238 type=refactor status=done cynefin=complicated t_created=2026-12-03T16:04:54Z t_updated=2026-12-03T19:34:21Z "Decouple Rust public state model and split oversized tests"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src, packages/core/tests, packages/desktop/src-tauri/src, packages/desktop/src-tauri/tests
+  ac:
+    | The public Rust state model is decomposed behind stable interfaces so `node` and `state` no longer exceed the coupling gate without hiding dependencies through re-exports, macros, or suppressions.
+    | Desktop view integration tests are split into cohesive targets so no test module exceeds the function-count gate.
+    | All existing Rust core, MCP, desktop, and conformance behavior remains externally compatible or receives an explicit guarded migration.
+    | `ge review --rust-coupling --rust-tests` reports grade S, A, or B, zero critical findings, zero high findings, zero cycles, and zero Rust test-layout findings.
+    | `cargo fmt --all -- --check`, workspace Clippy with warnings denied, and all workspace tests and doctests pass.
+    | The refactor introduces no transaction-policy behavior and does not weaken any quality threshold.
+  hypothesis:
+    | Separating state read/write capabilities from concrete storage types and splitting oversized integration targets will reduce foundational dependency concentration without changing Grove behavior.
+  evidence_strategy:
+    | Capture baseline and final coupling metrics and verify that dependent counts, cycles, and test-target size cross the mandatory thresholds.
+    | Run the complete Rust workspace, MCP, desktop, and conformance suites before and after the migration and compare externally visible outputs.
+    | Audit public re-exports and downstream call sites to prove dependencies were migrated rather than hidden.
+  evidence:
+    | `ge review --rust-coupling --rust-tests` passed with grade S, score 0.874282982791587, 1,921 couplings, zero critical findings, zero high findings, zero cycles, and zero Rust test-layout findings.
+    | `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace --no-fail-fast`, `ge format --md --check .`, and `git diff --check` passed.
+    | Public compatibility passed through `packages/core/tests/public_api_compat_tests.rs`; direct exports for `CliCtx`, `abspath`, `Node`, `State`, diagnostics, and `JuliaDict` remain source-compatible.
+    | The six desktop view integration targets preserve all 96 original unique tests without omissions, additions, duplicates, or semantic test-body changes.
+    | Independent review verified genuine `GraphRead` and `NodeRead` consumer migration with no suppressions, hidden analyzer thresholds, new macros, replacement high hub, or W-234 transaction-policy change.
+    | Julia conformance drift is isolated to transaction behavior in `packages/grove/src/cli.jl` and remains assigned to W-237; it was not caused by the W-238 Rust coupling refactor.
+  plan:
+    | Revert the incomplete W-234 type split, design narrow state and node capability interfaces, migrate core consumers in cohesive slices, update MCP and desktop consumers, split oversized desktop test targets, and run every mandatory gate.
+
+w W-239 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T00:43:41Z "Condense and clarify the validator specification"
+  goals: G-53
+  fitness: G-53=+0
+  surface: docs/specification.md, packages/grove/conformance/corpus/specification.json
+  ac:
+    | Section 8.5 contains no more than 130 prose words excluding fenced examples while preserving the validator configuration, message exchange, fail-closed behavior, atomicity, full-state validation, outputs, and exits.
+    | Section 8.5 includes minimal `validators.toml`, request, and verdict examples using numeric `version: 1` and explains that the executable exchange is the protocol while `version` identifies its schema generation.
+    | The validate-specific MCP paragraph is removed from section 8.7; any non-redundant CLI and MCP parity rule appears once in section 8.5.
+    | The specification and its conformance fixture contain no `grove-candidate-validation-v1` identifier and remain consistently formatted.
+  hypothesis:
+    | A compact example-led contract will make validator configuration and message semantics understandable without duplicating the general CLI, JSON, and MCP contracts.
+  evidence_strategy:
+    | Measure section 8.5 prose excluding fenced examples and inspect the rendered section for the configuration, request, verdict, version explanation, and cross-references.
+    | Run Markdown formatting, specification corpus checks, and searches for the removed identifier and duplicated MCP wording.
+  evidence:
+    | AC 1: Section 8.5 contains exactly 130 prose words excluding fenced examples and retains all required validator behaviors and cross-references.
+    | AC 2: Section 8.5 contains minimal TOML, request, and verdict examples using numeric version 1 and states the protocol/schema-generation distinction.
+    | AC 3: Section 8.7 contains no validate-specific paragraph, and section 8.5 contains exactly one MCP parity rule.
+    | AC 4: The removed identifier is absent from the specification and its fixture; formatting passed and all 40 conformance scenarios were green.
+  plan:
+    | Replace the long narrative with compact examples and cross-references, move or remove the validate-specific MCP wording, and refresh the specification corpus fixture.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-240 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T01:20:49Z "Use numeric versions in validator messages"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/validators.rs, packages/core/tests, packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | Rust and Julia validator requests and verdicts use the exact integer field `version: 1`; the `protocol` field and `grove-candidate-validation-v1` identifier are rejected as unknown input.
+    | Unknown, missing, duplicate, non-integer, and unsupported versions fail closed with the existing configuration or runner diagnostic and exit contracts.
+    | The shared canonical fixture proves byte-identical Rust and Julia requests, and portable helpers return versioned verdicts without machine-specific paths.
+    | All Rust workspace, Julia, and shared conformance suites pass with no remaining reference to the removed protocol identifier.
+    | Section 8.5 ends after the verdict example; the two narrative paragraphs describing snapshots, failures, locks, mutation behavior, result statuses, exits, and MCP parity are removed without replacement.
+  hypothesis:
+    | A numeric schema version will express compatibility directly and avoid coupling the single validator protocol to a misleading candidate-only name before release.
+  evidence_strategy:
+    | Run focused Rust and Julia tests for accepted and rejected version fields, including duplicate and unknown fields and unsupported generations.
+    | Run the canonical request byte comparison, Rust workspace tests, full Julia tests, conformance verification, formatting, lint, coupling, and Grove integrity checks.
+    | Inspect section 8.5 and its specification corpus fixture to confirm the verdict example is the section's final content and the removed narrative is absent.
+  evidence:
+    | AC 1: Focused Rust and Julia tests accepted integer `version: 1` and rejected legacy `protocol`, duplicate, unknown, malformed, and unsupported inputs.
+    | AC 2: Version failure tests rejected missing, duplicate, non-integer, and unsupported versions with nonzero runner failures, SYSTEM diagnostics, and unchanged artifacts.
+    | AC 3: The canonical comparison reported byte-identical Rust and Julia requests, and inspected portable helpers emitted versioned verdicts.
+    | AC 4: Rust workspace tests, the complete Julia package suite, and all 40 shared conformance scenarios passed; tracked deliverable files contained no removed identifier.
+    | AC 5: Specification section 8.5 and its corpus fixture were byte-identical and ended with the versioned verdict example.
+  plan:
+    | Change request serialization and verdict parsing in both implementations, update helpers and fixtures together, add strict version failure coverage, and regenerate only affected conformance artifacts.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-241 type=refactor status=done cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T01:59:37Z "Replace verdict terminology with result"
+  goals: G-53
+  fitness: G-53=+0
+  surface: docs/specification.md, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, packages/core/src/guards.rs, packages/core/src/ops.rs
+  ac:
+    | Current source, documentation, tests, helpers, diagnostics, and fixtures use `result` instead of `verdict`; a case-insensitive search of those tracked surfaces returns no remaining occurrence.
+    | Rust and Julia validator parsing functions, response helpers, and tests use result-based names while preserving the exact versioned JSON response schema and behavior.
+    | `GuardVerdict` and associated local variables and tests are renamed consistently to result terminology without changing guard exits or diagnostics.
+    | Rust workspace, Julia, canonical-request comparison, shared conformance, formatting, lint, coupling, and Grove integrity checks all pass.
+  hypothesis:
+    | Consistent result terminology will make validator and guard outcomes immediately understandable without changing any serialized contract or runtime behavior.
+  evidence_strategy:
+    | Search tracked Rust, Julia, Markdown, JSON, and TOML source and fixture surfaces case-insensitively for `verdict` after the rename.
+    | Run focused validator and guard tests, then full Rust workspace, Julia, canonical-request, conformance, formatting, lint, coupling, and Grove checks.
+  evidence:
+    | AC 1: A case-insensitive tracked-source search across Rust, Julia, Markdown, JSON, and TOML surfaces outside Grove state found no `verdict` occurrence.
+    | AC 2: Focused Rust and Julia validator tests passed, including exact versioned response-schema and byte-identical canonical-request checks.
+    | AC 3: Direct inspection found consistent `GuardResult` naming, and all 34 guard tests preserving exit and diagnostic assertions passed.
+    | AC 4: Full Rust, Julia, canonical-request, shared-conformance, formatting, lint, coupling, and Grove integrity checks exited successfully.
+  plan:
+    | Rename user-facing prose and diagnostics first, then Rust and Julia symbols and tests, verify zero current-surface occurrences, and run complete parity and regression suites.
+  why:
+    | Follow-up terminology refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-242 type=bug status=done cynefin=clear t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T12:07:05Z "Prevent pre-command root flags from panicking mutations"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/cli.rs, packages/core/src/diagnostic.rs, packages/core/tests
+  ac:
+    | Existing global flags `--root`, `--quiet`, `--json`, and `--no-render` are accepted before or after the command, and duplicate occurrences follow last-argument-wins semantics.
+    | A mutation using a pre-command Windows drive root completes with the same state and output contract as the equivalent command-first invocation and never panics.
+    | Invalid roots, unknown commands, and arbitrary user tokens containing forbidden diagnostic characters return structured diagnostics and defined exits without unwinding.
+    | Focused CLI regressions, Rust workspace tests, Julia and shared conformance suites, formatting, lint, coupling, and Grove integrity checks pass while MCP command-first behavior remains unchanged.
+  repro:
+    | Run `grove --root=<windows-drive-path> add q --title=x`; the process treats the flag as an unknown command, passes the drive separator into authored diagnostic text, panics in `packages/core/src/diagnostic.rs`, and exits 101 before mutation.
+  evidence_strategy:
+    | Add process-level regressions for pre-command and post-command global flags, Windows drive roots, duplicate precedence, invalid roots, and unknown tokens containing forbidden diagnostic characters.
+    | Run focused CLI tests, full Rust workspace, Julia and shared conformance, formatting, lint, coupling, and Grove integrity checks.
+  evidence:
+    | AC 1: Three focused CLI process regressions passed, covering all four global flags on both sides of commands and last-occurrence precedence.
+    | AC 2: Equivalent pre-command and command-first Windows-root mutations both exited 0, printed `Q-01`, and produced identical list state.
+    | AC 3: Invalid-root and hostile-token regressions passed; colon, semicolon, and em-dash command tokens returned structured exit-1 diagnostics without exit 101.
+    | AC 4: Focused CLI, full Rust workspace, Julia with 40 green conformance scenarios, formatting, Clippy, coupling, Rust test layout, Markdown formatting, and Grove integrity checks all passed; 29 MCP tests passed.
+  plan:
+    | Separate leading global options from command discovery, parse all global options in original argv order, and make unknown-command diagnostics safe for arbitrary user input.
+  why:
+    | Follow-up CLI robustness correction discovered while exercising the validator mutation path; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -896,6 +1129,122 @@ d D-59 status=accepted t_created=2026-10-29T02:10:06Z t_updated=2026-10-29T02:11
   consequences:
     | Structured-only clients receive document and data output without parsing the compatibility channel. Empty informational and failure results use output null with diagnostics carrying the notice or error. Partial stdout remains available even on nonzero exits. The MCP specification and tests pin output string or null, required envelope keys, and schema validation.
 
+d D-60 status=accepted t_created=2026-12-03T13:53:47Z t_updated=2026-12-03T13:55:18Z "Validate a staged mutation through one transactional commit boundary"
+  context:
+    | `packages/core/src/cli.rs` writes lock, index, and journal separately and discards persistence errors; glossary, undo, promotion, repair, and journal-only operations have additional direct write paths.
+    | `packages/core/src/mcp.rs` and `packages/desktop/src-tauri/src/bridge.rs` dispatch through the unlocked in-process path, so interface-level hooks cannot cover every durable mutation consistently.
+  options:
+    | OC1: Add a validator call inside the existing lock persistence helper.
+    | OC2: Add command-specific preprocessor and postprocessor calls around every current writer.
+    | OC3: Stage every mutation and related artifact in one transaction, validate the final candidate before publication, and invoke optional observers only after a verified commit.
+  decision:
+    | Use OC3. Every graph mutation, journal-only mutation, glossary change, repair, undo, and promotion target passes through one core transaction boundary shared by CLI, MCP, and desktop.
+    | Validators inspect normalized intent, before state, final candidate state, deterministic delta, and staged artifact identities. Validators return allow or deny and never rewrite the candidate.
+    | A denial or validator operational failure occurs before durable publication and leaves lock, journal, glossary, and index unchanged.
+  consequences:
+    | Persistence APIs must return failures, direct durable writes must be removed from command modules, and affected project locks must be acquired in deterministic order.
+    | The authoritative commit and persisted-byte verification become core behavior; post-commit processors, if added later, are non-enforcing observers and cannot promise rollback.
+  validation:
+    | Exercise every mutating command through CLI, MCP, and desktop and prove that denial preserves every managed artifact byte-for-byte, successful commits remain canonical, and concurrent calls serialize.
+
+d D-61 status=accepted t_created=2026-12-03T13:53:47Z t_updated=2026-12-03T13:55:19Z "Run mandatory user validators from validators.toml"
+  context:
+    | `packages/core/src/mcp.rs` already locates user configuration beside `projects.toml` through the Grove home directory, while the repository has no general processor or project policy configuration.
+    | The user requires one global configuration, no project-level selection, no default profile, and mandatory application of every configured validator to every project.
+  options:
+    | OC1: Separate preprocessor and postprocessor files with Python-specific script semantics.
+    | OC2: One user-level executable validator registry with a deterministic language-neutral JSON protocol.
+    | OC3: Compile every policy into the Rust binary and provide no external extension point.
+  decision:
+    | Use OC2. Load arrays of validator tables from `$GROVE_HOME/validators.toml`, using the same array-of-tables style as the project registry and no format-version field in the initial contract.
+    | Every listed validator is enforcing and applies to every project in file order. A missing or empty file configures no external validators; a present malformed file or failed validator blocks mutation.
+    | Commands are argument arrays executed without a shell. The runner bounds time, stdout, stderr, and diagnostics, provides a minimal environment, and accepts exactly one deterministic JSON response.
+    | Add read-only `grove validate` for full-state policy validation. Automatic mutation validation evaluates the candidate delta; `check` remains dedicated to checksum and Grove structural invariants.
+  consequences:
+    | Python can implement the first policy without becoming part of the Grove architecture; other executables and a future sandboxed runner can use the same protocol.
+    | There is no mutation flag or project file that disables configured validators. Removing entries from the user configuration is the explicit opt-out.
+  validation:
+    | Verify configuration discovery through `GROVE_HOME`, deterministic validator order, absence and empty-file behavior, malformed configuration refusal, process limits, diagnostic mapping, full-state validate behavior, and CLI and MCP parity.
+
+d D-62 status=accepted t_created=2026-12-03T16:04:54Z t_updated=2026-12-03T16:05:32Z "Complete Rust coupling remediation as a dedicated blocking refactor"
+  context:
+    | The mandatory `ge review --rust-coupling --rust-tests` gate was already grade C at baseline and remains blocking while W-234 introduces the staged transaction boundary.
+    | An attempted local decomposition removed some high findings but introduced a module cycle and exposed foundational `Node` and `State` dependency concentration across core, MCP, desktop, and tests.
+  options:
+    | OC1: Expand W-234 to include the repository-wide public API migration.
+    | OC2: Waive or lower the mandatory coupling gate.
+    | OC3: Revert the incomplete type decomposition, finish W-234 functional behavior, and deliver coupling remediation as a separate work item that blocks W-234 closure.
+  decision:
+    | Use OC3. Keep transaction behavior and repository-wide coupling migration as separately reviewable changes while retaining the mandatory gate without suppression or threshold changes.
+  consequences:
+    | W-238 blocks W-234 closure and must remove all critical, high, and circular coupling findings while preserving externally observable Rust, MCP, desktop, and conformance behavior.
+  validation:
+    | Compare coupling metrics with commit `8404e5fe06c41228dd2278f89f676c25e26fec27`; require grade S, A, or B, no cycles, no critical or high findings, and no Rust test-layout findings together with green workspace tests and Clippy.
+
+d D-63 status=accepted t_created=2026-12-03T22:09:13Z t_updated=2026-12-03T22:51:26Z "Treat configured validators as trusted user executables"
+  context:
+    | D-61 requires direct executable validators with bounded time, output, diagnostics, and environment; it does not define a hostile-code sandbox or promise containment against deliberate same-user attacks.
+    | Review expanded W-235 toward adversarial descendants that escape process groups, stop supervisors, or forge same-user files, which introduced deprecated macOS sandbox dependencies and substantial out-of-scope supervisor complexity.
+  options:
+    | OC1: Treat configured validators as trusted user-selected executables and enforce operational bounds for normal execution and descendants that remain in the owned process group or Job Object.
+    | OC2: Treat validators as hostile code and build an operating-system sandbox capable of containing deliberate same-user attacks on every release target.
+  decision:
+    | Use OC1. Validators are trusted user-configured executables. Grove executes them without a shell, with minimal environment, bounded files/output/time, strict protocol validation, Windows Job ownership, and Unix process-group cleanup.
+    | Grove does not claim a security sandbox and does not guarantee containment when a validator intentionally escapes its process group, attacks Grove or its supervisor, or otherwise abuses the user's operating-system identity.
+  consequences:
+    | Remove `sandbox-exec`, hostile-descendant tracking, ownership files, hidden supervisor dispatch, and related release/runtime dependencies. Keep fail-closed handling for normal spawn, timeout, output, protocol, and cleanup failures.
+    | A future hostile-validator sandbox requires a separate explicit goal, threat model, platform support decision, and release architecture.
+  validation:
+    | Verify direct no-shell execution, minimal environment, strict configuration/protocol parsing, bounded temporary-file I/O, timeout/output termination and reap for the direct process plus ordinary owned process group or Job Object, and byte-preserving mutation refusal across CLI, MCP, and desktop.
+
+d D-64 status=accepted t_created=2026-12-05T00:12:24Z t_updated=2026-12-05T00:12:54Z "Version validator messages with a numeric field"
+  context:
+    | The validator interface is one stdin/stdout message exchange whose current `protocol` value combines an interface name and version even though only its schema generation varies.
+    | Full-state validation reuses the same message shape, so the existing candidate-specific identifier is misleading. No released validator contract requires backward compatibility.
+  options:
+    | OC1: Keep the string `grove-candidate-validation-v1` as a combined protocol identifier.
+    | OC2: Keep the `protocol` field but change its value to integer `1`.
+    | OC3: Replace the discriminator with an integer `version` field and increment it only for incompatible message-schema changes.
+  decision:
+    | Use OC3. Validator requests and verdicts contain exactly `version: 1` for the interface generation; unknown versions fail closed.
+    | The overall executable stdin/stdout exchange remains the validator protocol, while the JSON field represents only its numeric version.
+  consequences:
+    | Rust, Julia, helpers, fixtures, conformance checks, and specification examples must change together before the validator interface is released.
+    | No backward-compatibility path is required because the validator interface has not been released.
+  validation:
+    | Prove byte-identical Rust and Julia requests from one canonical fixture, reject unknown or malformed versions, and pass complete Rust, Julia, and shared conformance suites.
+
+d D-65 status=accepted t_created=2026-12-05T00:54:15Z t_updated=2026-12-05T00:54:56Z "Name validator responses results"
+  context:
+    | The repository uses `verdict` for validator responses, guard outcomes, diagnostics, and tests even though the value is an ordinary computation result rather than a judicial judgment.
+  options:
+    | OC1: Keep `verdict` throughout the repository.
+    | OC2: Use `result` only in user-facing validator documentation while retaining internal verdict names.
+    | OC3: Replace verdict terminology with result consistently in source, diagnostics, tests, fixtures, and current documentation.
+  decision:
+    | Use OC3. Name validator responses and other computed outcomes results; use result-based identifiers and diagnostic text consistently.
+  consequences:
+    | The validator JSON fields remain unchanged because `verdict` is terminology around the response, not a serialized field.
+    | Rust and Julia identifiers, user-visible errors, test names, helpers, fixtures, and current documentation must change together without altering behavior.
+  validation:
+    | Search tracked source, documentation, tests, and fixtures case-insensitively for the removed term and run complete Rust, Julia, and conformance suites.
+
+d D-66 status=accepted t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24:03Z "Accept global CLI flags before or after the command"
+  context:
+    | A mutation invoked as `grove --root=<windows-drive-path> add ...` treats the first global flag as the command and interpolates its value into authored diagnostic text.
+    | The Windows drive separator is forbidden in authored diagnostic text, so the infallible diagnostic constructor panics instead of returning a structured CLI error.
+  options:
+    | OC1: Keep command-first syntax and safely reject all pre-command flags.
+    | OC2: Accept existing global flags before or after the command and ensure arbitrary user tokens cannot panic diagnostic construction.
+  decision:
+    | Use OC2. Existing global flags are accepted before or after the command with their established value syntax and semantics.
+    | When a global flag appears more than once, its last occurrence in argv wins. User-provided command text is carried as diagnostic detail rather than authored text when it can violate text constraints.
+  consequences:
+    | CLI preparation must locate the command after leading global flags and merge leading and trailing global options without changing positional command arguments.
+    | MCP command-first invocation remains valid and unchanged.
+  validation:
+    | Exercise mutations and reads with global flags on both sides of the command, Windows drive paths, duplicate flags, malformed roots, and arbitrary unknown-command tokens; no case may panic.
+
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
     | attestations already give a GitHub-backed second path; cosign keyless would add a Sigstore-anchored one without storing another key, at the cost of another tool in the sign job; deferred from v1, revisit after the first releases
@@ -993,9 +1342,17 @@ t T-11 status=open t_created=2026-10-24T00:32:11Z t_updated=2026-10-24T00:32:43Z
 
 t T-12 status=open t_created=2026-10-24T18:57:59Z t_updated=2026-10-25T23:56:55Z "Terminal integrity and completion gates across engines"
 
-y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-09-26T00:18:53Z "Normalize at capture, never inject test clocks"
+t T-13 status=open t_created=2026-12-03T16:05:47Z t_updated=2026-12-03T16:05:47Z "Foundational Rust model coupling"
+  notes:
+    | Mandatory coupling analysis reports foundational `Node` and `State` dependency concentration and an oversized desktop view integration target; remediation must preserve public behavior without suppressions.
+
+t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-05T00:54:56Z "Verdict terminology is overloaded and misleading"
+
+t T-15 status=open t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24:03Z "Pre-command root flags are treated as diagnostic command text"
+
+y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-12-03T14:59:58Z "Normalize at capture, never inject test clocks"
   tags: normalization
-  surface: packages/grove/conformance/run.jl, packages/core/tests/corpus_replay.rs
+  surface: packages/grove/conformance/run.jl, packages/core/tests/corpus_replay_tests.rs
   invariant:
     | Volatile values (timestamps, checksums, session tokens, machine-specific paths) are masked at capture time; fixtures store the normalized form and verification is a plain string diff; the CLI carries no test-only hooks
   skill_updates:
@@ -1124,9 +1481,9 @@ y Y-20 status=active t_created=2026-09-04T11:40:01Z t_updated=2026-09-26T00:18:5
   glossary_updates:
     | Added backdrop-ordering (W-172).
 
-y Y-21 status=proposed t_created=2026-09-17T23:15:39Z t_updated=2026-09-26T00:18:57Z "Desktop tables order node ids lexicographically"
+y Y-21 status=proposed t_created=2026-09-17T23:15:39Z t_updated=2026-12-03T18:28:22Z "Desktop tables order node ids lexicographically"
   tags: natural-id-order
-  surface: packages/core/src/model.rs, packages/core/src/status.rs, packages/desktop/src-tauri/src/views/work.rs, packages/desktop/src-tauri/src/views/goals.rs, packages/desktop/src-tauri/src/views/themes.rs, packages/desktop/src-tauri/src/triggers.rs, packages/desktop/ui/js/utils/cone-model.js, packages/desktop/src-tauri/src/views/cone.rs, packages/core/src/algebra.rs
+  surface: packages/core/src/status.rs, packages/desktop/src-tauri/src/views/work.rs, packages/desktop/src-tauri/src/views/goals.rs, packages/desktop/src-tauri/src/views/themes.rs, packages/desktop/src-tauri/src/triggers.rs, packages/desktop/ui/js/utils/cone-model.js, packages/desktop/src-tauri/src/views/cone.rs, packages/core/src/algebra.rs, packages/core/src/node.rs
 
 y Y-22 status=proposed t_created=2026-09-18T00:01:50Z t_updated=2026-09-26T00:18:57Z "Natural id order lives in three mirrored comparators while lock bytes stay byte-ordered"
   tags: natural-id-order
@@ -1406,6 +1763,9 @@ e T-12 causes W-215 t_created=2026-10-24T18:59:00Z
 e T-12 causes W-220 t_created=2026-10-24T20:51:59Z
 e T-12 causes W-221 t_created=2026-10-25T08:40:53Z
 e T-12 causes W-224 t_created=2026-10-25T23:56:55Z
+e T-13 causes W-238 t_created=2026-12-03T16:05:47Z
+e T-14 causes W-241 t_created=2026-12-05T00:54:56Z
+e T-15 causes W-242 t_created=2026-12-05T11:24:03Z
 e W-02 produces Y-02 t_created=2026-07-27T18:20:21Z
 e W-03 blocks W-06 t_created=2026-07-19T01:21:11Z
 e W-03 produces D-11 t_created=2026-08-08T23:06:24Z
@@ -1524,6 +1884,23 @@ e W-231 blocks W-229 t_created=2026-10-26T15:41:25Z
 e W-231 blocks W-230 t_created=2026-10-26T15:41:25Z
 e W-231 implements D-58 t_created=2026-10-26T15:41:25Z
 e W-233 implements D-59 t_created=2026-10-29T02:11:07Z
+e W-234 blocks W-235 t_created=2026-12-03T13:55:19Z
+e W-234 implements D-60 t_created=2026-12-03T13:55:18Z
+e W-235 blocks W-236 t_created=2026-12-03T13:55:19Z
+e W-235 implements D-61 t_created=2026-12-03T13:55:18Z
+e W-235 implements D-63 t_created=2026-12-03T22:51:26Z
+e W-236 blocks W-237 t_created=2026-12-03T13:55:19Z
+e W-236 implements D-61 t_created=2026-12-03T13:55:18Z
+e W-237 implements D-60 t_created=2026-12-03T13:55:18Z
+e W-237 implements D-61 t_created=2026-12-03T13:55:19Z
+e W-238 blocks W-234 t_created=2026-12-03T16:50:36Z
+e W-238 implements D-62 t_created=2026-12-03T16:05:32Z
+e W-239 blocks W-240 t_created=2026-12-05T00:12:54Z
+e W-239 implements D-64 t_created=2026-12-05T00:12:54Z
+e W-240 blocks W-241 t_created=2026-12-05T00:54:56Z
+e W-240 implements D-64 t_created=2026-12-05T00:12:54Z
+e W-241 implements D-65 t_created=2026-12-05T00:54:56Z
+e W-242 implements D-66 t_created=2026-12-05T11:24:03Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z

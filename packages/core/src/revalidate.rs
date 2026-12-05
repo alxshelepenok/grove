@@ -1,14 +1,23 @@
-use crate::cli::{journal_session_token, json_cli_out, load, persist, CliCtx};
+use crate::api_compat::stamp_touch_node;
+use crate::cli::{journal_session_token, json_cli_out, load, persist};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
+use crate::field::FieldValue;
 use crate::invariants::validate_and_push_edge;
 use crate::journal::{stamp_journal_session, wrap_journal_record};
-use crate::json::{JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{FieldValue, Kind};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_GUARD, EXIT_NOTFOUND};
-use crate::times::{stamp_touch_node, utc_stamp_second};
+use crate::times::utc_stamp_second;
 use std::path::{Path, PathBuf};
 
-pub fn cmd_revalidate(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_revalidate(
+    ctx: &impl CommandContext,
+    pos: &[String],
+    kw: &[(String, String)],
+) -> OpResult {
     if pos.is_empty() {
         return usage_fail(
             "revalidate",
@@ -77,7 +86,7 @@ pub fn cmd_revalidate(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> 
         let pth: PathBuf = if Path::new(p).is_absolute() {
             PathBuf::from(p)
         } else {
-            Path::new(&ctx.root).join(p)
+            Path::new(ctx.root()).join(p)
         };
         if !pth.exists() {
             return OpResult::fail_diag(
@@ -145,7 +154,7 @@ pub fn cmd_revalidate(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> 
             return OpResult::fail_diag(EXIT_GUARD, msg);
         }
         if !already {
-            added.push(JVal::Obj(JuliaDict::from_pairs(vec![
+            added.push(JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("from".to_string(), JVal::Str(f0)),
                 ("label".to_string(), JVal::Str(l0)),
                 ("to".to_string(), JVal::Str(t0)),
@@ -159,7 +168,7 @@ pub fn cmd_revalidate(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> 
         let old_surface = n.lines("surface");
         wrap_journal_record(
             "revalidate",
-            JuliaDict::from_pairs(vec![
+            JuliaDictStorage::from_pairs(vec![
                 (
                     "op".to_string(),
                     JVal::Str("revalidate_restore".to_string()),
@@ -191,14 +200,19 @@ pub fn cmd_revalidate(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> 
         }
         stamp_touch_node(n);
     }
-    persist(
+    let outcome = match persist(
         ctx,
+        "revalidate",
         &mut st,
         Some(&stamp_journal_session(&jr, &journal_session_token(ctx, kw))),
-    );
+    ) {
+        Ok(value) => value,
+        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+    };
     let mut r = OpResult::ok();
-    if ctx.json {
-        r.out = json_cli_out(JuliaDict::from_pairs(vec![
+    r.diags.extend_from_slice(outcome.diagnostics());
+    if ctx.json() {
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("revalidate".to_string())),
             ("id".to_string(), JVal::Str(id.clone())),
             ("status".to_string(), JVal::Str("active".to_string())),
