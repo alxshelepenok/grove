@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:ff6e00a729549b1032f67b0571b0a03b4068895d6beced84559ba8ff81315359
+# checksum: sha256:c1b1669266967ab4f9be287b0c8302dfff262bf76aad95ff54f0427b8196aa9c
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -907,7 +907,7 @@ w W-246 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-247 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Replace packet Markdown with structured command data"
+w W-247 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T05:27:32Z "Replace packet Markdown with structured command data"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/packet.rs, packages/core/src/report.rs, packages/core/tests, packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -921,6 +921,11 @@ w W-247 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Compare representative feature, bug, refactor, spike, blocked, done, empty-cone, and truncated-cone packet structures in NestedText and JSON.
     | Run packet, next, dependency, readiness, discovery, Rust, Julia, formatting, coupling, and shared conformance suites and search for `packet_markdown`.
+  evidence:
+    | AC 1: Packet tests passed for all work types and statuses, and direct packet/next inspection returned the complete structured data model in NestedText and JSON.
+    | AC 2: Cone tests passed for populated, empty, and truncated cones with typed node lists, order, limits, truncation, fragility, and discoveries.
+    | AC 3: Packet text rendered as NestedText, JSON used the canonical versioned envelope, and the source search found no `packet_markdown`.
+    | AC 4: Rust workspace tests, Julia tests, and all 39 shared conformance scenarios passed.
   plan:
     | Extract packet assembly into typed command data, map every current Markdown section to fields, render through shared strategies, and remove the Markdown-only path.
   why:

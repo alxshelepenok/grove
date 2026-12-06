@@ -20,13 +20,15 @@
     push!(pst.edges, M.Edge("W-PK", :implements, "D-99"))
     push!(pst.edges, M.Edge("B-92", :targets, "W-PK"))
     push!(pst.edges, M.Edge("Q-98", :asks, "W-PK"))
-    pkt_txt = M.packet(pst, wpk)
-    @test occursin("Execution packet", pkt_txt)
-    @test occursin("## Decision D-99", pkt_txt)
-    @test occursin("## Assumption B-92", pkt_txt)
-    @test occursin("## Question Q-98", pkt_txt)
-    @test occursin("**outcome:**", pkt_txt)
-    @test occursin("## Definition of Ready", pkt_txt)
+    packet = M.packet(pst, wpk)
+    entries = Dict(packet.entries)
+    @test Dict(entries["work"].entries)["id"].value == "W-PK"
+    @test Dict(entries["linked_decisions"].values[1].entries)["id"].value == "D-99"
+    dependencies = Dict(entries["dependencies"].entries)
+    @test Dict(dependencies["assumptions"].values[1].entries)["id"].value == "B-92"
+    @test Dict(dependencies["questions"].values[1].entries)["id"].value == "Q-98"
+    @test Dict(dependencies["questions"].values[1].entries)["outcome"].values[1].value == "here"
+    @test length(Dict(entries["readiness"].entries)["conjuncts"].values) == 12
 
     tr = mktempdir()
     try

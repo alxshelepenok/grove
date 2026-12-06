@@ -38,7 +38,9 @@ pub fn render(tpl: &Templates, root: &str, params: &Value) -> Result<String, Str
             Ok(out) => {
                 let markdown = serde_json::from_str::<Value>(&out)
                     .ok()
-                    .and_then(|v| v.get("packet_markdown")?.as_str().map(String::from))
+                    .and_then(|value| value.get("data").cloned())
+                    .and_then(|data| serde_json::to_string_pretty(&data).ok())
+                    .map(|data| format!("```json\n{data}\n```"))
                     .unwrap_or(out);
                 let title = st
                     .nodes

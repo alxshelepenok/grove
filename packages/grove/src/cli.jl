@@ -1224,20 +1224,23 @@ function cmd_ready(ctx::CliCtx, pos, kw)
     EXIT_OK
 end
 
+function emit_packet_result(ctx::CliCtx, command::String, data::CommandValue,
+                            diagnostics::Vector{Diagnostic}=Diagnostic[])::Int
+    result = CommandResult(command, EXIT_OK, data, diagnostics)
+    renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+    print(render_result(result, renderer))
+    EXIT_OK
+end
+
 function cmd_next(ctx::CliCtx, pos, kw)
     st = load(ctx)
     rs = ready(st)
-    isempty(rs) && return fail_diag(ctx, EXIT_OK, operational_info("no ready work items"))
+    isempty(rs) && return emit_packet_result(ctx, "next", CommandNull(),
+        Diagnostic[operational_info("no ready work items")])
     cp = Set(critical_path(st))
     crit = filter(w -> w.id in cp, rs)
     pick = isempty(crit) ? first(rs) : first(crit)
-    pkt = packet(st, pick)
-    if ctx.json
-        json_cli_out(Dict("command" => "next", "work" => pick.id, "packet_markdown" => pkt))
-        return EXIT_OK
-    end
-    print(pkt)
-    EXIT_OK
+    emit_packet_result(ctx, "next", packet(st, pick))
 end
 
 function cmd_packet(ctx::CliCtx, pos, kw)
@@ -1260,30 +1263,11 @@ function cmd_packet(ctx::CliCtx, pos, kw)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found"))
     n.kind === :w || (return ferr(ctx, EXIT_ERR, "not a work item"))
-    cone = haskey(kw, "cone")
-    pkt = packet(st, n)
-    cone && (pkt = pkt * packet_cone(st, n; depth=depth, maxcount=maxcount))
-    if ctx.json
-        out = Dict{String,Any}("command" => "packet", "work" => n.id, "packet_markdown" => pkt)
-        if cone
-            back = backward_cone(st, n.id; depth=depth, maxcount=maxcount)
-            fwd = forward_cone(st, n.id; depth=depth, maxcount=maxcount)
-            out["cone"] = Dict{String,Any}(
-                "backward" => back.ids,
-                "order" => contraction_order(st, back.ids),
-                "forward" => fwd.ids,
-                "fragility" => [Dict{String,Any}("goal" => g, "paths" => k) for (g, k) in goal_fragility(st, n)],
-                "relevant_discoveries" => relevant_discoveries(st, n, back.ids; maxcount=maxcount),
-                "truncated" => back.truncated || fwd.truncated,
-                "depth" => depth,
-                "max" => maxcount,
-            )
-        end
-        json_cli_out(out)
-        return EXIT_OK
+    data = packet(st, n)
+    if haskey(kw, "cone")
+        push!(data.entries, "cone" => packet_cone(st, n; depth=depth, maxcount=maxcount))
     end
-    print(pkt)
-    EXIT_OK
+    emit_packet_result(ctx, "packet", data)
 end
 
 function cmd_deps(ctx::CliCtx, pos, kw)

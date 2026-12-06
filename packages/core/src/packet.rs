@@ -3,6 +3,10 @@ use crate::algebra::{
     goals_of, impact, implements_of, relevant_discoveries,
 };
 use crate::cli::{json_cli_out, load};
+use crate::command_result::{
+    CommandResult, CommandValue, JsonResultRenderer, NestedTextResultRenderer,
+};
+use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown, ready};
 use crate::execution_context::CommandContext;
@@ -15,217 +19,226 @@ use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_NOTFOUND};
 use crate::state::State;
 use std::collections::BTreeSet;
 
-fn jsym(v: &Option<String>) -> &str {
-    v.as_deref().unwrap_or("nothing")
+fn optional_string(value: &Option<String>) -> CommandValue {
+    value.as_ref().map_or(CommandValue::Null, |value| {
+        CommandValue::String(value.clone())
+    })
 }
 
-fn fitness_parts(fitness: &std::collections::BTreeMap<String, i64>) -> Vec<String> {
-    let mut d = JuliaDictStorage::new();
-    for (k, v) in fitness {
-        d.insert(k.clone(), JVal::Int(*v));
-    }
-    d.iter_pairs()
-        .map(|(k, v)| {
-            let v = match v {
-                JVal::Int(i) => *i,
-                _ => 0,
-            };
-            if v >= 0 {
-                format!("{k}=+{v}")
-            } else {
-                format!("{k}={v}")
-            }
+fn strings(values: Vec<String>) -> CommandValue {
+    CommandValue::List(values.into_iter().map(CommandValue::String).collect())
+}
+
+fn node_summary(node: &Node) -> CommandValue {
+    CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(node.id.clone())),
+        (
+            "title".to_string(),
+            CommandValue::String(node.title.clone()),
+        ),
+        (
+            "status".to_string(),
+            CommandValue::String(node.status.clone()),
+        ),
+    ])
+}
+
+fn decision_value(node: &Node) -> CommandValue {
+    CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(node.id.clone())),
+        (
+            "title".to_string(),
+            CommandValue::String(node.title.clone()),
+        ),
+        (
+            "status".to_string(),
+            CommandValue::String(node.status.clone()),
+        ),
+        ("context".to_string(), strings(node.lines("context"))),
+        ("options".to_string(), strings(node.lines("options"))),
+        ("decision".to_string(), strings(node.lines("decision"))),
+        (
+            "consequences".to_string(),
+            strings(node.lines("consequences")),
+        ),
+        ("validation".to_string(), strings(node.lines("validation"))),
+    ])
+}
+
+fn assumption_value(node: &Node) -> CommandValue {
+    CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(node.id.clone())),
+        (
+            "title".to_string(),
+            CommandValue::String(node.title.clone()),
+        ),
+        (
+            "status".to_string(),
+            CommandValue::String(node.status.clone()),
+        ),
+        ("cynefin".to_string(), optional_string(&node.cynefin)),
+        ("validation_method".to_string(), strings(node.lines("vm"))),
+        ("threshold".to_string(), strings(node.lines("threshold"))),
+        ("result".to_string(), strings(node.lines("result"))),
+    ])
+}
+
+fn question_value(node: &Node) -> CommandValue {
+    CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(node.id.clone())),
+        (
+            "title".to_string(),
+            CommandValue::String(node.title.clone()),
+        ),
+        (
+            "status".to_string(),
+            CommandValue::String(node.status.clone()),
+        ),
+        ("cynefin".to_string(), optional_string(&node.cynefin)),
+        ("outcome".to_string(), strings(node.lines("outcome"))),
+    ])
+}
+
+pub fn packet(st: &State, w: &Node) -> CommandValue {
+    let decisions = implements_of(st, w)
+        .into_iter()
+        .filter_map(|id| st.nodes.get(&id))
+        .map(decision_value)
+        .collect();
+    let assumptions = bchain(st, w)
+        .into_iter()
+        .filter_map(|id| st.nodes.get(&id))
+        .map(assumption_value)
+        .collect();
+    let questions = asks_of(st, w)
+        .into_iter()
+        .filter_map(|id| st.nodes.get(&id))
+        .map(question_value)
+        .collect();
+    let readiness = dor_breakdown(st, w, false)
+        .into_iter()
+        .map(|(label, ok, detail)| {
+            CommandValue::dictionary(vec![
+                ("label".to_string(), CommandValue::String(label)),
+                ("ok".to_string(), CommandValue::Bool(ok)),
+                ("detail".to_string(), CommandValue::String(detail)),
+            ])
         })
-        .collect()
+        .collect();
+    let fitness = w
+        .fitness()
+        .into_iter()
+        .map(|(goal, delta)| (goal, CommandValue::Integer(delta)))
+        .collect();
+
+    CommandValue::dictionary(vec![
+        (
+            "work".to_string(),
+            CommandValue::dictionary(vec![
+                ("id".to_string(), CommandValue::String(w.id.clone())),
+                ("title".to_string(), CommandValue::String(w.title.clone())),
+                ("type".to_string(), optional_string(&w.wtype)),
+                ("status".to_string(), CommandValue::String(w.status.clone())),
+                ("cynefin".to_string(), optional_string(&w.cynefin)),
+            ]),
+        ),
+        ("goals".to_string(), strings(goals_of(w))),
+        ("fitness".to_string(), CommandValue::Dictionary(fitness)),
+        ("rationale".to_string(), strings(w.lines("why"))),
+        ("repro".to_string(), strings(w.lines("repro"))),
+        ("hypothesis".to_string(), strings(w.lines("hypothesis"))),
+        ("exit".to_string(), strings(w.lines("exit"))),
+        ("acceptance".to_string(), strings(w.lines("ac"))),
+        (
+            "evidence_strategy".to_string(),
+            strings(w.lines("evidence_strategy")),
+        ),
+        ("plan".to_string(), strings(w.lines("plan"))),
+        ("evidence".to_string(), strings(w.lines("evidence"))),
+        (
+            "linked_decisions".to_string(),
+            CommandValue::List(decisions),
+        ),
+        (
+            "dependencies".to_string(),
+            CommandValue::dictionary(vec![
+                ("assumptions".to_string(), CommandValue::List(assumptions)),
+                ("questions".to_string(), CommandValue::List(questions)),
+            ]),
+        ),
+        (
+            "readiness".to_string(),
+            CommandValue::dictionary(vec![
+                ("conjuncts".to_string(), CommandValue::List(readiness)),
+                ("ready".to_string(), CommandValue::Bool(dor(st, w, false))),
+            ]),
+        ),
+    ])
 }
 
-pub fn packet(st: &State, w: &Node) -> String {
-    let mut out = String::new();
-    out.push_str(&format!("# Execution packet: {} ({})\n", w.id, w.title));
-    out.push('\n');
-    out.push_str(&format!(
-        "type={}  status={}  cynefin={}\n",
-        jsym(&w.wtype),
-        w.status,
-        jsym(&w.cynefin)
-    ));
-    out.push('\n');
-    let goals = goals_of(w);
-    if !goals.is_empty() {
-        out.push_str(&format!("**Goals:** {}\n", goals.join(", ")));
-    }
-    let fitness = w.fitness();
-    if !fitness.is_empty() {
-        out.push_str(&format!(
-            "**Fitness contribution:** {}\n",
-            fitness_parts(&fitness).join(", ")
-        ));
-    }
-    out.push('\n');
-    for (label, fname) in [
-        ("Why", "why"),
-        ("Repro", "repro"),
-        ("Hypothesis", "hypothesis"),
-        ("Exit (spike)", "exit"),
-        ("Acceptance criteria", "ac"),
-        ("Evidence strategy", "evidence_strategy"),
-        ("Plan", "plan"),
-        ("Evidence", "evidence"),
-    ] {
-        let lines = w.lines(fname);
-        if lines.is_empty() {
-            continue;
-        }
-        out.push_str(&format!("## {label}\n"));
-        out.push('\n');
-        for ln in &lines {
-            out.push_str(&format!("- {ln}\n"));
-        }
-        out.push('\n');
-    }
-    for did in implements_of(st, w) {
-        let Some(d) = st.nodes.get(&did) else {
-            continue;
-        };
-        out.push_str(&format!(
-            "## Decision {}: {}  ({})\n",
-            d.id, d.title, d.status
-        ));
-        out.push('\n');
-        for fname in [
-            "context",
-            "options",
-            "decision",
-            "consequences",
-            "validation",
-        ] {
-            let lines = d.lines(fname);
-            if lines.is_empty() {
-                continue;
-            }
-            out.push_str(&format!("**{fname}:**\n"));
-            for ln in &lines {
-                out.push_str(&format!("- {ln}\n"));
-            }
-            out.push('\n');
-        }
-    }
-    for bid in bchain(st, w) {
-        let Some(b) = st.nodes.get(&bid) else {
-            continue;
-        };
-        out.push_str(&format!(
-            "## Assumption {}: {}  ({}, {})\n",
-            b.id,
-            b.title,
-            b.status,
-            jsym(&b.cynefin)
-        ));
-        for fname in ["vm", "threshold", "result"] {
-            let lines = b.lines(fname);
-            if lines.is_empty() {
-                continue;
-            }
-            out.push_str(&format!("**{fname}:**\n"));
-            for ln in &lines {
-                out.push_str(&format!("- {ln}\n"));
-            }
-        }
-        out.push('\n');
-    }
-    for qid in asks_of(st, w) {
-        let Some(q) = st.nodes.get(&qid) else {
-            continue;
-        };
-        out.push_str(&format!(
-            "## Question {}: {}  ({}, {})\n",
-            q.id,
-            q.title,
-            q.status,
-            jsym(&q.cynefin)
-        ));
-        let outcome = q.lines("outcome");
-        if !outcome.is_empty() {
-            out.push_str("**outcome:**\n");
-            for ln in &outcome {
-                out.push_str(&format!("- {ln}\n"));
-            }
-        }
-        out.push('\n');
-    }
-    out.push_str("## Definition of Ready\n");
-    out.push('\n');
-    for (label, ok, detail) in dor_breakdown(st, w, false) {
-        let sym = if ok { "⊤" } else { "⊥" };
-        if detail.is_empty() {
-            out.push_str(&format!("- {sym}  {label}.\n"));
-        } else {
-            out.push_str(&format!("- {sym}  {label} ({detail}).\n"));
-        }
-    }
-    let overall = if dor(st, w, false) { "⊤" } else { "⊥" };
-    out.push('\n');
-    out.push_str(&format!("**result: {overall}**\n"));
-    out
-}
-
-pub fn packet_cone(st: &State, w: &Node, depth: usize, maxcount: usize) -> String {
+pub fn packet_cone(st: &State, w: &Node, depth: usize, maxcount: usize) -> CommandValue {
     let back = backward_cone(st, &w.id, depth, maxcount);
     let fwd = forward_cone(st, &w.id, depth, maxcount);
-    let mut out = String::new();
-    out.push('\n');
-    out.push_str("## Backward cone\n");
-    out.push('\n');
-    for (i, id) in contraction_order(st, &back.ids).iter().enumerate() {
-        let Some(n) = st.nodes.get(id) else {
-            continue;
-        };
-        out.push_str(&format!("{}. {}  {}  {}\n", i + 1, id, n.status, n.title));
-    }
-    out.push('\n');
-    out.push_str("## Forward cone\n");
-    out.push('\n');
-    for id in &fwd.ids {
-        let Some(n) = st.nodes.get(id) else {
-            continue;
-        };
-        out.push_str(&format!("- {}  {}  {}\n", id, n.status, n.title));
-    }
-    out.push('\n');
-    out.push_str("## Fragility\n");
-    out.push('\n');
-    for (g, k) in goal_fragility(st, w) {
-        if k == 0 {
-            out.push_str(&format!("- {g}: no blocks-path\n"));
-        } else if k == 1 {
-            out.push_str(&format!("- {g}: 1 (brittle)\n"));
-        } else {
-            out.push_str(&format!("- {g}: {k} disjoint blocks-paths\n"));
-        }
-    }
-    let arts = relevant_discoveries(st, w, &back.ids, maxcount);
-    if !arts.is_empty() {
-        out.push('\n');
-        out.push_str("## Relevant discoveries\n");
-        out.push('\n');
-        for id in &arts {
-            let Some(n) = st.nodes.get(id) else {
-                continue;
-            };
-            out.push_str(&format!("- {}  {}\n", id, n.title));
-        }
-    }
-    if back.truncated || fwd.truncated {
-        out.push('\n');
-        out.push_str(&format!(
-            "> cone truncated (depth={depth}, max={maxcount})\n"
-        ));
-    }
-    out
+    let summaries = |ids: &[String]| {
+        CommandValue::List(
+            ids.iter()
+                .filter_map(|id| st.nodes.get(id))
+                .map(node_summary)
+                .collect(),
+        )
+    };
+    let discoveries = relevant_discoveries(st, w, &back.ids, maxcount);
+    let fragility = goal_fragility(st, w)
+        .into_iter()
+        .map(|(goal, paths)| {
+            CommandValue::dictionary(vec![
+                ("goal".to_string(), CommandValue::String(goal)),
+                ("paths".to_string(), CommandValue::Integer(paths)),
+            ])
+        })
+        .collect();
+
+    CommandValue::dictionary(vec![
+        ("backward".to_string(), summaries(&back.ids)),
+        (
+            "order".to_string(),
+            strings(contraction_order(st, &back.ids)),
+        ),
+        ("forward".to_string(), summaries(&fwd.ids)),
+        (
+            "truncated".to_string(),
+            CommandValue::Bool(back.truncated || fwd.truncated),
+        ),
+        ("depth".to_string(), CommandValue::Integer(depth as i64)),
+        (
+            "maximum".to_string(),
+            CommandValue::Integer(maxcount as i64),
+        ),
+        ("fragility".to_string(), CommandValue::List(fragility)),
+        ("discoveries".to_string(), summaries(&discoveries)),
+    ])
 }
 
-fn str_arr(ids: Vec<String>) -> JVal {
-    JVal::Arr(ids.into_iter().map(JVal::Str).collect())
+fn with_cone(mut data: CommandValue, cone: CommandValue) -> CommandValue {
+    if let CommandValue::Dictionary(entries) = &mut data {
+        entries.push(("cone".to_string(), cone));
+    }
+    data
+}
+
+fn render_packet_result(
+    ctx: &impl CommandContext,
+    command: &str,
+    data: CommandValue,
+    diagnostics: Vec<Diagnostic>,
+) -> String {
+    let result =
+        CommandResult::new(command, 0, data, diagnostics).expect("packet command result is valid");
+    if ctx.json() {
+        result.render(&JsonResultRenderer)
+    } else {
+        result.render(&NestedTextResultRenderer)
+    }
 }
 
 pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -282,27 +295,23 @@ pub fn cmd_next(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Stri
     };
     let rs = ready(&st);
     if rs.is_empty() {
-        let mut r = OpResult::ok();
-        r.push_info(Code::Operational, "no ready work items");
-        return r;
+        let mut result = OpResult::ok();
+        result.out = render_packet_result(
+            ctx,
+            "next",
+            CommandValue::Null,
+            vec![Diagnostic::info(Code::Operational, "no ready work items")],
+        );
+        return result;
     }
     let cp: BTreeSet<String> = critical_path(&st).into_iter().collect();
     let pick = match rs.iter().find(|w| cp.contains(&w.id)) {
         Some(w) => *w,
         None => rs[0],
     };
-    let pkt = packet(&st, pick);
-    let mut r = OpResult::ok();
-    if ctx.json() {
-        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("next".to_string())),
-            ("work".to_string(), JVal::Str(pick.id.clone())),
-            ("packet_markdown".to_string(), JVal::Str(pkt)),
-        ]));
-        return r;
-    }
-    r.out = pkt;
-    r
+    let mut result = OpResult::ok();
+    result.out = render_packet_result(ctx, "next", packet(&st, pick), Vec::new());
+    result
 }
 
 pub fn cmd_packet(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
@@ -353,54 +362,12 @@ pub fn cmd_packet(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Stri
     if n.kind != Kind::W {
         return OpResult::fail(EXIT_ERR, Code::Interface, "not a work item");
     }
-    let cone = kw_get(kw, "cone").is_some();
-    let mut pkt = packet(&st, n);
-    if cone {
-        pkt.push_str(&packet_cone(&st, n, depth, maxcount));
-    }
-    let mut r = OpResult::ok();
-    if ctx.json() {
-        let mut out = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("packet".to_string())),
-            ("work".to_string(), JVal::Str(n.id.clone())),
-            ("packet_markdown".to_string(), JVal::Str(pkt)),
-        ]);
-        if cone {
-            let back = backward_cone(&st, &n.id, depth, maxcount);
-            let fwd = forward_cone(&st, &n.id, depth, maxcount);
-            let fragility: Vec<JVal> = goal_fragility(&st, n)
-                .into_iter()
-                .map(|(g, k)| {
-                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                        ("goal".to_string(), JVal::Str(g)),
-                        ("paths".to_string(), JVal::Int(k)),
-                    ]))
-                })
-                .collect();
-            let cone_dict = JuliaDictStorage::from_pairs(vec![
-                ("backward".to_string(), str_arr(back.ids.clone())),
-                (
-                    "order".to_string(),
-                    str_arr(contraction_order(&st, &back.ids)),
-                ),
-                ("forward".to_string(), str_arr(fwd.ids.clone())),
-                ("fragility".to_string(), JVal::Arr(fragility)),
-                (
-                    "relevant_discoveries".to_string(),
-                    str_arr(relevant_discoveries(&st, n, &back.ids, maxcount)),
-                ),
-                (
-                    "truncated".to_string(),
-                    JVal::Bool(back.truncated || fwd.truncated),
-                ),
-                ("depth".to_string(), JVal::Int(depth as i64)),
-                ("max".to_string(), JVal::Int(maxcount as i64)),
-            ]);
-            out.insert("cone".to_string(), JVal::Obj(cone_dict));
-        }
-        r.out = json_cli_out(out);
-        return r;
-    }
-    r.out = pkt;
-    r
+    let data = if kw_get(kw, "cone").is_some() {
+        with_cone(packet(&st, n), packet_cone(&st, n, depth, maxcount))
+    } else {
+        packet(&st, n)
+    };
+    let mut result = OpResult::ok();
+    result.out = render_packet_result(ctx, "packet", data, Vec::new());
+    result
 }

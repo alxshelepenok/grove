@@ -847,9 +847,17 @@ empty-value removal.
 | `gate`                      | Distillation-gate report and an audit-only journal record.                            |
 | `promote Y-NN --to=PROJECT` | Apply section 7.5.                                                                    |
 
-`packet --cone` adds backward and forward `blocks` cones, contraction order,
-per-goal vertex-disjoint-path fragility, relevant active `Y`, and a truncation
-marker. Defaults are depth 4 and maximum 50 nodes.
+`packet` and `next` return one structured packet with `work`, `goals`,
+`fitness`, `rationale`, the type-specific `repro`, `hypothesis`, and `exit`
+fields, `acceptance`, `evidence_strategy`, `plan`, `evidence`,
+`linked_decisions`, `dependencies`, and `readiness`. Dependencies contain the
+BChain assumptions and outcomes of questions linked by `asks`. Readiness
+contains the conjunct breakdown and aggregate result.
+
+`packet --cone` adds a `cone` dictionary with backward and forward `blocks` node
+lists, contraction-order IDs, depth, maximum, truncation, per-goal
+vertex-disjoint-path fragility, and relevant active discovery nodes. Defaults
+are depth 4 and maximum 50 nodes.
 
 `ready` contains only status-ready work with cleared predecessors and current
 DoR. `next` chooses the first critical-path member from that set, otherwise its
@@ -999,7 +1007,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | Command          | Principal keys besides `command`                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
 | `ready`          | `items: [{id,title,critical}]`.                                                                                  |
-| `next`, `packet` | `work`, `packet_markdown`; packet also has optional `cone`.                                                      |
+| `next`, `packet` | Structured packet data from section 8.4; `packet` optionally adds `cone`.                                        |
 | `deps`           | `id`, `predecessors`.                                                                                            |
 | `impact`         | `id`, `successors`.                                                                                              |
 | `path`           | `chain`.                                                                                                         |

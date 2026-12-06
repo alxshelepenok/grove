@@ -347,92 +347,102 @@ function critical_path(st::State)::Vector{String}
     reverse(chain)
 end
 
-function packet(st::State, w::Node)::String
-    io = IOBuffer()
-    println(io, "# Execution packet: ", w.id, " (", w.title, ")")
-    println(io)
-    println(io, "type=", w.type, "  status=", w.status, "  cynefin=", w.cynefin)
-    println(io)
-    if !isempty(goals_of(w))
-        println(io, "**Goals:** ", join(goals_of(w), ", "))
-    end
-    fitness = get(w.fields, :fitness, Dict{String,Int}())
-    if !isempty(fitness)
-        parts = [string(k, "=", v >= 0 ? "+" : "", v) for (k, v) in fitness]
-        println(io, "**Fitness contribution:** ", join(parts, ", "))
-    end
-    println(io)
-    for (label, fname) in (("Why", :why), ("Repro", :repro), ("Hypothesis", :hypothesis), ("Exit (spike)", :exit),
-        ("Acceptance criteria", :ac),
-        ("Evidence strategy", :evidence_strategy),
-        ("Plan", :plan), ("Evidence", :evidence))
-        lines = get(w.fields, fname, String[])
-        isempty(lines) && continue
-        println(io, "## ", label)
-        println(io)
-        for ln in lines
-            println(io, "- ", ln)
-        end
-        println(io)
-    end
+command_strings(values) = CommandList(CommandValue[CommandString(String(value)) for value in values])
 
-    for did in implements_of(st, w)
-        d = get(st.nodes, did, nothing)
-        d === nothing && continue
-        println(io, "## Decision ", d.id, ": ", d.title, "  (", d.status, ")")
-        println(io)
-        for fname in (:context, :options, :decision, :consequences, :validation)
-            lines = get(d.fields, fname, String[])
-            isempty(lines) && continue
-            println(io, "**", String(fname), ":**")
-            for ln in lines
-                println(io, "- ", ln)
-            end
-            println(io)
-        end
-    end
+command_optional(value) = value === nothing ? CommandNull() : CommandString(String(value))
 
-    for bid in bchain(st, w)
-        b = get(st.nodes, bid, nothing)
-        b === nothing && continue
-        println(io, "## Assumption ", b.id, ": ", b.title, "  (", b.status, ", ", b.cynefin, ")")
-        for fname in (:vm, :threshold, :result)
-            lines = get(b.fields, fname, String[])
-            isempty(lines) && continue
-            println(io, "**", String(fname), ":**")
-            for ln in lines
-                println(io, "- ", ln)
-            end
-        end
-        println(io)
-    end
-    for qid in asks_of(st, w)
-        q = get(st.nodes, qid, nothing)
-        q === nothing && continue
-        println(io, "## Question ", q.id, ": ", q.title, "  (", q.status, ", ", q.cynefin, ")")
-        outcome = get(q.fields, :outcome, String[])
-        if !isempty(outcome)
-            println(io, "**outcome:**")
-            for ln in outcome
-                println(io, "- ", ln)
-            end
-        end
-        println(io)
-    end
-    println(io, "## Definition of Ready")
-    println(io)
-    for (label, ok, detail) in dor_breakdown(st, w)
-        sym = ok ? "⊤" : "⊥"
-        if isempty(detail)
-            println(io, "- ", sym, "  ", label, ".")
-        else
-            println(io, "- ", sym, "  ", label, " (", detail, ").")
-        end
-    end
-    overall = dor(st, w) ? "⊤" : "⊥"
-    println(io)
-    println(io, "**result: ", overall, "**")
-    String(take!(io))
+function command_node_summary(node::Node)::CommandDictionary
+    command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(node.id),
+        "title" => CommandString(node.title),
+        "status" => CommandString(String(node.status)),
+    ])
+end
+
+function command_decision(node::Node)::CommandDictionary
+    command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(node.id),
+        "title" => CommandString(node.title),
+        "status" => CommandString(String(node.status)),
+        "context" => command_strings(get(node.fields, :context, String[])),
+        "options" => command_strings(get(node.fields, :options, String[])),
+        "decision" => command_strings(get(node.fields, :decision, String[])),
+        "consequences" => command_strings(get(node.fields, :consequences, String[])),
+        "validation" => command_strings(get(node.fields, :validation, String[])),
+    ])
+end
+
+function command_assumption(node::Node)::CommandDictionary
+    command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(node.id),
+        "title" => CommandString(node.title),
+        "status" => CommandString(String(node.status)),
+        "cynefin" => command_optional(node.cynefin),
+        "validation_method" => command_strings(get(node.fields, :vm, String[])),
+        "threshold" => command_strings(get(node.fields, :threshold, String[])),
+        "result" => command_strings(get(node.fields, :result, String[])),
+    ])
+end
+
+function command_question(node::Node)::CommandDictionary
+    command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(node.id),
+        "title" => CommandString(node.title),
+        "status" => CommandString(String(node.status)),
+        "cynefin" => command_optional(node.cynefin),
+        "outcome" => command_strings(get(node.fields, :outcome, String[])),
+    ])
+end
+
+function packet(st::State, w::Node)::CommandDictionary
+    decisions = CommandValue[
+        command_decision(st.nodes[id]) for id in implements_of(st, w) if haskey(st.nodes, id)
+    ]
+    assumptions = CommandValue[
+        command_assumption(st.nodes[id]) for id in bchain(st, w) if haskey(st.nodes, id)
+    ]
+    questions = CommandValue[
+        command_question(st.nodes[id]) for id in asks_of(st, w) if haskey(st.nodes, id)
+    ]
+    conjuncts = CommandValue[
+        command_dictionary(Pair{String,CommandValue}[
+            "label" => CommandString(label),
+            "ok" => CommandBool(ok),
+            "detail" => CommandString(detail),
+        ]) for (label, ok, detail) in dor_breakdown(st, w)
+    ]
+    fitness_values = get(w.fields, :fitness, Dict{String,Int}())
+    fitness = Pair{String,CommandValue}[
+        goal => CommandInteger(fitness_values[goal]) for goal in sort!(collect(keys(fitness_values)))
+    ]
+    command_dictionary(Pair{String,CommandValue}[
+        "work" => command_dictionary(Pair{String,CommandValue}[
+            "id" => CommandString(w.id),
+            "title" => CommandString(w.title),
+            "type" => command_optional(w.type),
+            "status" => CommandString(String(w.status)),
+            "cynefin" => command_optional(w.cynefin),
+        ]),
+        "goals" => command_strings(goals_of(w)),
+        "fitness" => command_dictionary(fitness),
+        "rationale" => command_strings(get(w.fields, :why, String[])),
+        "repro" => command_strings(get(w.fields, :repro, String[])),
+        "hypothesis" => command_strings(get(w.fields, :hypothesis, String[])),
+        "exit" => command_strings(get(w.fields, :exit, String[])),
+        "acceptance" => command_strings(get(w.fields, :ac, String[])),
+        "evidence_strategy" => command_strings(get(w.fields, :evidence_strategy, String[])),
+        "plan" => command_strings(get(w.fields, :plan, String[])),
+        "evidence" => command_strings(get(w.fields, :evidence, String[])),
+        "linked_decisions" => CommandList(decisions),
+        "dependencies" => command_dictionary(Pair{String,CommandValue}[
+            "assumptions" => CommandList(assumptions),
+            "questions" => CommandList(questions),
+        ]),
+        "readiness" => command_dictionary(Pair{String,CommandValue}[
+            "conjuncts" => CommandList(conjuncts),
+            "ready" => CommandBool(dor(st, w)),
+        ]),
+    ])
 end
 
 function bounded_cone_walk(st::State, id::AbstractString, step::Function;
@@ -653,52 +663,27 @@ function area_relevant_discoveries(st::State, z::Node)::Vector{String}
     out
 end
 
-function packet_cone(st::State, w::Node; depth::Int=4, maxcount::Int=50)::String
+function packet_cone(st::State, w::Node; depth::Int=4, maxcount::Int=50)::CommandDictionary
     back = backward_cone(st, w.id; depth=depth, maxcount=maxcount)
     fwd = forward_cone(st, w.id; depth=depth, maxcount=maxcount)
-    io = IOBuffer()
-    println(io)
-    println(io, "## Backward cone")
-    println(io)
-    for (i, id) in enumerate(contraction_order(st, back.ids))
-        n = get(st.nodes, id, nothing)
-        n === nothing && continue
-        println(io, i, ". ", id, "  ", n.status, "  ", n.title)
-    end
-    println(io)
-    println(io, "## Forward cone")
-    println(io)
-    for id in fwd.ids
-        n = get(st.nodes, id, nothing)
-        n === nothing && continue
-        println(io, "- ", id, "  ", n.status, "  ", n.title)
-    end
-    println(io)
-    println(io, "## Fragility")
-    println(io)
-    for (g, k) in goal_fragility(st, w)
-        if k == 0
-            println(io, "- ", g, ": no blocks-path")
-        elseif k == 1
-            println(io, "- ", g, ": 1 (brittle)")
-        else
-            println(io, "- ", g, ": ", k, " disjoint blocks-paths")
-        end
-    end
-    arts = relevant_discoveries(st, w, back.ids; maxcount=maxcount)
-    if !isempty(arts)
-        println(io)
-        println(io, "## Relevant discoveries")
-        println(io)
-        for id in arts
-            n = get(st.nodes, id, nothing)
-            n === nothing && continue
-            println(io, "- ", id, "  ", n.title)
-        end
-    end
-    if back.truncated || fwd.truncated
-        println(io)
-        println(io, "> cone truncated (depth=", depth, ", max=", maxcount, ")")
-    end
-    String(take!(io))
+    summaries(ids) = CommandList(CommandValue[
+        command_node_summary(st.nodes[id]) for id in ids if haskey(st.nodes, id)
+    ])
+    fragility = CommandValue[
+        command_dictionary(Pair{String,CommandValue}[
+            "goal" => CommandString(goal),
+            "paths" => CommandInteger(paths),
+        ]) for (goal, paths) in goal_fragility(st, w)
+    ]
+    discoveries = relevant_discoveries(st, w, back.ids; maxcount=maxcount)
+    command_dictionary(Pair{String,CommandValue}[
+        "backward" => summaries(back.ids),
+        "order" => command_strings(contraction_order(st, back.ids)),
+        "forward" => summaries(fwd.ids),
+        "truncated" => CommandBool(back.truncated || fwd.truncated),
+        "depth" => CommandInteger(depth),
+        "maximum" => CommandInteger(maxcount),
+        "fragility" => CommandList(fragility),
+        "discoveries" => summaries(discoveries),
+    ])
 end
