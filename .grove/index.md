@@ -6,8 +6,8 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 64 | validated B 1 · answered Q 6 · accepted D 37 · active Discovery 20 |
-| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
+| C (content) | 65 | validated B 1 · answered Q 6 · accepted D 38 · active Discovery 20 |
+| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 15 | 0 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 16 | 1 | C: validated B 0 · answered Q 0 · accepted D 12 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -89,6 +89,7 @@
 | W-249 | feature | Migrate mutation commands to canonical results | G-53 | complicated | ⊤ | done |  |
 | W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | done |  |
 | W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | done |  |
+| W-252 | feature | Render human labels and compact readiness in NestedText | G-53 | complicated | ⊤ | ready |  |
 
 ## Decisions
 
@@ -132,6 +133,7 @@
 | D-68 | Keep validator findings in result data without a count limit | accepted |  |
 | D-69 | Mutation validation rejects only introduced findings | accepted |  |
 | D-70 | Remove embedded document and graph commands from interfaces | accepted |  |
+| D-71 | Use human display labels for NestedText command output | accepted |  |
 
 ## Open questions
 
@@ -297,6 +299,7 @@ graph TD
   W_249["W-249: Migrate mutation commands to canonical results"]:::done
   W_250["W-250: Align MCP tools with canonical command results"]:::done
   W_251["W-251: Mirror canonical command results in Julia"]:::done
+  W_252["W-252: Render human labels and compact readiness in NestedText"]:::ready
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -335,6 +338,7 @@ graph TD
   D_68["D-68: Keep validator findings in result data without a count limit"]:::decision
   D_69["D-69: Mutation validation rejects only introduced findings"]:::decision
   D_70["D-70: Remove embedded document and graph commands from interfaces"]:::decision
+  D_71["D-71: Use human display labels for NestedText command output"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -648,6 +652,7 @@ graph TD
   W_251 -->|implements| D_67
   W_251 -->|implements| D_68
   W_251 -->|implements| D_69
+  W_252 -->|implements| D_71
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78

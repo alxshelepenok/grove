@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:4a485981e5d65bae03b7fa845c3142cdd62bf71857d2d41d132f670bb37dc7c0
+# checksum: sha256:26ce1b3f7fdf673e6d66262953b583f27716990f9fb87aadc751c2f0f57819c6
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1027,6 +1027,25 @@ w W-251 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
+w W-252 type=feature status=ready cynefin=complicated t_created=2026-12-06T15:46:51Z t_updated=2026-12-06T15:47:16Z "Render human labels and compact readiness in NestedText"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/command_result.rs, packages/core/src/packet.rs, packages/core/tests, packages/grove/src/command_result.jl, packages/grove/src/algebra.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | Every canonical NestedText command output uses human display labels while JSON and MCP structuredContent retain byte-identical existing machine keys and schemas.
+    | The display-label strategy maps explicit semantic aliases including `Acceptance criteria`, `Fitness contribution`, `Linked decisions`, and `Definition of Ready`, and deterministically converts every other snake-case key to a sentence label across command data and diagnostics.
+    | Packet, next, and dor render each readiness conjunct as `<⊤|⊥>, <label> [(<detail>)]`, omit empty detail, and render the aggregate as `Ready: <⊤|⊥> (<true|false>)` without changing the typed readiness data.
+    | Rust and Julia NestedText bytes, CLI and MCP text, specification, renderer fixtures, packet and dor tests, all 38 shared conformance scenarios, full workspace suites, formatting, lint, coupling, and Grove integrity pass.
+  hypothesis:
+    | A presentation-only label strategy and dedicated readiness formatter will improve human readability without destabilizing the canonical machine contract.
+  evidence_strategy:
+    | Add shared Rust and Julia renderer fixtures for explicit aliases, fallback labels, nested dictionaries, diagnostics, and unchanged canonical JSON bytes.
+    | Exercise packet, next, and dor for ready and not-ready work with empty and nonempty detail, compare CLI and MCP text bytes, scan for exposed machine keys in NestedText, and run all project-wide suites.
+  plan:
+    | Add a context-aware display-label strategy to both NestedText renderers, add the readiness presentation projection for packet, next, and dor, preserve typed data and JSON, then update specification and shared fixtures.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1532,6 +1551,25 @@ d D-70 status=accepted t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:36
     | Former command names return the ordinary unknown-command contract and configured MCP roles cannot expose them.
   validation:
     | Search binaries, command catalogs, help, MCP schemas, role fixtures, and conformance for removed interface entries while proving documentation source files remain available in the repository.
+
+d D-71 status=accepted t_created=2026-12-06T15:46:24Z t_updated=2026-12-06T15:47:11Z "Use human display labels for NestedText command output"
+  context:
+    | Canonical command data uses stable lowercase machine keys, while NestedText is the human interface and currently exposes those implementation-oriented names verbatim.
+    | The user requires human-readable display labels across every NestedText command without changing JSON or MCP structuredContent keys, plus a compact logical presentation for Definition of Ready.
+  options:
+    | OC1: Rename keys in the shared command data tree and change JSON, MCP, and NestedText together.
+    | OC2: Apply a global mechanical title-case transform in NestedText.
+    | OC3: Preserve machine keys and add a context-aware NestedText display-label strategy with explicit semantic aliases and a dedicated Definition-of-Ready presentation.
+  decision:
+    | Use OC3. JSON and MCP structuredContent retain their existing machine keys and schemas.
+    | Every NestedText output uses human display labels. Explicit semantic aliases include `acceptance` as `Acceptance criteria`, `fitness` as `Fitness contribution`, `linked_decisions` as `Linked decisions`, and `readiness` as `Definition of Ready`; other snake-case keys use a deterministic sentence-label fallback.
+    | Definition-of-Ready conjuncts render as strings in the form `<⊤|⊥>, <label> [(<detail>)]`, omit empty detail, and end with `Ready: <⊤|⊥> (<true|false>)`.
+  consequences:
+    | The human renderer becomes path-aware while the typed command result and canonical JSON contract remain unchanged.
+    | Packet, next, dor, diagnostics, and every other NestedText command share one display-label policy.
+    | Rust and Julia must produce byte-identical display labels and Definition-of-Ready text.
+  validation:
+    | Compare Rust and Julia NestedText bytes for all command families, verify JSON bytes remain unchanged, and cover semantic aliases, fallback labels, diagnostics, empty detail, true and false readiness, packet, next, and dor.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -2209,6 +2247,7 @@ e W-250 implements D-67 t_created=2026-12-06T01:36:51Z
 e W-251 implements D-67 t_created=2026-12-06T01:36:55Z
 e W-251 implements D-68 t_created=2026-12-06T01:36:55Z
 e W-251 implements D-69 t_created=2026-12-06T01:36:56Z
+e W-252 implements D-71 t_created=2026-12-06T15:47:11Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
