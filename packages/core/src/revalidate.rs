@@ -1,5 +1,6 @@
 use crate::api_compat::stamp_touch_node;
 use crate::cli::{journal_session_token, json_cli_out, load, persist};
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
@@ -209,14 +210,37 @@ pub fn cmd_revalidate(
         Ok(value) => value,
         Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
     };
-    let mut r = OpResult::ok();
+    let mut r = OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(id.clone())),
+        (
+            "status".to_string(),
+            CommandValue::String("active".to_string()),
+        ),
+        ("line".to_string(), CommandValue::String(line)),
+        (
+            "surface".to_string(),
+            CommandValue::strings(surface.into_iter()),
+        ),
+        ("from".to_string(), CommandValue::strings(froms.into_iter())),
+    ]));
     r.diags.extend_from_slice(outcome.diagnostics());
     if ctx.json() {
         r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("revalidate".to_string())),
             ("id".to_string(), JVal::Str(id.clone())),
             ("status".to_string(), JVal::Str("active".to_string())),
-            ("line".to_string(), JVal::Str(line)),
+            (
+                "line".to_string(),
+                r.data
+                    .as_deref()
+                    .and_then(|_| {
+                        st.nodes
+                            .get(id)
+                            .and_then(|node| node.lines("revalidation").last().cloned())
+                    })
+                    .map(JVal::Str)
+                    .unwrap_or(JVal::Null),
+            ),
         ]));
     }
     r

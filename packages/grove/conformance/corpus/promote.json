@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -19,10 +19,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -30,10 +30,10 @@
         "src/auth.jl"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -42,10 +42,10 @@
         "| auth | source term | test |"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -54,10 +54,10 @@
         "| seams | source term | test |"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -67,10 +67,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "D-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: D-01\nkind: d\n"
     },
     {
       "args": [
@@ -83,10 +83,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "Y-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nkind: y\n"
     },
     {
       "args": [
@@ -97,10 +97,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "{\"origin_project\":\"main\",\"command\":\"promote\",\"id\":\"Y-01\",\"origin_id\":\"Y-01\"}\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "{\"version\":1,\"command\":\"promote\",\"exitCode\":0,\"data\":{\"id\":\"Y-01\",\"origin_project\":\"main\",\"origin_id\":\"Y-01\"},\"diagnostics\":[]}"
     },
     {
       "args": [
@@ -110,10 +110,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT already promoted as Y-01\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: already promoted as Y-01\n"
     },
     {
       "args": [
@@ -122,10 +122,10 @@
         "src/auth.jl"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -134,12 +134,12 @@
         "--quiet"
       ],
       "exit": 3,
-      "stdout": "ok: false\nerrors:\n    -\n        severity: error\n        code: INVARIANT\n        text: Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
-      "julia_stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "julia_stderr": "error INVARIANT Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
+      "julia_stdout": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "ok: false\nerrors:\n    -\n        severity: error\n        code: INVARIANT\n        text: Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n"
     },
     {
       "args": [
@@ -148,10 +148,10 @@
         ".grove/glossary.md"
       ],
       "exit": 0,
-      "stdout": "# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n| auth | copied from main |\n| seams | copied from main |\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n| auth | copied from main |\n| seams | copied from main |\n"
     },
     {
       "args": [
@@ -160,11 +160,11 @@
         "Y-01"
       ],
       "exit": 0,
-      "stdout": "record:\n    kind: y\n    fields:\n        tags:\n            - auth\n            - seams\n        surface:\n            - src/auth.jl\n    status: proposed\n    archived: false\n    attrs:\n        origin_project: main\n        t_created: <ts>\n        t_updated: <ts>\n        origin_version: <ts>\n        origin_id: Y-01\n    id: Y-01\n    title: AuthNote\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "julia_stdout": "y Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "record:\n    kind: y\n    fields:\n        tags:\n            - auth\n            - seams\n        surface:\n            - src/auth.jl\n    status: proposed\n    archived: false\n    attrs:\n        origin_project: main\n        t_created: <ts>\n        t_updated: <ts>\n        origin_version: <ts>\n        origin_id: Y-01\n    id: Y-01\n    title: AuthNote\n"
     },
     {
       "args": [
@@ -173,10 +173,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
+      "stderr": "",
+      "stdout": "steps: 1\n"
     },
     {
       "args": [
@@ -185,11 +185,11 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "ok: true\nerrors: []\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
       "julia_stdout": "",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
+      "stderr": "",
+      "stdout": "ok: true\nerrors: []\n"
     },
     {
       "args": [
@@ -197,11 +197,11 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "ok: true\nerrors: []\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "julia_stdout": "",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "ok: true\nerrors: []\n"
     }
   ]
 }

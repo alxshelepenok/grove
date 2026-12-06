@@ -108,7 +108,7 @@ impl OpResult {
     }
 
     pub fn err_rendered(&self, quiet: bool) -> String {
-        if self.data.is_some() {
+        if self.data.is_some() && (!self.out.is_empty() || self.diags.is_empty()) {
             return String::new();
         }
         let mut s = String::new();

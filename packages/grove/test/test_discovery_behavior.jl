@@ -38,7 +38,7 @@
         close(err_io)
         rc = Ref(-1)
         open(err_path, "w") do f
-            redirect_stderr(f) do
+            redirect_stdout(f) do
                 rc[] = M.main(["set", "Y-03", "status=active", "--root=$tmp"])
             end
         end
@@ -297,7 +297,7 @@ end
         rm(out_path, force=true)
         @test rc[] == 0
         @test d["command"] == "revalidate"
-        @test d["id"] == "Y-01"
+        @test d["data"]["id"] == "Y-01"
         st = M.read_lock(lock)
         x1 = st.nodes["Y-01"]
         @test x1.status === :active

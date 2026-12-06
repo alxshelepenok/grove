@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -20,10 +20,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "A-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: A-01\nkind: a\n"
     },
     {
       "args": [
@@ -32,10 +32,10 @@
         "a A-02 status=archived \"Corrupt\""
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\na A-02 status=archived \"Corrupt\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -43,12 +43,12 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: SYSTEM\n        text: lock file could not be parsed\n        details:\n            error: lock parse error at line 5: a record status must be present (got 'archived')\n",
-      "julia_stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "julia_stderr": "error SYSTEM lock file could not be parsed\n  error=lock parse error at line 5: a record status must be present (got 'archived')\n",
+      "julia_stdout": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\na A-02 status=archived \"Corrupt\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: SYSTEM\n        text: lock file could not be parsed\n        details:\n            error: lock parse error at line 5: a record status must be present (got 'archived')\n"
     }
   ]
 }

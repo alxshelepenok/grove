@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -18,10 +18,10 @@
         "src/a.jl"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -29,10 +29,10 @@
         "src/b.jl"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -41,10 +41,10 @@
         "| auth | a term | test |"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -56,10 +56,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "W-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: W-01\nkind: w\n"
     },
     {
       "args": [
@@ -72,10 +72,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "Y-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nkind: y\n"
     },
     {
       "args": [
@@ -88,10 +88,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "Y-02\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-02\nkind: y\n"
     },
     {
       "args": [
@@ -102,10 +102,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-02\nfield: tags\noperation: clear\nvalue: null\n"
     },
     {
       "args": [
@@ -115,10 +115,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT anchors not satisfied for Y-02, activation from proposed is refused\n  issue_1=Y-02 has empty tags (at least one glossary term is required)\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: anchors not satisfied for Y-02, activation from proposed is refused\n        details:\n            issue_1: Y-02 has empty tags (at least one glossary term is required)\n"
     },
     {
       "args": [
@@ -130,10 +130,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-02\nfield: tags\noperation: add\nvalue: auth\n"
     },
     {
       "args": [
@@ -143,10 +143,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nkey: status\nvalue: active\n"
     },
     {
       "args": [
@@ -154,11 +154,11 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "ok: true\nerrors: []\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "julia_stdout": "",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "ok: true\nerrors: []\n"
     },
     {
       "args": [
@@ -166,10 +166,10 @@
         "src/a.jl"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -177,12 +177,12 @@
         "--quiet"
       ],
       "exit": 3,
-      "stdout": "ok: false\nerrors:\n    -\n        details:\n            path: src/a.jl\n        severity: error\n        code: INVARIANT\n        text: Y-01 has a dead surface path\n",
-      "julia_stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "julia_stderr": "error INVARIANT Y-01 has a dead surface path\n  path=src/a.jl\n",
+      "julia_stdout": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "ok: false\nerrors:\n    -\n        details:\n            path: src/a.jl\n        severity: error\n        code: INVARIANT\n        text: Y-01 has a dead surface path\n"
     },
     {
       "args": [
@@ -192,10 +192,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=stale t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nkey: status\nvalue: stale\n"
     },
     {
       "args": [
@@ -203,11 +203,11 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "ok: true\nerrors: []\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "julia_stdout": "",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=stale t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/a.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "ok: true\nerrors: []\n"
     },
     {
       "args": [
@@ -217,10 +217,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nstatus: active\nline: <ts> surface=src/b.jl\nsurface:\n    - src/b.jl\nfrom: []\n"
     },
     {
       "args": [
@@ -228,11 +228,11 @@
         "Y-01"
       ],
       "exit": 0,
-      "stdout": "record:\n    kind: y\n    fields:\n        revalidation:\n            - <ts> surface=src/b.jl\n        tags:\n            - auth\n        surface:\n            - src/b.jl\n    status: active\n    archived: false\n    attrs:\n        t_created: <ts>\n        t_updated: <ts>\n    id: Y-01\n    title: AuthNote\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n",
       "julia_stdout": "y Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=active t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n"
+      "stderr": "",
+      "stdout": "record:\n    kind: y\n    fields:\n        revalidation:\n            - <ts> surface=src/b.jl\n        tags:\n            - auth\n        surface:\n            - src/b.jl\n    status: active\n    archived: false\n    attrs:\n        t_created: <ts>\n        t_updated: <ts>\n    id: Y-01\n    title: AuthNote\n"
     },
     {
       "args": [
@@ -242,10 +242,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=superseded t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "id: Y-01\nkey: status\nvalue: superseded\n"
     },
     {
       "args": [
@@ -255,10 +255,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT Y-01 is terminal (superseded), create a successor node or undo the last mutation\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=superseded t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: Y-01 is terminal (superseded), create a successor node or undo the last mutation\n"
     },
     {
       "args": [
@@ -266,11 +266,11 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "ok: true\nerrors: []\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n",
       "julia_stdout": "",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=superseded t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth\n  surface: src/b.jl\n  revalidation:\n    | <ts> surface=src/b.jl\n\ny Y-02 status=proposed t_created=<ts> t_updated=<ts> \"Second\"\n  tags: auth\n  surface: src/b.jl\n\ne W-01 produces Y-01 t_created=<ts>\ne W-01 produces Y-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"lines\":[\"auth\"],\"op\":\"field_restore_lines\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-02\",\"field\":\"tags\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"revalidate\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"stale\",\"old_surface\":[\"src/a.jl\"],\"id\":\"Y-01\",\"added_edges\":[],\"had_surface\":true,\"op\":\"revalidate_restore\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"active\",\"id\":\"Y-01\",\"op\":\"set_status_plain\"}}\n"
+      "stderr": "",
+      "stdout": "ok: true\nerrors: []\n"
     }
   ]
 }

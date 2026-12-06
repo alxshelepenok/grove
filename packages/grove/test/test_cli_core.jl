@@ -100,7 +100,7 @@ end
     rm(tmp; recursive=true)
 end
 
-@testset "cli: add prints the assigned ID in text and json modes" begin
+@testset "cli: add prints canonical results in text and json modes" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -119,13 +119,16 @@ end
         end
         r, txt = capture(["add", "a", "--title=Area", "--root=$tmp", "--quiet"])
         @test r == 0
-        @test txt == "A-01\n"
+        @test txt == "id: A-01\nkind: a\n"
         r, txt = capture(["add", "g", "--title=G", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet", "--json"])
         @test r == 0
         d = JSON.parse(txt)
+        @test d["version"] == 1
         @test d["command"] == "add"
-        @test d["kind"] == "g"
-        @test d["id"] == "G-01"
+        @test d["exitCode"] == 0
+        @test d["data"]["kind"] == "g"
+        @test d["data"]["id"] == "G-01"
+        @test isempty(d["diagnostics"])
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -188,8 +191,10 @@ function capture_stderr_core(args)
     close(out_io)
     rc = Ref(-1)
     open(out_path, "w") do f
-        redirect_stderr(f) do
-            rc[] = M.main(args)
+        redirect_stdout(f) do
+            redirect_stderr(f) do
+                rc[] = M.main(args)
+            end
         end
     end
     txt = read(out_path, String)
@@ -318,7 +323,8 @@ end
                      ["fitness", "W-01", "G-01", "+1"])
             rc, err = capture_stderr_core([args..., "--root=$tmp"])
             @test rc == M.EXIT_GUARD
-            @test occursin("error INVARIANT W-01 is terminal (done)", err)
+            @test occursin("code: INVARIANT", err)
+            @test occursin("text: W-01 is terminal (done)", err)
         end
 
         @test M.main(["undo", "--root=$tmp", "--quiet"]) == 0
@@ -338,7 +344,8 @@ end
         @test M.main(["set", "D-02", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         rc, err = capture_stderr_core(["set", "D-02", "title=X", "--root=$tmp"])
         @test rc == M.EXIT_GUARD
-        @test occursin("error INVARIANT decision D-02 is accepted, create a successor D with --supersedes", err)
+        @test occursin("code: INVARIANT", err)
+        @test occursin("text: decision D-02 is accepted, create a successor D with --supersedes", err)
         @test M.main(["add", "d", "--title=Newer", "--supersedes=D-02", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-03", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-02", "status=superseded", "--root=$tmp", "--quiet"]) == 0

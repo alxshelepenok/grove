@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:4a361fb9102a909052d753749220d20d3f5bf95dd584a6ba9d80e340e441ed3e
+# checksum: sha256:ef1fb09e394dffba9e0b0c2673549a94d38c315f4342a51dccf684fc686d0fc6
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -955,7 +955,7 @@ w W-248 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-249 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T01:37:11Z "Migrate mutation commands to canonical results"
+w W-249 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T08:29:21Z "Migrate mutation commands to canonical results"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src, packages/core/tests, packages/grove/conformance, docs/specification.md
@@ -969,6 +969,11 @@ w W-249 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Exercise success and every failure class for each mutation in NestedText and JSON, including commands that formerly ignored `--json`.
     | Compare managed artifact bytes and journal records, run transaction, session, recovery, CLI, formatting, lint, coupling, and full conformance suites.
+  evidence:
+    | AC 1: Rust and Julia suites passed canonical NestedText and JSON mutation-result checks, including all 212 Julia mutation assertions.
+    | AC 2: Canonical command-data and null-data assertions passed together with byte-identical conformance replay.
+    | AC 3: Diagnostic-category, exit, transaction, session, recovery, validator, and atomicity tests passed in both implementations.
+    | AC 4: Full Rust and Julia suites passed, including 30 MCP tests and all 39 byte-identical conformance scenarios.
   plan:
     | Define minimal data schemas per mutation family, route existing operation results through the shared model, and preserve persistence and diagnostics unchanged.
   why:

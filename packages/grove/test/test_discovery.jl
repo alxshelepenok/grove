@@ -344,8 +344,8 @@ end
         rm(out_path, force=true)
         @test rc[] == 0
         @test d["command"] == "add"
-        @test d["kind"] == "y"
-        @test d["id"] == "Y-01"
+        @test d["data"]["kind"] == "y"
+        @test d["data"]["id"] == "Y-01"
     finally
         rm(tmp; recursive=true, force=true)
     end

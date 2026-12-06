@@ -1,9 +1,9 @@
-function capture_stderr(args)
+function capture_mutation_error(args)
     out_path, out_io = mktemp()
     close(out_io)
     rc = Ref(-1)
     open(out_path, "w") do f
-        redirect_stderr(f) do
+        redirect_stdout(f) do
             rc[] = M.main(args)
         end
     end
@@ -25,10 +25,11 @@ end
         @test M.main(["field", "W-01", "tags", "add", "thin adapter", "--root=$tmp", "--quiet"]) == 0
         lock_before = read(joinpath(tmp, ".grove", "state.lock"), String)
         jlines = journal_line_count(tmp)
-        rc, err = capture_stderr(["field", "W-01", "tags", "add", "thin adapter",
-                                  "--root=$tmp", "--quiet"])
+        rc, err = capture_mutation_error(["field", "W-01", "tags", "add", "thin adapter",
+                                          "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_GUARD
-        @test occursin("error INVARIANT W-01 tags already contains", err)
+        @test occursin("code: INVARIANT", err)
+        @test occursin("text: W-01 tags already contains", err)
         @test occursin("thin adapter", err)
         @test read(joinpath(tmp, ".grove", "state.lock"), String) == lock_before
         @test journal_line_count(tmp) == jlines
@@ -47,8 +48,8 @@ end
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
         jlines = journal_line_count(tmp)
-        rc, err = capture_stderr(["add", "a", "--title=A", "--surface=src/x.jl, src/x.jl",
-                                  "--root=$tmp", "--quiet"])
+        rc, err = capture_mutation_error(["add", "a", "--title=A", "--surface=src/x.jl, src/x.jl",
+                                          "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_ERR
         @test occursin("--surface", err) && occursin("src/x.jl", err)
         @test journal_line_count(tmp) == jlines
@@ -69,8 +70,8 @@ end
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "w", "--type=feature", "--cynefin=clear", "--title=W",
                       "--root=$tmp", "--quiet"]) == 0
-        rc, err = capture_stderr(["add", "y", "--title=Y", "--tags=alpha, alpha",
-                                  "--surface=p1", "--from=W-01", "--root=$tmp", "--quiet"])
+        rc, err = capture_mutation_error(["add", "y", "--title=Y", "--tags=alpha, alpha",
+                                          "--surface=p1", "--from=W-01", "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_ERR
         @test occursin("--tags", err) && occursin("alpha", err)
         st = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
@@ -79,8 +80,8 @@ end
                       "--from=W-01", "--root=$tmp", "--quiet"]) == 0
         st2 = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
         @test st2.nodes["Y-01"].fields[:tags] == ["alpha", "beta"]
-        rc2, err2 = capture_stderr(["add", "w", "--type=feature", "--cynefin=clear",
-                                    "--goals=G-01,G-01", "--title=W2", "--root=$tmp", "--quiet"])
+        rc2, err2 = capture_mutation_error(["add", "w", "--type=feature", "--cynefin=clear",
+                                            "--goals=G-01,G-01", "--title=W2", "--root=$tmp", "--quiet"])
         @test rc2 == M.EXIT_ERR
         @test occursin("--goals", err2) && occursin("G-01", err2)
         st3 = M.read_lock(joinpath(tmp, ".grove", "state.lock"))

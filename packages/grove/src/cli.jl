@@ -13,6 +13,10 @@ mutable struct CliCtx
 end
 CliCtx() = CliCtx(pwd(), false, false, false)
 
+const CANONICAL_COMMAND = Ref{Union{Nothing,String}}(nothing)
+const CANONICAL_DIAGNOSTICS = Ref(Diagnostic[])
+const CANONICAL_DATA = Ref{Union{Nothing,CommandValue}}(nothing)
+
 devdir(ctx::CliCtx) = joinpath(ctx.root, ".grove")
 lockpath(ctx::CliCtx) = joinpath(devdir(ctx), "state.lock")
 indexpath(ctx::CliCtx) = joinpath(devdir(ctx), "index.md")
@@ -45,6 +49,10 @@ end
 
 function emit_diag(ctx::CliCtx, d::Diagnostic)
     (ctx.quiet && d.severity == "info") && return
+    if CANONICAL_COMMAND[] !== nothing
+        push!(CANONICAL_DIAGNOSTICS[], d)
+        return
+    end
     println(stderr, render_diag(d))
 end
 
@@ -61,8 +69,8 @@ fsys(ctx::CliCtx, exitcode::Int, text::AbstractString)::Int =
     fail_diag(ctx, exitcode, system_error(text))
 
 function fusage(ctx::CliCtx, cmd::AbstractString, usage::AbstractString)::Int
-    println(stderr, render_diag(interface_error("invalid arguments for $(cmd)")))
-    println(stderr, usage)
+    emit_diag(ctx, interface_error("invalid arguments for $(cmd)"))
+    CANONICAL_COMMAND[] === nothing && println(stderr, usage)
     EXIT_ERR
 end
 
@@ -197,7 +205,16 @@ end
 const USAGE_ADD = "usage: grove add <kind> --title=\"…\" [...]"
 
 function cmd_add(ctx::CliCtx, pos, kw)
-    haskey(kw, "help") && (println(USAGE_ADD); return EXIT_OK)
+    if haskey(kw, "help")
+        if !isempty(pos)
+            CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+                "id" => CommandString(USAGE_ADD),
+                "kind" => CommandString(pos[1]),
+            ])
+        end
+        println(USAGE_ADD)
+        return EXIT_OK
+    end
     length(pos) >= 1 || (return fusage(ctx, "add", USAGE_ADD))
     length(pos) > 1 && (return ferr(ctx, EXIT_ERR, "add received unexpected positional argument $(pos[2])"))
     isempty(kw) && !(pos[1] in ("a", "y")) && (return fusage(ctx, "add", USAGE_ADD))
@@ -295,6 +312,10 @@ function cmd_add(ctx::CliCtx, pos, kw)
 
     persist(ctx, st; journal=wrap_journal_record("add", journal_inverse_rm_node(id)),
             session=journal_session_token(ctx, kw))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(id),
+        "kind" => CommandString(String(kind)),
+    ])
     if ctx.json
         json_cli_out(Dict{String,Any}("command" => "add", "kind" => String(kind), "id" => id))
     else
@@ -379,8 +400,13 @@ function print_lazy_distill_prompt_on_newly_verified_goals!(
         (g === nothing || g.kind !== :g) && continue
         g.status !== :verified && continue
         goal_notes_distill_deferred(g) && continue
-        emit_diag(ctx, operational_info(
-            "goal $(gid) ($(g.title)) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip"))
+        diagnostic = operational_info(
+            "goal $(gid) ($(g.title)) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip")
+        if CANONICAL_COMMAND[] === nothing
+            emit_diag(ctx, diagnostic)
+        else
+            push!(CANONICAL_DIAGNOSTICS[], diagnostic)
+        end
     end
     nothing
 end
@@ -929,6 +955,10 @@ function cmd_archive(ctx::CliCtx, pos, kw)
         "id" => String(gid),
         "ids" => String[String(i) for i in all_ids],
     )))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "goal" => CommandString(String(gid)),
+        "archived" => CommandList(CommandValue[CommandString(String(id)) for id in all_ids]),
+    ])
     EXIT_OK
 end
 
@@ -971,6 +1001,11 @@ function cmd_distill(ctx::CliCtx, pos, kw)
         ); session=journal_session_token(ctx, kw))
         persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
         emit_diag(ctx, operational_info("null-distill attested for $gid"))
+        CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+            "goal" => CommandString(String(gid)),
+            "null" => CommandBool(true),
+            "empty" => CommandBool(true),
+        ])
         ctx.json && json_cli_out(Dict{String,Any}(
             "command" => "distill", "goal" => String(gid), "null" => true, "empty" => true,
         ))
@@ -983,6 +1018,20 @@ function cmd_distill(ctx::CliCtx, pos, kw)
     end
     cands = distill_candidates(st, pool)
     met = !isempty(linked) || attested
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "goal" => CommandString(String(gid)),
+        "precondition_met" => CommandBool(met),
+        "linked_das" => CommandList(CommandValue[CommandString(String(id)) for id in linked]),
+        "null_attested" => CommandBool(attested),
+        "candidates" => CommandList(CommandValue[
+            command_dictionary(Pair{String,CommandValue}[
+                "id" => CommandString(id),
+                "kind" => CommandString(kind),
+                "title" => CommandString(title),
+                "skeleton" => CommandString(distill_skeleton(id)),
+            ]) for (id, kind, title) in cands
+        ]),
+    ])
     if ctx.json
         json_cli_out(Dict{String,Any}(
             "command" => "distill",
@@ -1735,6 +1784,13 @@ function cmd_revalidate(ctx::CliCtx, pos, kw)
     push!(get!(n.fields, :revalidation, String[]), line)
     stamp_touch_node!(n)
     persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(id)),
+        "status" => CommandString("active"),
+        "line" => CommandString(line),
+        "surface" => CommandList(CommandValue[CommandString(String(path)) for path in surface]),
+        "from" => CommandList(CommandValue[CommandString(String(source)) for source in froms]),
+    ])
     ctx.json && json_cli_out(Dict{String,Any}(
         "command" => "revalidate", "id" => String(id), "status" => "active", "line" => line,
     ))
@@ -1943,8 +1999,7 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     for x in listnodes(tst, :y)
         if get(x.attrs, "origin_project", "") == origin_project &&
            get(x.attrs, "origin_id", "") == origin_id
-            println(stderr, render_diag(invariant_error("already promoted as $(x.id)")))
-            return EXIT_GUARD
+            return fail_diag(tctx, EXIT_GUARD, invariant_error("already promoted as $(x.id)"))
         end
     end
     nid = next_id!(tst, :y)
@@ -1964,6 +2019,11 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
         origin_project)
     persist(tctx, tst; journal=wrap_journal_record("promote", journal_inverse_rm_node(nid)),
             glossary_candidate=glossary_candidate)
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(nid),
+        "origin_project" => CommandString(origin_project),
+        "origin_id" => CommandString(origin_id),
+    ])
     tctx.json && json_cli_out(Dict{String,Any}(
         "command" => "promote", "id" => nid,
         "origin_project" => origin_project, "origin_id" => origin_id,
@@ -2096,6 +2156,111 @@ const SESSION_MUTATE_COMMANDS = Set([
 
 include("session_lock.jl")
 
+const CANONICAL_MUTATION_COMMANDS = Set([
+    "init", "add", "set", "field", "link", "unlink", "evidence", "fitness",
+    "archive", "distill", "repair", "render", "undo", "renumber", "resume",
+    "handoff", "revert", "revalidate", "glossary", "promote",
+])
+
+command_string(value::AbstractString) = CommandString(String(value))
+
+function mutation_command_data(ctx::CliCtx, command::String, pos::Vector{String},
+                               kw::Dict{String,String})::CommandValue
+    CANONICAL_DATA[] !== nothing && return CANONICAL_DATA[]
+    if command == "set"
+        key, value = length(pos) >= 2 && occursin('=', pos[2]) ?
+            split(pos[2], '='; limit=2) : ("", "")
+        return command_dictionary(Pair{String,CommandValue}[
+            "id" => command_string(get(pos, 1, "")),
+            "key" => command_string(key),
+            "value" => command_string(value),
+        ])
+    elseif command == "field"
+        value = length(pos) >= 4 ? command_string(pos[4]) : CommandNull()
+        return command_dictionary(Pair{String,CommandValue}[
+            "id" => command_string(get(pos, 1, "")),
+            "field" => command_string(get(pos, 2, "")),
+            "operation" => command_string(get(pos, 3, "")),
+            "value" => value,
+        ])
+    elseif command in ("link", "unlink")
+        return command_dictionary(Pair{String,CommandValue}[
+            "from" => command_string(get(pos, 1, "")),
+            "label" => command_string(get(pos, 2, "")),
+            "to" => command_string(get(pos, 3, "")),
+        ])
+    elseif command == "evidence"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "text" => command_string(get(pos, 2, "")),
+        ])
+    elseif command == "fitness"
+        delta = something(tryparse(Int64, get(pos, 3, "")), 0)
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "goal" => command_string(get(pos, 2, "")),
+            "delta" => CommandInteger(delta),
+        ])
+    elseif command == "renumber"
+        return command_dictionary(Pair{String,CommandValue}[
+            "from" => command_string(get(pos, 1, "")),
+            "to" => command_string(get(kw, "to", "")),
+        ])
+    elseif command == "resume"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "session" => command_string(effective_session_token(ctx.root, kw)),
+        ])
+    elseif command == "handoff"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "session" => command_string(get(kw, "to", "")),
+        ])
+    elseif command == "revert"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "status" => command_string("ready"),
+        ])
+    elseif command == "undo"
+        steps = max(something(tryparse(Int64, get(kw, "steps", "1")), 1), 0)
+        return command_dictionary(Pair{String,CommandValue}[
+            "steps" => CommandInteger(steps),
+        ])
+    elseif command == "glossary"
+        return command_dictionary(Pair{String,CommandValue}[
+            "old" => command_string(get(pos, 2, "")),
+            "new" => command_string(get(pos, 3, "")),
+        ])
+    end
+    CommandNull()
+end
+
+function invoke_command(ctx::CliCtx, cmd::String, thunk::Function)::Int
+    try
+        if cmd in SESSION_READ_COMMANDS
+            with_session_shared(ctx, thunk)
+        elseif cmd in SESSION_MUTATE_COMMANDS
+            with_session_exclusive(ctx, thunk)
+        else
+            thunk()
+        end
+    catch e
+        if e isa CliFailure
+            return fail_diag(ctx, e.code, e.diag)
+        end
+        if e isa SessionLockTimeoutError
+            return cmd == "validate" ? emit_validation_failure(ctx, EXIT_GUARD, e.diag) :
+                (emit_diag(ctx, e.diag); EXIT_GUARD)
+        end
+        if e isa LockParseError
+            fail_diag(ctx, EXIT_ERR, system_error("lock file could not be parsed",
+                Pair{String,String}["error" => sprint(showerror, e)]))
+            return EXIT_ERR
+        end
+        rethrow()
+    end
+end
+
 function main(args::Vector{String})::Int
     isempty(args) && (print(HELP); return EXIT_OK)
     if args[1] in ("-h", "--help", "help")
@@ -2114,29 +2279,23 @@ function main(args::Vector{String})::Int
     VALIDATOR_CURRENT_COMMAND[] = cmd
     VALIDATOR_COMMAND_DIAGNOSTICS[] = Diagnostic[]
     thunk = () -> fn(ctx, pos, kw)
+    cmd in CANONICAL_MUTATION_COMMANDS || return invoke_command(ctx, cmd, thunk)
+    CANONICAL_COMMAND[] = cmd
+    CANONICAL_DIAGNOSTICS[] = Diagnostic[]
+    CANONICAL_DATA[] = nothing
     try
-        rc = if cmd in SESSION_READ_COMMANDS
-            with_session_shared(ctx, thunk)
-        elseif cmd in SESSION_MUTATE_COMMANDS
-            with_session_exclusive(ctx, thunk)
-        else
-            thunk()
+        rc = redirect_stdout(devnull) do
+            invoke_command(ctx, cmd, thunk)
         end
-        return rc
-    catch e
-        if e isa CliFailure
-            return fail_diag(ctx, e.code, e.diag)
-        end
-        if e isa SessionLockTimeoutError
-            return cmd == "validate" ? emit_validation_failure(ctx, EXIT_GUARD, e.diag) :
-                (emit_diag(ctx, e.diag); EXIT_GUARD)
-        end
-        if e isa LockParseError
-            fail_diag(ctx, EXIT_ERR, system_error("lock file could not be parsed",
-                Pair{String,String}["error" => sprint(showerror, e)]))
-            return EXIT_ERR
-        end
-        rethrow()
+        data = rc == EXIT_OK ? mutation_command_data(ctx, cmd, pos, kw) : CommandNull()
+        result = CommandResult(cmd, rc, data, CANONICAL_DIAGNOSTICS[])
+        renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+        print(render_result(result, renderer))
+        rc
+    finally
+        CANONICAL_COMMAND[] = nothing
+        CANONICAL_DIAGNOSTICS[] = Diagnostic[]
+        CANONICAL_DATA[] = nothing
     end
 end
 

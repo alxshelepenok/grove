@@ -772,29 +772,29 @@ Other command flags are `packet --cone --cone-depth --cone-max`, `diff --since`,
 Successful mutations serialize a fresh checksum and regenerate `index.md` unless
 `--no-render` is active.
 
-| Command                    | Contract                                                           |
-| -------------------------- | ------------------------------------------------------------------ |
-| `init`                     | Create lock, index, and glossary; refuse an existing lock.         |
-| `add KIND`                 | Create a node and initial structural links; print its assigned ID. |
-| `set ID key=value`         | Change a supported scalar or status under section 5.               |
-| `field ID FIELD add VALUE` | Append prose or a reflist item.                                    |
-| `field ID FIELD rm INDEX`  | Remove a 1-based entry.                                            |
-| `field ID FIELD clear`     | Empty a field.                                                     |
-| `link FROM LABEL TO`       | Add a typed edge and enforce I₇.                                   |
-| `unlink FROM LABEL TO`     | Remove an edge.                                                    |
-| `evidence W-NN TEXT`       | Append one evidence line.                                          |
-| `fitness W-NN G-NN DELTA`  | Stage or replace one signed delta.                                 |
-| `renumber ID --to=NEW-ID`  | Rewrite an ID and every structured reference.                      |
-| `resume W-NN`              | Adopt a progress claim.                                            |
-| `handoff W-NN --to=TOKEN`  | Transfer a progress claim.                                         |
-| `revert W-NN`              | Return progress work to ready.                                     |
-| `undo --steps=N`           | Apply journal inverses.                                            |
-| `glossary rename OLD NEW`  | Atomically rename a glossary term and discovery tags.              |
-| `archive G-NN`             | Apply section 7.3.                                                 |
-| `distill G-NN [--null]`    | Emit a worksheet or null attestation.                              |
-| `revalidate Y-NN`          | Apply section 7.4.                                                 |
-| `render`                   | Regenerate the index projection.                                   |
-| `repair --confirm`         | Recanonicalize and re-checksum without proving invariants.         |
+| Command                    | Contract                                                            |
+| -------------------------- | ------------------------------------------------------------------- |
+| `init`                     | Create lock, index, and glossary; refuse an existing lock.          |
+| `add KIND`                 | Create a node and initial structural links; return its assigned ID. |
+| `set ID key=value`         | Change a supported scalar or status under section 5.                |
+| `field ID FIELD add VALUE` | Append prose or a reflist item.                                     |
+| `field ID FIELD rm INDEX`  | Remove a 1-based entry.                                             |
+| `field ID FIELD clear`     | Empty a field.                                                      |
+| `link FROM LABEL TO`       | Add a typed edge and enforce I₇.                                    |
+| `unlink FROM LABEL TO`     | Remove an edge.                                                     |
+| `evidence W-NN TEXT`       | Append one evidence line.                                           |
+| `fitness W-NN G-NN DELTA`  | Stage or replace one signed delta.                                  |
+| `renumber ID --to=NEW-ID`  | Rewrite an ID and every structured reference.                       |
+| `resume W-NN`              | Adopt a progress claim.                                             |
+| `handoff W-NN --to=TOKEN`  | Transfer a progress claim.                                          |
+| `revert W-NN`              | Return progress work to ready.                                      |
+| `undo --steps=N`           | Apply journal inverses.                                             |
+| `glossary rename OLD NEW`  | Atomically rename a glossary term and discovery tags.               |
+| `archive G-NN`             | Apply section 7.3.                                                  |
+| `distill G-NN [--null]`    | Emit a worksheet or null attestation.                               |
+| `revalidate Y-NN`          | Apply section 7.4.                                                  |
+| `render`                   | Regenerate the index projection.                                    |
+| `repair --confirm`         | Recanonicalize and re-checksum without proving invariants.          |
 
 Creation options are:
 
@@ -1006,6 +1006,20 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 
 | Command          | Principal keys besides `command`                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
+| `add`            | `id`, `kind`.                                                                                                    |
+| `set`            | `id`, `key`, `value`.                                                                                            |
+| `field`          | `id`, `field`, `operation`, nullable `value`.                                                                    |
+| `link`, `unlink` | `from`, `label`, `to`.                                                                                           |
+| `evidence`       | `work`, `text`.                                                                                                  |
+| `fitness`        | `work`, `goal`, `delta`.                                                                                         |
+| `archive`        | `goal`, `archived`.                                                                                              |
+| `renumber`       | `from`, `to`.                                                                                                    |
+| `resume`         | `work`, `session`.                                                                                               |
+| `handoff`        | `work`, `session`.                                                                                               |
+| `revert`         | `work`, `status`.                                                                                                |
+| `undo`           | `steps`.                                                                                                         |
+| `revalidate`     | `id`, `status`, `line`, `surface`, `from`.                                                                       |
+| `glossary`       | `old`, `new`.                                                                                                    |
 | `ready`          | `items: [{id,title,critical}]`.                                                                                  |
 | `next`, `packet` | Structured packet data from section 8.4; `packet` optionally adds `cone`.                                        |
 | `deps`           | `id`, `predecessors`.                                                                                            |
@@ -1025,6 +1039,8 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `projects`       | `projects`.                                                                                                      |
 | `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |
+
+Successful `init`, `render`, and `repair` results have null data.
 
 Packet `cone` contains `backward`, `order`, `forward`, `truncated`, `depth`,
 `max`, `fragility`, and `relevant_discoveries`. `fragility` entries contain

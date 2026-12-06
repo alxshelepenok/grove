@@ -53,7 +53,8 @@ fn desktop_write_uses_external_validator_transaction_seam() {
         &["q".to_string(), "--title=x".to_string()],
     )
     .unwrap_err();
-    assert!(error.contains("error SYSTEM external validator execution failed"));
+    assert!(error.contains("code: SYSTEM"));
+    assert!(error.contains("text: external validator execution failed"));
     let after: Vec<_> = managed
         .iter()
         .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
@@ -211,17 +212,17 @@ fn write_round_trip_per_verb() {
     let root = init_root(&tmpdir("round-trip"));
 
     let a = ok(&root, "add", &["a", "--title=Area"]);
-    assert_eq!(a.trim(), "A-01");
+    assert_eq!(a.trim(), "id: A-01\nkind: a");
     let g = ok(
         &root,
         "add",
         &["g", "--title=Goal", "--area=A-01", "--fitness-kind=manual"],
     );
-    assert_eq!(g.trim(), "G-01");
+    assert_eq!(g.trim(), "id: G-01\nkind: g");
     let w = ok(&root, "add", &["w", "--title=Work", "--goals=G-01"]);
-    assert_eq!(w.trim(), "W-01");
+    assert_eq!(w.trim(), "id: W-01\nkind: w");
     let q = ok(&root, "add", &["q", "--title=Question"]);
-    assert_eq!(q.trim(), "Q-01");
+    assert_eq!(q.trim(), "id: Q-01\nkind: q");
 
     let shown = run_read(&root, "show", &["W-01".to_string()]).unwrap();
     assert!(shown.contains("W-01"), "add read back: {shown}");

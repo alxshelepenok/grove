@@ -76,7 +76,10 @@ fn global_flags_work_on_either_side_of_the_command() {
         arg("--no-render"),
     ]);
     assert_success(&add);
-    assert_eq!(String::from_utf8_lossy(&add.stdout).trim(), "Q-01");
+    assert_eq!(
+        String::from_utf8_lossy(&add.stdout).trim(),
+        "id: Q-01\nkind: q"
+    );
 
     let show = run(&[arg("show"), arg("Q-01"), arg("--json=false"), root_flag]);
     assert_success(&show);
@@ -134,7 +137,10 @@ fn duplicate_global_flags_use_the_last_value() {
         arg("--no-render"),
     ]);
     assert_success(&booleans_output);
-    assert!(String::from_utf8_lossy(&booleans_output.stderr).contains("initialised"));
+    let booleans_stdout = String::from_utf8_lossy(&booleans_output.stdout);
+    assert!(booleans_stdout.contains("diagnostics:"));
+    assert!(booleans_stdout.contains("text: initialised"));
+    assert!(booleans_output.stderr.is_empty());
     assert!(!booleans.path().join(".grove/index.md").exists());
 }
 
@@ -181,7 +187,56 @@ fn invalid_and_hostile_arguments_return_without_unwinding() {
     ]);
     assert!(!hostile_positional.status.success());
     assert_ne!(hostile_positional.status.code(), Some(101));
-    assert!(String::from_utf8_lossy(&hostile_positional.stderr).contains("argument=bad:argument"));
+    assert!(hostile_positional.stderr.is_empty());
+    let stdout = String::from_utf8_lossy(&hostile_positional.stdout);
+    assert!(stdout.contains("argument: bad:argument"));
+}
+
+#[test]
+fn mutation_results_share_the_canonical_envelope() {
+    let root = TestDirectory::new("mutation-results");
+    let root_flag = root_arg(root.path());
+
+    let init = run(&[
+        arg("init"),
+        root_flag.clone(),
+        arg("--quiet"),
+        arg("--no-render"),
+        arg("--json"),
+    ]);
+    assert_success(&init);
+    assert_eq!(
+        String::from_utf8_lossy(&init.stdout),
+        r#"{"version":1,"command":"init","exitCode":0,"data":null,"diagnostics":[]}"#
+    );
+
+    let add = run(&[
+        arg("add"),
+        arg("q"),
+        arg("--title=canonical"),
+        root_flag.clone(),
+        arg("--no-render"),
+        arg("--json"),
+    ]);
+    assert_success(&add);
+    assert_eq!(
+        String::from_utf8_lossy(&add.stdout),
+        r#"{"version":1,"command":"add","exitCode":0,"data":{"id":"Q-01","kind":"q"},"diagnostics":[]}"#
+    );
+
+    let rejected = run(&[
+        arg("set"),
+        arg("Q-01"),
+        arg("unsupported=value"),
+        root_flag,
+        arg("--json"),
+    ]);
+    assert_eq!(rejected.status.code(), Some(1));
+    assert!(rejected.stderr.is_empty());
+    assert_eq!(
+        String::from_utf8_lossy(&rejected.stdout),
+        r#"{"version":1,"command":"set","exitCode":1,"data":null,"diagnostics":[{"severity":"error","code":"INTERFACE","text":"unsupported key unsupported"}]}"#
+    );
 }
 
 #[test]

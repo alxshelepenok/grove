@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": ""
+      "stderr": "",
+      "stdout": ""
     },
     {
       "args": [
@@ -20,10 +20,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "A-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: A-01\nkind: a\n"
     },
     {
       "args": [
@@ -35,10 +35,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "G-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: G-01\nkind: g\n"
     },
     {
       "args": [
@@ -50,10 +50,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "W-01\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: W-01\nkind: w\n"
     },
     {
       "args": [
@@ -65,10 +65,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "W-02\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: W-02\nkind: w\n"
     },
     {
       "args": [
@@ -80,10 +80,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "W-03\n",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n"
+      "stderr": "",
+      "stdout": "id: W-03\nkind: w\n"
     },
     {
       "args": [
@@ -94,10 +94,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n"
+      "stderr": "",
+      "stdout": "from: W-01\nlabel: blocks\nto: W-02\n"
     },
     {
       "args": [
@@ -108,10 +108,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\ne W-02 blocks W-03 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n"
+      "stderr": "",
+      "stdout": "from: W-02\nlabel: blocks\nto: W-03\n"
     },
     {
       "args": [
@@ -122,10 +122,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT blocks introduces a cycle\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\ne W-02 blocks W-03 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: blocks introduces a cycle\n"
     },
     {
       "args": [
@@ -136,10 +136,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT edge type mismatch G-01 -implements-> W-01\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\ne W-02 blocks W-03 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n"
+      "stderr": "",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: edge type mismatch G-01 -implements-> W-01\n"
     },
     {
       "args": [
@@ -150,10 +150,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n"
+      "stderr": "",
+      "stdout": "from: W-02\nlabel: blocks\nto: W-03\n"
     },
     {
       "args": [
@@ -164,10 +164,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-01\",\"op\":\"unlink_edge\",\"from\":\"W-03\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\ne W-03 blocks W-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-01\",\"op\":\"unlink_edge\",\"from\":\"W-03\"}}\n"
+      "stderr": "",
+      "stdout": "from: W-03\nlabel: blocks\nto: W-01\n"
     },
     {
       "args": [
@@ -175,11 +175,11 @@
         "W-01"
       ],
       "exit": 0,
-      "stdout": "id: W-01\npredecessors:\n    - W-03\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-01\",\"op\":\"unlink_edge\",\"from\":\"W-03\"}}\n",
       "julia_stdout": "W-03\n",
-      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"One\"\n\nw W-02 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Two\"\n\nw W-03 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Three\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne W-01 blocks W-02 t_created=<ts>\ne W-03 blocks W-01 t_created=<ts>\n",
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-02\",\"op\":\"unlink_edge\",\"from\":\"W-01\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-03\",\"op\":\"unlink_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"unlink\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"t_created\":\"<ts>\",\"to\":\"W-03\",\"op\":\"restore_edge\",\"from\":\"W-02\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"link\",\"ts\":\"<ts>\",\"inv\":{\"label\":\"blocks\",\"to\":\"W-01\",\"op\":\"unlink_edge\",\"from\":\"W-03\"}}\n"
+      "stderr": "",
+      "stdout": "id: W-01\npredecessors:\n    - W-03\n"
     }
   ]
 }

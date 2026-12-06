@@ -1,9 +1,9 @@
-function stats_capture_err(args)
+function stats_capture_mutation(args)
     err_path, err_io = mktemp()
     close(err_io)
     rc = -1
     open(err_path, "w") do f
-        redirect_stderr(f) do
+        redirect_stdout(f) do
             rc = M.main(args)
         end
     end
@@ -145,7 +145,7 @@ end
         @test M.main(["add", "g", "--title=G", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "w", "--type=feature", "--cynefin=clear", "--title=W",
                       "--root=$tmp", "--quiet"]) == 0
-        rc, etxt = stats_capture_err(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"])
+        rc, etxt = stats_capture_mutation(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_GUARD
         @test occursin("DoR", etxt)
         jp = joinpath(tmp, ".grove", "journal.log")

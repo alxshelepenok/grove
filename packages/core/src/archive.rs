@@ -1,6 +1,7 @@
 use crate::api_compat::session_denial_progress_mutate;
 use crate::api_compat::stamp_touch_node;
 use crate::cli::{eff_token, journal_session_token, load, persist};
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
@@ -336,7 +337,13 @@ pub fn cmd_archive(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Str
     );
     match persist(ctx, "archive", &mut st, Some(&line)) {
         Ok(outcome) => {
-            let mut result = OpResult::ok();
+            let mut result = OpResult::ok().with_data(CommandValue::dictionary(vec![
+                ("goal".to_string(), CommandValue::String(gid.clone())),
+                (
+                    "archived".to_string(),
+                    CommandValue::strings(all_ids.into_iter()),
+                ),
+            ]));
             result.diags.extend_from_slice(outcome.diagnostics());
             result
         }

@@ -566,16 +566,25 @@ fn promote_into_target(
         Ok(value) => value,
         Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
     };
-    let mut r = OpResult::ok();
+    let mut r = OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(nid.clone())),
+        (
+            "origin_project".to_string(),
+            CommandValue::String(origin_project.clone()),
+        ),
+        (
+            "origin_id".to_string(),
+            CommandValue::String(origin_id.clone()),
+        ),
+    ]));
     r.diags.extend_from_slice(outcome.diagnostics());
     if tctx.json() {
-        r.out
-            .push_str(&json_cli_out(JuliaDictStorage::from_pairs(vec![
-                ("command".to_string(), JVal::Str("promote".to_string())),
-                ("id".to_string(), JVal::Str(nid)),
-                ("origin_project".to_string(), JVal::Str(origin_project)),
-                ("origin_id".to_string(), JVal::Str(origin_id)),
-            ])));
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
+            ("command".to_string(), JVal::Str("promote".to_string())),
+            ("id".to_string(), JVal::Str(nid)),
+            ("origin_project".to_string(), JVal::Str(origin_project)),
+            ("origin_id".to_string(), JVal::Str(origin_id)),
+        ]));
     }
     r
 }

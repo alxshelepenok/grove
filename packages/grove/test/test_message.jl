@@ -98,11 +98,17 @@ end
 
         @test capture_cli(() -> M.main(["init", "--root=$tmp", "--quiet"])) == (0, "", "")
         rc, out, err = capture_cli(() -> M.main(["init", "--root=$tmp"]))
-        @test (rc, out) == (1, "")
-        @test startswith(err, "error SYSTEM lock already exists\n  path=")
+        @test rc == 1
+        @test isempty(err)
+        @test startswith(out, "diagnostics:\n")
+        @test occursin("code: SYSTEM\n", out)
+        @test occursin("text: lock already exists\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["add", "w", "Positional", "--root=$tmp"]))
-        @test (rc, out, err) == (1, "", "error INTERFACE add received unexpected positional argument Positional\n")
+        @test rc == 1
+        @test isempty(err)
+        @test occursin("code: INTERFACE\n", out)
+        @test occursin("text: add received unexpected positional argument Positional\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["show", "W-99", "--root=$tmp"]))
         @test (rc, out, err) == (5, "", "error INTERFACE not found W-99\n")

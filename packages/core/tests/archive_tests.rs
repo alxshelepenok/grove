@@ -83,11 +83,7 @@ fn run_step(dir: &Path, args: &[String]) -> OpResult {
         "revalidate" => cmd_revalidate(&ctx, &pos, &kw),
         other => panic!("unsupported step command {other}"),
     };
-    if args[0] == "check" {
-        complete_op_result("check", ctx.json, result)
-    } else {
-        result
-    }
+    complete_op_result(&args[0], ctx.json, result)
 }
 
 fn assert_step(sc: &serde_json::Value, i: usize, dir: &Path) {
@@ -96,7 +92,7 @@ fn assert_step(sc: &serde_json::Value, i: usize, dir: &Path) {
     let args = step_args(sc, i);
     let r = run_step(dir, &args);
     let root = dir.to_string_lossy().into_owned();
-    let norm = |s: String| common::normalize_path_suffixes(&s, &root);
+    let norm = |s: String| common::normalize_path_suffixes(&s.replace(TS, "<ts>"), &root);
     assert_eq!(
         r.code as i64,
         step_exit(sc, i),

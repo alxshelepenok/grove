@@ -12,6 +12,7 @@ delete!(ENV, "GROVE_PROJECT")
 
 include("test_message.jl")
 include("test_command_result.jl")
+include("test_mutation_results.jl")
 include("test_ids.jl")
 include("test_lock.jl")
 include("test_goal_fitness.jl")

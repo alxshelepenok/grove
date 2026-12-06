@@ -116,11 +116,13 @@ fn run_cli(arguments: &[String]) -> TestResult {
         .output()
         .unwrap();
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
-    let diagnostic = if stderr.contains(" INVARIANT ") {
+    let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
+    let rendered = format!("{stdout}\n{stderr}");
+    let diagnostic = if rendered.contains(" INVARIANT ") || rendered.contains("code: INVARIANT") {
         Some(TestDiagnostic {
             code: Code::Invariant,
         })
-    } else if stderr.contains(" SYSTEM ") {
+    } else if rendered.contains(" SYSTEM ") || rendered.contains("code: SYSTEM") {
         Some(TestDiagnostic { code: Code::System })
     } else {
         None
@@ -128,7 +130,7 @@ fn run_cli(arguments: &[String]) -> TestResult {
     TestResult {
         code: output.status.code().unwrap_or(1),
         diags: diagnostic.into_iter().collect(),
-        stdout: String::from_utf8_lossy(&output.stdout).into_owned(),
+        stdout,
         stderr,
     }
 }

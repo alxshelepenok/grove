@@ -197,9 +197,9 @@ end
             @test rc == 0
             payload = JSON.parse(txt)
             @test payload["command"] == "promote"
-            @test payload["id"] == "Y-01"
-            @test payload["origin_id"] == "Y-01"
-            origin = payload["origin_project"]
+            @test payload["data"]["id"] == "Y-01"
+            @test payload["data"]["origin_id"] == "Y-01"
+            origin = payload["data"]["origin_project"]
             @test origin == M.registry_name_for_path(M.registry_load(), src)
 
             tst = M.read_lock(joinpath(dst, ".grove", "state.lock"))

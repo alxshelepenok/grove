@@ -2,6 +2,7 @@ use crate::archive::{
     distill_linked_da_ids, distill_null_attested, exclusive_archive_ids, goal_reference_sets,
 };
 use crate::cli::{journal_session_token, json_cli_out, load, persist_journal};
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
@@ -101,6 +102,11 @@ pub fn cmd_distill(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Str
                 &format!("null-distill attested for {gid}"),
             );
         }
+        r.data = Some(Box::new(CommandValue::dictionary(vec![
+            ("goal".to_string(), CommandValue::String(gid.clone())),
+            ("null".to_string(), CommandValue::Bool(true)),
+            ("empty".to_string(), CommandValue::Bool(true)),
+        ])));
         if ctx.json() {
             r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
                 ("command".to_string(), JVal::Str("distill".to_string())),
@@ -122,71 +128,98 @@ pub fn cmd_distill(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Str
     }
     let cands = distill_candidates(&st, &pool);
     let met = !linked.is_empty() || attested;
+    let candidates = cands
+        .iter()
+        .map(|(id, kind, title)| {
+            CommandValue::dictionary(vec![
+                ("id".to_string(), CommandValue::String(id.clone())),
+                ("kind".to_string(), CommandValue::String(kind.clone())),
+                ("title".to_string(), CommandValue::String(title.clone())),
+                (
+                    "skeleton".to_string(),
+                    CommandValue::String(distill_skeleton(id)),
+                ),
+            ])
+        })
+        .collect();
+    let mut result = OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("goal".to_string(), CommandValue::String(gid.clone())),
+        ("precondition_met".to_string(), CommandValue::Bool(met)),
+        (
+            "linked_das".to_string(),
+            CommandValue::strings(linked.clone()),
+        ),
+        ("null_attested".to_string(), CommandValue::Bool(attested)),
+        ("candidates".to_string(), CommandValue::List(candidates)),
+    ]));
     if ctx.json() {
-        let cands_arr: Vec<JVal> = cands
+        let candidate_values = cands
             .iter()
-            .map(|(id, k, t)| {
+            .map(|(id, kind, title)| {
                 JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(id.clone())),
-                    ("kind".to_string(), JVal::Str(k.clone())),
-                    ("title".to_string(), JVal::Str(t.clone())),
+                    ("kind".to_string(), JVal::Str(kind.clone())),
+                    ("title".to_string(), JVal::Str(title.clone())),
                     ("skeleton".to_string(), JVal::Str(distill_skeleton(id))),
                 ]))
             })
             .collect();
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
+        result.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("distill".to_string())),
             ("goal".to_string(), JVal::Str(gid.clone())),
             ("precondition_met".to_string(), JVal::Bool(met)),
             (
                 "linked_discoveries".to_string(),
-                JVal::Arr(linked.iter().map(|x| JVal::Str(x.clone())).collect()),
+                JVal::Arr(linked.iter().cloned().map(JVal::Str).collect()),
             ),
             ("null_attested".to_string(), JVal::Bool(attested)),
-            ("candidates".to_string(), JVal::Arr(cands_arr)),
+            ("candidates".to_string(), JVal::Arr(candidate_values)),
         ]));
-        return r;
+        return result;
     }
-    let mut out = String::new();
+
     let title = if g.title.is_empty() {
         String::new()
     } else {
         format!(" ({})", g.title)
     };
-    out.push_str(&format!("distillation worksheet for {gid}{title}\n"));
+    result
+        .out
+        .push_str(&format!("distillation worksheet for {gid}{title}\n"));
     if met {
-        let how = if !linked.is_empty() {
-            format!("linked Discovery: {}", linked.join(", "))
-        } else {
+        let how = if linked.is_empty() {
             "null-distill attested".to_string()
+        } else {
+            format!("linked Discovery: {}", linked.join(", "))
         };
-        out.push_str(&format!("archive precondition: met ({how})\n"));
+        result
+            .out
+            .push_str(&format!("archive precondition: met ({how})\n"));
     } else {
-        out.push_str(&format!(
+        result.out.push_str(&format!(
             "archive precondition not met, archiving {gid} refuses until a discovery is linked or a null-distillation attestation exists\n"
         ));
     }
     if cands.is_empty() {
-        out.push_str("no validated B / answered Q / accepted D in the goal's mass\n");
+        result
+            .out
+            .push_str("no validated B / answered Q / accepted D in the goal's mass\n");
     } else {
-        out.push_str("candidates:\n");
-        for (id, k, t) in &cands {
-            let label = if k == "b" {
-                "validated B"
-            } else if k == "q" {
-                "answered Q"
-            } else {
-                "accepted D"
+        result.out.push_str("candidates:\n");
+        for (id, kind, title) in &cands {
+            let label = match kind.as_str() {
+                "b" => "validated B",
+                "q" => "answered Q",
+                _ => "accepted D",
             };
-            out.push_str(&format!("- {id} ({label}): {t}\n"));
-            out.push_str(&format!("    {}\n", distill_skeleton(id)));
+            result.out.push_str(&format!("- {id} ({label}): {title}\n"));
+            result
+                .out
+                .push_str(&format!("    {}\n", distill_skeleton(id)));
         }
     }
-    out.push_str(&format!(
+    result.out.push_str(&format!(
         "nothing worth distilling, attest a null distillation for {gid}\n"
     ));
-    let mut r = OpResult::ok();
-    r.out = out;
-    r
+    result
 }

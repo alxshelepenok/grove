@@ -1,5 +1,6 @@
 use crate::api_compat::dashboard_decay_count;
 use crate::api_compat::serialize;
+use crate::command_result::CommandValue;
 use crate::context::CliCtx;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
@@ -862,6 +863,109 @@ fn command_index(args: &[String]) -> Option<usize> {
     args.iter().position(|arg| !is_global_arg(arg))
 }
 
+fn string_entry(key: &str, value: impl Into<String>) -> (String, CommandValue) {
+    (key.to_string(), CommandValue::String(value.into()))
+}
+
+fn canonical_mutation_data(
+    ctx: &CliCtx,
+    command: &str,
+    pos: &[String],
+    kw: &[(String, String)],
+    result: &OpResult,
+) -> Option<CommandValue> {
+    if result.code != EXIT_OK || result.data.is_some() {
+        return None;
+    }
+
+    let value = match command {
+        "add" => {
+            let id = result.out.trim();
+            if id.is_empty() {
+                return None;
+            }
+            CommandValue::dictionary(vec![
+                string_entry("id", id),
+                string_entry("kind", pos.first().cloned().unwrap_or_default()),
+            ])
+        }
+        "set" => {
+            let (key, value) = pos
+                .get(1)
+                .and_then(|assignment| assignment.split_once('='))
+                .unwrap_or(("", ""));
+            CommandValue::dictionary(vec![
+                string_entry("id", pos.first().cloned().unwrap_or_default()),
+                string_entry("key", key),
+                string_entry("value", value),
+            ])
+        }
+        "field" => CommandValue::dictionary(vec![
+            string_entry("id", pos.first().cloned().unwrap_or_default()),
+            string_entry("field", pos.get(1).cloned().unwrap_or_default()),
+            string_entry("operation", pos.get(2).cloned().unwrap_or_default()),
+            (
+                "value".to_string(),
+                pos.get(3)
+                    .cloned()
+                    .map(CommandValue::String)
+                    .unwrap_or(CommandValue::Null),
+            ),
+        ]),
+        "link" | "unlink" => CommandValue::dictionary(vec![
+            string_entry("from", pos.first().cloned().unwrap_or_default()),
+            string_entry("label", pos.get(1).cloned().unwrap_or_default()),
+            string_entry("to", pos.get(2).cloned().unwrap_or_default()),
+        ]),
+        "evidence" => CommandValue::dictionary(vec![
+            string_entry("work", pos.first().cloned().unwrap_or_default()),
+            string_entry("text", pos.get(1).cloned().unwrap_or_default()),
+        ]),
+        "fitness" => CommandValue::dictionary(vec![
+            string_entry("work", pos.first().cloned().unwrap_or_default()),
+            string_entry("goal", pos.get(1).cloned().unwrap_or_default()),
+            (
+                "delta".to_string(),
+                pos.get(2)
+                    .and_then(|value| value.parse::<i64>().ok())
+                    .map(CommandValue::Integer)
+                    .unwrap_or(CommandValue::Null),
+            ),
+        ]),
+        "renumber" => CommandValue::dictionary(vec![
+            string_entry("from", pos.first().cloned().unwrap_or_default()),
+            string_entry("to", kw_get(kw, "to").unwrap_or("")),
+        ]),
+        "resume" => CommandValue::dictionary(vec![
+            string_entry("work", pos.first().cloned().unwrap_or_default()),
+            string_entry("session", eff_token(ctx, kw)),
+        ]),
+        "handoff" => CommandValue::dictionary(vec![
+            string_entry("work", pos.first().cloned().unwrap_or_default()),
+            string_entry("session", kw_get(kw, "to").unwrap_or("")),
+        ]),
+        "revert" => CommandValue::dictionary(vec![
+            string_entry("work", pos.first().cloned().unwrap_or_default()),
+            string_entry("status", "ready"),
+        ]),
+        "undo" => CommandValue::dictionary(vec![(
+            "steps".to_string(),
+            CommandValue::Integer(
+                kw_get(kw, "steps")
+                    .and_then(|value| value.parse::<i64>().ok())
+                    .unwrap_or(1)
+                    .max(0),
+            ),
+        )]),
+        "glossary" => CommandValue::dictionary(vec![
+            string_entry("old", pos.get(1).cloned().unwrap_or_default()),
+            string_entry("new", pos.get(2).cloned().unwrap_or_default()),
+        ]),
+        _ => return None,
+    };
+    Some(value)
+}
+
 fn cli_prepare(args: &[String]) -> CliRequest {
     if args.is_empty() {
         let mut r = OpResult::ok();
@@ -994,7 +1098,14 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
                     }
                 }
             };
-            if CANONICAL_READ_COMMANDS.contains(&cmd.as_str()) && cmd != "validate" {
+            if let Some(data) = canonical_mutation_data(&ctx, &cmd, &pos, &kw, &result) {
+                result.data = Some(Box::new(data));
+            }
+            if (CANONICAL_READ_COMMANDS.contains(&cmd.as_str())
+                || SESSION_MUTATE_COMMANDS.contains(&cmd.as_str())
+                || cmd == "promote")
+                && cmd != "validate"
+            {
                 crate::ops::render_op_result(&cmd, ctx.json(), &mut result);
             }
             result

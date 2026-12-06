@@ -667,8 +667,8 @@ fn structured_results_carry_primary_output_without_content() {
         "add",
         serde_json::json!({"kind": "a", "title": "Structured area"}),
     );
-    assert_eq!(structured_of(&created)["output"], "A-01");
-    assert_eq!(text_of(&created), "A-01");
+    assert_eq!(structured_of(&created)["output"], "id: A-01\nkind: a");
+    assert_eq!(text_of(&created), "id: A-01\nkind: a");
 
     let shown = call(&mut s, 12, "show", serde_json::json!({"id": "A-01"}));
     let shown_output = structured_of(&shown)["output"].as_str().unwrap();
@@ -807,14 +807,14 @@ fn tools_call_maps_arguments_to_cli() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area one"}),
     );
-    assert_eq!(text_of(&v), "A-01");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal one", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "G-01");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g");
     let v = call(
         &mut s,
         13,
@@ -828,7 +828,7 @@ fn tools_call_maps_arguments_to_cli() {
             "surface": "src/a.rs,src/b.rs"
         }),
     );
-    assert_eq!(text_of(&v), "W-01");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w");
     let v = call(&mut s, 14, "show", serde_json::json!({"id": "W-01"}));
     let shown = text_of(&v).to_string();
     assert!(shown.contains("Map the argv"), "{shown}");
@@ -896,21 +896,21 @@ fn guard_refusal_is_tool_error_not_protocol_error() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area"}),
     );
-    assert_eq!(text_of(&v), "A-01");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "G-01");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g");
     let v = call(
         &mut s,
         13,
         "add",
         serde_json::json!({"kind": "w", "title": "Not ready", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "W-01");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w");
     let v = call(
         &mut s,
         14,
@@ -920,7 +920,7 @@ fn guard_refusal_is_tool_error_not_protocol_error() {
     assert!(v["error"].is_null(), "{v}");
     assert!(is_error(&v));
     let t = text_of(&v);
-    assert!(t.contains("error INVARIANT"), "{t}");
+    assert!(t.contains("code: INVARIANT"), "{t}");
     assert!(t.contains("DoR"), "{t}");
     assert!(!t.contains("exit code"), "{t}");
     assert!(!t.contains("--- stderr ---"), "{t}");
@@ -940,13 +940,17 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
 
     let v = call(&mut s, 10, "init", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
-    assert!(text_of(&v).starts_with("info OPERATIONAL initialised"));
+    assert!(text_of(&v).starts_with("diagnostics:"));
+    assert!(text_of(&v).contains("code: OPERATIONAL"));
+    assert!(text_of(&v).contains("text: initialised"));
 
     let v = call(&mut s, 11, "init", serde_json::json!({}));
     assert!(is_error(&v));
     let system = text_of(&v);
     assert!(
-        system.starts_with("error SYSTEM lock already exists"),
+        system.starts_with("diagnostics:")
+            && system.contains("code: SYSTEM")
+            && system.contains("text: lock already exists"),
         "{system}"
     );
     assert!(!system.contains("exit code"), "{system}");
@@ -966,7 +970,9 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(is_error(&v));
     let interface = text_of(&v);
     assert!(
-        interface.starts_with("error INTERFACE not found W-99"),
+        interface.starts_with("diagnostics:")
+            && interface.contains("code: INTERFACE")
+            && interface.contains("text: not found W-99"),
         "{interface}"
     );
     assert!(!interface.contains("exit code"), "{interface}");
@@ -982,7 +988,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
         "add",
         serde_json::json!({"kind": "d", "title": "Decision"}),
     );
-    assert_eq!(text_of(&v), "D-01");
+    assert_eq!(text_of(&v), "id: D-01\nkind: d");
     let v = call(
         &mut s,
         14,
@@ -999,7 +1005,9 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(is_error(&v));
     let invariant = text_of(&v);
     assert!(
-        invariant.starts_with("error INVARIANT decision D-01 is accepted"),
+        invariant.starts_with("diagnostics:")
+            && invariant.contains("code: INVARIANT")
+            && invariant.contains("text: decision D-01 is accepted"),
         "{invariant}"
     );
     assert!(!invariant.contains("grove undo"), "{invariant}");
@@ -1033,19 +1041,19 @@ fn scripted_session_drives_full_work_loop() {
         "add",
         serde_json::json!({"kind": "a", "title": "Loop area"}),
     );
-    assert_eq!(text_of(&v), "A-01");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "g", "title": "Loop goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "G-01");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "w", "title": "Loop work", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "W-01");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w");
     for field in ["ac", "hypothesis", "evidence_strategy"] {
         let v = step(
             &mut s,
@@ -1166,7 +1174,7 @@ fn binary_smoke_ndjson_session() {
     let add_text = parsed[3]["result"]["content"][0]["text"].as_str().unwrap();
     assert!(add_text.contains("A-01"), "{add_text}");
     assert!(!add_text.contains("--- stderr ---"), "{add_text}");
-    assert_eq!(structured_of(&parsed[3])["output"], "A-01");
+    assert_eq!(structured_of(&parsed[3])["output"], "id: A-01\nkind: a");
     let check = &parsed[4];
     assert_eq!(check["result"]["isError"], false);
     let check_text = check["result"]["content"][0]["text"].as_str().unwrap();
