@@ -899,22 +899,44 @@ The executable stdin/stdout exchange is the validator protocol; numeric
 { "version": 1, "decision": "allow", "diagnostics": [] }
 ```
 
-### 8.6 JSON envelopes
+### 8.6 Command results
 
-Read commands supporting `--json` emit one UTF-8 JSON object on success and
-include `command`. Exit codes are unchanged. `check` failure returns exit 3 with
-`ok:false` and an `errors` array without duplicate stderr errors. Most mutations
-ignore `--json`; `add y`, `distill`, `revalidate`, `glossary rename`, and
-`promote` define small JSON results.
+Every command result is one structured tree containing `command`, numeric
+`exitCode`, typed `data`, and an ordered list of `diagnostics`. `data` is either
+null or a dictionary whose values may be null, booleans, integers, finite
+floating-point numbers, strings, lists, or dictionaries. Dictionary keys retain
+insertion order and are unique. Commands construct this tree before selecting a
+renderer; pre-rendered command output is not command data.
+
+The canonical JSON renderer emits one UTF-8 object with exactly these fields in
+this order: `version`, `command`, `exitCode`, `data`, and `diagnostics`.
+`version` is the integer `1`. JSON retains the types in `data` and ends without
+a trailing line feed. The envelope and field order are identical for success,
+policy denial, guard rejection, interface failure, and system failure.
+
+The canonical human renderer is the Grove profile of NestedText v3.8. It omits
+`version`, `command`, and `exitCode`, renders only the entries in `data`, and
+appends a `diagnostics` list when diagnostics are nonempty. When `data` is null,
+only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
+emits no data lines. Output is UTF-8 with LF line endings and a final LF when
+nonempty. Each nesting level is four spaces. Dictionary keys retain insertion
+order. Keys that cannot use NestedText's inline-key form use `:` key-item lines.
+List items use `-`, and multiline or empty strings use `>` lines. Only empty
+lists and empty dictionaries use inline collection syntax, as `[]` and `{}`
+respectively. Null, booleans, integers, and finite floating-point values have
+the same lowercase textual projection used by canonical JSON.
+
+`check` failure returns exit 3 with `ok:false` and an `errors` array without
+duplicate diagnostics. Command-specific data has the following principal keys.
 
 A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
 optional `details`. No other fields are permitted. Severity is `error`,
 `warning`, or `info` and remains independent of the diagnostic category.
-`details` is an object whose values are strings. Human rendering is
-`severity code text`, followed by two-space-indented `key=value` lines for
-details in their deterministic insertion order. JSON diagnostics are objects
-with the same field names. The `errors` array from `check` contains diagnostic
-objects rather than untyped strings.
+`details` is an object whose values are strings and whose keys retain insertion
+order. JSON diagnostics and NestedText diagnostic list entries use the same
+field names in the order `severity`, `code`, `text`, and optional `details`. The
+`errors` array from `check` contains diagnostic objects rather than untyped
+strings.
 
 The diagnostic code set is closed and contains exactly these serialized values.
 

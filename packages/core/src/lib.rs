@@ -4,6 +4,7 @@ mod archive;
 mod check;
 mod checksum;
 mod cli;
+mod command_result;
 mod context;
 mod decay;
 mod diagnostic;
@@ -90,6 +91,9 @@ pub use algebra::*;
 pub use archive::*;
 pub use check::*;
 pub use cli::*;
+pub use command_result::{
+    CommandResult, CommandValue, JsonResultRenderer, NestedTextResultRenderer, ResultRenderer,
+};
 pub use decay::*;
 pub use diagnostic::Diagnostic;
 pub use diagnostic_code::{

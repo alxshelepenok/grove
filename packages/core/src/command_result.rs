@@ -1,0 +1,370 @@
+use crate::Diagnostic;
+
+const RESULT_VERSION: i64 = 1;
+const INDENT: &str = "    ";
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum CommandValue {
+    Null,
+    Bool(bool),
+    Integer(i64),
+    Float(f64),
+    String(String),
+    List(Vec<CommandValue>),
+    Dictionary(Vec<(String, CommandValue)>),
+}
+
+impl CommandValue {
+    pub fn dictionary(entries: Vec<(String, CommandValue)>) -> Self {
+        Self::Dictionary(entries)
+    }
+
+    fn validate(&self) -> Result<(), String> {
+        match self {
+            Self::Float(value) if !value.is_finite() => {
+                Err("command result contains a non-finite float".to_string())
+            }
+            Self::List(values) => values.iter().try_for_each(Self::validate),
+            Self::Dictionary(entries) => {
+                let mut keys = Vec::with_capacity(entries.len());
+                for (key, value) in entries {
+                    if keys.contains(&key.as_str()) {
+                        return Err(format!("command result contains duplicate key {key:?}"));
+                    }
+                    keys.push(key.as_str());
+                    value.validate()?;
+                }
+                Ok(())
+            }
+            _ => Ok(()),
+        }
+    }
+
+    fn write_json(&self, output: &mut String) {
+        match self {
+            Self::Null => output.push_str("null"),
+            Self::Bool(value) => output.push_str(if *value { "true" } else { "false" }),
+            Self::Integer(value) => output.push_str(&value.to_string()),
+            Self::Float(value) => output.push_str(&crate::julia_float_repr(*value)),
+            Self::String(value) => write_json_string(output, value),
+            Self::List(values) => {
+                output.push('[');
+                for (index, value) in values.iter().enumerate() {
+                    if index > 0 {
+                        output.push(',');
+                    }
+                    value.write_json(output);
+                }
+                output.push(']');
+            }
+            Self::Dictionary(entries) => {
+                output.push('{');
+                for (index, (key, value)) in entries.iter().enumerate() {
+                    if index > 0 {
+                        output.push(',');
+                    }
+                    write_json_string(output, key);
+                    output.push(':');
+                    value.write_json(output);
+                }
+                output.push('}');
+            }
+        }
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct CommandResult {
+    command: String,
+    exit_code: i32,
+    data: CommandValue,
+    diagnostics: Vec<Diagnostic>,
+}
+
+impl CommandResult {
+    pub fn new(
+        command: impl Into<String>,
+        exit_code: i32,
+        data: CommandValue,
+        diagnostics: Vec<Diagnostic>,
+    ) -> Result<Self, String> {
+        let command = command.into();
+        if command.is_empty() {
+            return Err("command result command is empty".to_string());
+        }
+        if !matches!(data, CommandValue::Null | CommandValue::Dictionary(_)) {
+            return Err("command result data must be a dictionary or null".to_string());
+        }
+        data.validate()?;
+
+        Ok(Self {
+            command,
+            exit_code,
+            data,
+            diagnostics,
+        })
+    }
+
+    pub fn render(&self, renderer: &dyn ResultRenderer) -> String {
+        renderer.render(self)
+    }
+
+    pub fn command(&self) -> &str {
+        &self.command
+    }
+
+    pub fn exit_code(&self) -> i32 {
+        self.exit_code
+    }
+
+    pub fn data(&self) -> &CommandValue {
+        &self.data
+    }
+
+    pub fn diagnostics(&self) -> &[Diagnostic] {
+        &self.diagnostics
+    }
+}
+
+pub trait ResultRenderer {
+    fn render(&self, result: &CommandResult) -> String;
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct JsonResultRenderer;
+
+impl ResultRenderer for JsonResultRenderer {
+    fn render(&self, result: &CommandResult) -> String {
+        let mut output = format!("{{\"version\":{RESULT_VERSION},\"command\":");
+        write_json_string(&mut output, &result.command);
+        output.push_str(",\"exitCode\":");
+        output.push_str(&result.exit_code.to_string());
+        output.push_str(",\"data\":");
+        result.data.write_json(&mut output);
+        output.push_str(",\"diagnostics\":[");
+        for (index, diagnostic) in result.diagnostics.iter().enumerate() {
+            if index > 0 {
+                output.push(',');
+            }
+            write_json_diagnostic(&mut output, diagnostic);
+        }
+        output.push_str("]}");
+        output
+    }
+}
+
+#[derive(Clone, Copy, Debug, Default)]
+pub struct NestedTextResultRenderer;
+
+impl ResultRenderer for NestedTextResultRenderer {
+    fn render(&self, result: &CommandResult) -> String {
+        let mut output = String::new();
+        if let CommandValue::Dictionary(entries) = &result.data {
+            write_dictionary(&mut output, entries, 0);
+        }
+        if !result.diagnostics.is_empty() {
+            write_nested_entry(
+                &mut output,
+                "diagnostics",
+                &CommandValue::List(result.diagnostics.iter().map(diagnostic_value).collect()),
+                0,
+            );
+        }
+        output
+    }
+}
+
+fn diagnostic_value(diagnostic: &Diagnostic) -> CommandValue {
+    let mut entries = vec![
+        (
+            "severity".to_string(),
+            CommandValue::String(diagnostic.severity.as_str().to_string()),
+        ),
+        (
+            "code".to_string(),
+            CommandValue::String(diagnostic.code.as_str().to_string()),
+        ),
+        (
+            "text".to_string(),
+            CommandValue::String(diagnostic.text.clone()),
+        ),
+    ];
+    if !diagnostic.details.is_empty() {
+        entries.push((
+            "details".to_string(),
+            CommandValue::Dictionary(
+                diagnostic
+                    .details
+                    .iter()
+                    .map(|(key, value)| (key.clone(), CommandValue::String(value.clone())))
+                    .collect(),
+            ),
+        ));
+    }
+    CommandValue::Dictionary(entries)
+}
+
+fn write_dictionary(output: &mut String, entries: &[(String, CommandValue)], depth: usize) {
+    for (key, value) in entries {
+        write_nested_entry(output, key, value, depth);
+    }
+}
+
+fn write_nested_entry(output: &mut String, key: &str, value: &CommandValue, depth: usize) {
+    if !is_inline_key(key) {
+        write_multiline_key(output, key, depth);
+        write_nested_key_value(output, value, depth + 1);
+        return;
+    }
+    write_indent(output, depth);
+    output.push_str(key);
+    output.push(':');
+    if let Some(inline) = inline_value(value) {
+        output.push(' ');
+        output.push_str(&inline);
+        output.push('\n');
+        return;
+    }
+    output.push('\n');
+    write_nested_value(output, value, depth + 1);
+}
+
+fn write_multiline_key(output: &mut String, key: &str, depth: usize) {
+    let normalized = key.replace("\r\n", "\n").replace('\r', "\n");
+    for line in normalized.split('\n') {
+        write_indent(output, depth);
+        output.push(':');
+        if !line.is_empty() {
+            output.push(' ');
+            output.push_str(line);
+        }
+        output.push('\n');
+    }
+}
+
+fn write_nested_key_value(output: &mut String, value: &CommandValue, depth: usize) {
+    if let Some(inline) = inline_value(value) {
+        match value {
+            CommandValue::List(_) | CommandValue::Dictionary(_) => {
+                write_indent(output, depth);
+                output.push_str(&inline);
+                output.push('\n');
+            }
+            _ => write_block_string(output, &inline, depth),
+        }
+    } else {
+        write_nested_value(output, value, depth);
+    }
+}
+
+fn is_inline_key(key: &str) -> bool {
+    !key.is_empty()
+        && key.trim() == key
+        && !key.contains([':', '\n', '\r'])
+        && !matches!(key.chars().next(), Some('-' | '>' | '[' | '{' | '#' | ':'))
+}
+
+fn write_nested_value(output: &mut String, value: &CommandValue, depth: usize) {
+    match value {
+        CommandValue::String(value) => write_block_string(output, value, depth),
+        CommandValue::List(values) => write_list(output, values, depth),
+        CommandValue::Dictionary(entries) => write_dictionary(output, entries, depth),
+        _ => unreachable!("non-inline command value"),
+    }
+}
+
+fn write_list(output: &mut String, values: &[CommandValue], depth: usize) {
+    for value in values {
+        write_indent(output, depth);
+        output.push('-');
+        if let Some(inline) = inline_value(value) {
+            output.push(' ');
+            output.push_str(&inline);
+            output.push('\n');
+        } else {
+            output.push('\n');
+            write_nested_value(output, value, depth + 1);
+        }
+    }
+}
+
+fn inline_value(value: &CommandValue) -> Option<String> {
+    match value {
+        CommandValue::Null => Some("null".to_string()),
+        CommandValue::Bool(value) => Some(value.to_string()),
+        CommandValue::Integer(value) => Some(value.to_string()),
+        CommandValue::Float(value) => Some(crate::julia_float_repr(*value)),
+        CommandValue::String(value) if !needs_block_string(value) => Some(value.clone()),
+        CommandValue::List(values) if values.is_empty() => Some("[]".to_string()),
+        CommandValue::Dictionary(entries) if entries.is_empty() => Some("{}".to_string()),
+        _ => None,
+    }
+}
+
+fn needs_block_string(value: &str) -> bool {
+    value.is_empty()
+        || value.contains(['\n', '\r'])
+        || value.trim() != value
+        || matches!(value, "[]" | "{}")
+}
+
+fn write_block_string(output: &mut String, value: &str, depth: usize) {
+    let normalized = value.replace("\r\n", "\n").replace('\r', "\n");
+    for line in normalized.split('\n') {
+        write_indent(output, depth);
+        output.push('>');
+        if !line.is_empty() {
+            output.push(' ');
+            output.push_str(line);
+        }
+        output.push('\n');
+    }
+}
+
+fn write_indent(output: &mut String, depth: usize) {
+    for _ in 0..depth {
+        output.push_str(INDENT);
+    }
+}
+
+fn write_json_diagnostic(output: &mut String, diagnostic: &Diagnostic) {
+    output.push_str("{\"severity\":");
+    write_json_string(output, diagnostic.severity.as_str());
+    output.push_str(",\"code\":");
+    write_json_string(output, diagnostic.code.as_str());
+    output.push_str(",\"text\":");
+    write_json_string(output, &diagnostic.text);
+    if !diagnostic.details.is_empty() {
+        output.push_str(",\"details\":{");
+        for (index, (key, value)) in diagnostic.details.iter().enumerate() {
+            if index > 0 {
+                output.push(',');
+            }
+            write_json_string(output, key);
+            output.push(':');
+            write_json_string(output, value);
+        }
+        output.push('}');
+    }
+    output.push('}');
+}
+
+fn write_json_string(output: &mut String, value: &str) {
+    output.push('"');
+    for character in value.chars() {
+        match character {
+            '"' => output.push_str("\\\""),
+            '\\' => output.push_str("\\\\"),
+            '\u{08}' => output.push_str("\\b"),
+            '\t' => output.push_str("\\t"),
+            '\n' => output.push_str("\\n"),
+            '\u{0c}' => output.push_str("\\f"),
+            '\r' => output.push_str("\\r"),
+            _ if (character as u32) < 0x20 || character == '\u{7f}' => {
+                output.push_str(&format!("\\u{:04x}", character as u32));
+            }
+            _ => output.push(character),
+        }
+    }
+    output.push('"');
+}

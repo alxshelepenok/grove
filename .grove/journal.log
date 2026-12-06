@@ -5230,3 +5230,11 @@
 {"v":1,"session":"mcp-20120-89019022","cmd":"field","ts":"2026-12-06T02:23:26Z","inv":{"id":"W-243","field":"evidence","op":"field_pop_last"}}
 {"v":1,"session":"mcp-20120-89019022","cmd":"fitness","ts":"2026-12-06T02:23:27Z","inv":{"had_key":true,"wid":"W-243","gid":"G-53","previous":0,"op":"restore_fitness_key"}}
 {"v":1,"session":"mcp-20120-89019022","cmd":"set","ts":"2026-12-06T02:23:27Z","inv":{"had_session_at_before":true,"old_w_status":"progress","had_session_before":true,"id":"W-243","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"2026-12-06T02:23:18Z","old_session":"mcp-20120-89019022"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"set","ts":"2026-12-06T02:23:44Z","inv":{"had_session_at_before":false,"old_w_status":"ready","had_session_before":false,"id":"W-244","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"","old_session":""}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"resume","ts":"2026-12-06T03:09:15Z","inv":{"had_session_before":true,"id":"W-244","op":"session_restore_claim","old_session_at":"2026-12-06T02:23:44Z","old_session":"mcp-20120-89019022","had_session_at_before":true}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"field","ts":"2026-12-06T03:09:23Z","inv":{"id":"W-244","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"field","ts":"2026-12-06T03:09:24Z","inv":{"id":"W-244","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"field","ts":"2026-12-06T03:09:24Z","inv":{"id":"W-244","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"field","ts":"2026-12-06T03:09:24Z","inv":{"id":"W-244","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"fitness","ts":"2026-12-06T03:09:25Z","inv":{"had_key":true,"wid":"W-244","gid":"G-53","previous":0,"op":"restore_fitness_key"}}
+{"v":1,"session":"mcp-20120-89019022","cmd":"set","ts":"2026-12-06T03:09:25Z","inv":{"had_session_at_before":true,"old_w_status":"progress","had_session_before":true,"id":"W-244","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"2026-12-06T03:09:15Z","old_session":"mcp-20120-89019022"}}

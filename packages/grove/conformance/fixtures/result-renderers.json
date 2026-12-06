@@ -1,0 +1,125 @@
+{
+    "cases": [
+        {
+            "name": "success-all-values",
+            "command": "show",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    ["text", {"kind": "string", "value": "hello"}],
+                    ["enabled", {"kind": "bool", "value": true}],
+                    ["count", {"kind": "integer", "value": -7}],
+                    ["ratio", {"kind": "float", "value": 1.5}],
+                    ["nothing", {"kind": "null"}],
+                    ["emptyList", {"kind": "list", "values": []}],
+                    ["emptyDictionary", {"kind": "dictionary", "entries": []}],
+                    [
+                        "nested",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {"kind": "string", "value": "first"},
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        ["inner", {"kind": "string", "value": "line one\nline two\n"}],
+                                        ["empty", {"kind": "string", "value": ""}]
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "ordered",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                ["z", {"kind": "string", "value": "last"}],
+                                ["a", {"kind": "string", "value": "first"}]
+                            ]
+                        }
+                    ],
+                    ["odd: key", {"kind": "string", "value": "value"}]
+                ]
+            },
+            "diagnostics": [
+                {
+                    "severity": "warning",
+                    "code": "SYSTEM",
+                    "text": "temporary failure",
+                    "details": [
+                        ["path", "C:\\tmp"],
+                        ["retry", "no"]
+                    ]
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"text\":\"hello\",\"enabled\":true,\"count\":-7,\"ratio\":1.5,\"nothing\":null,\"emptyList\":[],\"emptyDictionary\":{},\"nested\":[\"first\",{\"inner\":\"line one\\nline two\\n\",\"empty\":\"\"}],\"ordered\":{\"z\":\"last\",\"a\":\"first\"},\"odd: key\":\"value\"},\"diagnostics\":[{\"severity\":\"warning\",\"code\":\"SYSTEM\",\"text\":\"temporary failure\",\"details\":{\"path\":\"C:\\\\tmp\",\"retry\":\"no\"}}]}",
+            "nestedText": "text: hello\nenabled: true\ncount: -7\nratio: 1.5\nnothing: null\nemptyList: []\nemptyDictionary: {}\nnested:\n    - first\n    -\n        inner:\n            > line one\n            > line two\n            >\n        empty:\n            >\nordered:\n    z: last\n    a: first\n: odd: key\n    > value\ndiagnostics:\n    -\n        severity: warning\n        code: SYSTEM\n        text: temporary failure\n        details:\n            path: C:\\tmp\n            retry: no\n"
+        },
+        {
+            "name": "policy-denial",
+            "command": "validate",
+            "exitCode": 3,
+            "data": {"kind": "null"},
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INVARIANT",
+                    "text": "policy rejected",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"validate\",\"exitCode\":3,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"policy rejected\"}]}",
+            "nestedText": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: policy rejected\n"
+        },
+        {
+            "name": "guard-rejection",
+            "command": "set",
+            "exitCode": 4,
+            "data": {"kind": "dictionary", "entries": []},
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INVARIANT",
+                    "text": "guard rejected",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"set\",\"exitCode\":4,\"data\":{},\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"guard rejected\"}]}",
+            "nestedText": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: guard rejected\n"
+        },
+        {
+            "name": "interface-failure",
+            "command": "show",
+            "exitCode": 1,
+            "data": {"kind": "null"},
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INTERFACE",
+                    "text": "invalid request",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":1,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INTERFACE\",\"text\":\"invalid request\"}]}",
+            "nestedText": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: invalid request\n"
+        },
+        {
+            "name": "system-failure",
+            "command": "check",
+            "exitCode": 2,
+            "data": {"kind": "null"},
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "SYSTEM",
+                    "text": "checksum mismatch",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"check\",\"exitCode\":2,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"SYSTEM\",\"text\":\"checksum mismatch\"}]}",
+            "nestedText": "diagnostics:\n    -\n        severity: error\n        code: SYSTEM\n        text: checksum mismatch\n"
+        }
+    ]
+}

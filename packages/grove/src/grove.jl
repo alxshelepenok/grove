@@ -8,6 +8,7 @@ using TOML
 
 include("model.jl")
 include("message.jl")
+include("command_result.jl")
 include("times.jl")
 include("session_token.jl")
 include("ids.jl")
