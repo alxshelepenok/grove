@@ -6,8 +6,8 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 60 | validated B 1 · answered Q 6 · accepted D 33 · active Discovery 20 |
-| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
+| C (content) | 64 | validated B 1 · answered Q 6 · accepted D 37 · active Discovery 20 |
+| V (uncertainty) | 19 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 10 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 9 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 15 | 9 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 9 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -40,7 +40,7 @@
 
 | ID | Type | Title | Goals | Cynefin | DoR | Status | Critical |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed | ★ |
+| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed |  |
 | W-05 | refactor | Adjacency-list max-flow and lazy min-fill for treewidth | G-17 | complicated | ⊥ | proposed |  |
 | W-192 | feature | Parse mcp.toml tool config | G-44 | clear | ⊤ | done |  |
 | W-193 | feature | Filter grove-mcp tools by role | G-44 | clear | ⊤ | done |  |
@@ -80,6 +80,15 @@
 | W-240 | feature | Use numeric versions in validator messages | G-53 | clear | ⊤ | done |  |
 | W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | done |  |
 | W-242 | bug | Prevent pre-command root flags from panicking mutations | G-53 | clear | ⊤ | done |  |
+| W-243 | feature | Remove skill specification and graph interface commands | G-53 | clear | ⊤ | ready | ★ |
+| W-244 | feature | Introduce canonical JSON and NestedText result renderers | G-53 | complicated | ⊤ | ready | ★ |
+| W-245 | feature | Represent validation findings as command data | G-53 | clear | ⊤ | ready | ★ |
+| W-246 | feature | Validate mutations by comparing before and candidate findings | G-53 | complicated | ⊤ | ready | ★ |
+| W-247 | feature | Replace packet Markdown with structured command data | G-53 | complicated | ⊤ | ready | ★ |
+| W-248 | feature | Migrate read and report commands to canonical results | G-53 | complicated | ⊤ | ready | ★ |
+| W-249 | feature | Migrate mutation commands to canonical results | G-53 | complicated | ⊤ | ready | ★ |
+| W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | ready | ★ |
+| W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | ready | ★ |
 
 ## Decisions
 
@@ -119,6 +128,10 @@
 | D-64 | Version validator messages with a numeric field | accepted |  |
 | D-65 | Name validator responses results | accepted |  |
 | D-66 | Accept global CLI flags before or after the command | accepted |  |
+| D-67 | Render command results as JSON envelopes and NestedText data | accepted |  |
+| D-68 | Keep validator findings in result data without a count limit | accepted |  |
+| D-69 | Mutation validation rejects only introduced findings | accepted |  |
+| D-70 | Remove embedded document and graph commands from interfaces | accepted |  |
 
 ## Open questions
 
@@ -235,7 +248,7 @@ graph TD
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
-  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
+  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
   W_193["W-193: Filter grove-mcp tools by role"]:::done
@@ -275,6 +288,15 @@ graph TD
   W_240["W-240: Use numeric versions in validator messages"]:::done
   W_241["W-241: Replace verdict terminology with result"]:::done
   W_242["W-242: Prevent pre-command root flags from panicking mutations"]:::done
+  W_243["W-243: Remove skill specification and graph interface commands"]:::ready,critical
+  W_244["W-244: Introduce canonical JSON and NestedText result renderers"]:::ready,critical
+  W_245["W-245: Represent validation findings as command data"]:::ready,critical
+  W_246["W-246: Validate mutations by comparing before and candidate findings"]:::ready,critical
+  W_247["W-247: Replace packet Markdown with structured command data"]:::ready,critical
+  W_248["W-248: Migrate read and report commands to canonical results"]:::ready,critical
+  W_249["W-249: Migrate mutation commands to canonical results"]:::ready,critical
+  W_250["W-250: Align MCP tools with canonical command results"]:::ready,critical
+  W_251["W-251: Mirror canonical command results in Julia"]:::ready,critical
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -309,6 +331,10 @@ graph TD
   D_64["D-64: Version validator messages with a numeric field"]:::decision
   D_65["D-65: Name validator responses results"]:::decision
   D_66["D-66: Accept global CLI flags before or after the command"]:::decision
+  D_67["D-67: Render command results as JSON envelopes and NestedText data"]:::decision
+  D_68["D-68: Keep validator findings in result data without a count limit"]:::decision
+  D_69["D-69: Mutation validation rejects only introduced findings"]:::decision
+  D_70["D-70: Remove embedded document and graph commands from interfaces"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -602,6 +628,26 @@ graph TD
   W_240 -->|implements| D_64
   W_241 -->|implements| D_65
   W_242 -->|implements| D_66
+  W_243 ==>|blocks| W_244
+  W_243 -->|implements| D_70
+  W_244 ==>|blocks| W_245
+  W_244 -->|implements| D_67
+  W_245 ==>|blocks| W_246
+  W_245 -->|implements| D_67
+  W_245 -->|implements| D_68
+  W_246 ==>|blocks| W_247
+  W_246 -->|implements| D_69
+  W_247 ==>|blocks| W_248
+  W_247 -->|implements| D_67
+  W_248 ==>|blocks| W_249
+  W_248 -->|implements| D_67
+  W_249 ==>|blocks| W_250
+  W_249 -->|implements| D_67
+  W_250 ==>|blocks| W_251
+  W_250 -->|implements| D_67
+  W_251 -->|implements| D_67
+  W_251 -->|implements| D_68
+  W_251 -->|implements| D_69
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
@@ -676,7 +722,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_04 critical
+  class W_243,W_244,W_245,W_246,W_247,W_248,W_249,W_250,W_251 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

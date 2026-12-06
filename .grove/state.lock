@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:59331f9f69b0339388e201cf1ae23a2c813ecfe551dbfc10ab937cc9298435e0
+# checksum: sha256:a56251daa1752d158da1a87ce23085482a14d097211729cef74fc81ccfbee804
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -811,6 +811,177 @@ w W-242 type=bug status=done cynefin=clear t_created=2026-12-05T11:23:35Z t_upda
   why:
     | Follow-up CLI robustness correction discovered while exercising the validator mutation path; fitness remains neutral.
 
+w W-243 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:37:09Z "Remove skill specification and graph interface commands"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src, packages/core/tests, packages/mcp, packages/grove, docs/specification.md
+  ac:
+    | CLI and Julia command catalogs, help, dispatch, and locking classifications contain no `skill`, `specification`, or `graph` command.
+    | MCP tool catalogs, schemas, role filters, examples, and tests cannot expose or invoke `skill`, `specification`, or `graph`.
+    | Rust binaries no longer embed skill or specification payloads, while `docs/specification.md` and the skill source files remain in repository documentation.
+    | Former command names follow the ordinary unknown-command contract, and full Rust, Julia, MCP, formatting, coupling, and conformance checks pass.
+  hypothesis:
+    | Removing unused document and graph interfaces before output unification will reduce migration surface without deleting authoritative source documentation.
+  evidence_strategy:
+    | Search command names, help, dispatch, embedded-asset calls, MCP catalogs, role fixtures, and conformance artifacts for the three removed interfaces.
+    | Run former-command CLI and MCP rejection tests, documentation-presence checks, full Rust and Julia suites, formatting, coupling, and conformance.
+  plan:
+    | Remove interface registrations and dead embedding paths in Rust and Julia, retain source files, refresh help and catalogs, then regenerate only affected fixtures.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-244 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:37:09Z "Introduce canonical JSON and NestedText result renderers"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src, packages/core/tests, packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | A reusable command-result model represents `command`, numeric `exitCode`, typed `data`, and ordered Grove `diagnostics` without pre-rendered command output.
+    | The JSON renderer emits exactly `version`, `command`, `exitCode`, `data`, and `diagnostics` in deterministic order for success, policy denial, guard rejection, interface failure, and system failure.
+    | The NestedText v3.8 renderer emits only data plus a `diagnostics` list when nonempty, using LF, four-space indentation, insertion-order keys, `-` lists, `>` multiline strings, and inline syntax only for empty collections.
+    | Shared fixtures prove byte-identical Rust and Julia rendering for typed scalars, null, empty collections, nested lists and dictionaries, multiline text, and diagnostics.
+  hypothesis:
+    | One typed result tree with format strategies will eliminate command-specific output drift and provide deterministic human and machine contracts.
+  evidence_strategy:
+    | Run renderer unit and property fixtures covering every supported value shape, ordering, multiline preservation, empty values, and all exit classes.
+    | Compare Rust and Julia JSON and NestedText bytes against shared fixtures, then run formatting, lint, coupling, and full adjacent suites.
+  plan:
+    | Introduce a reusable result model and JSON and NestedText rendering strategies, define the canonical profile in the specification, and pin cross-language golden fixtures before migrating commands.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-245 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Represent validation findings as command data"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/validate.rs, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | `validate` returns `data.validators` in configured order with `name`, `status`, and ordered `details`; validator findings never enter or duplicate the top-level Grove diagnostics array.
+    | Text mode renders validator data as canonical NestedText with real lists and no TSV, Markdown, numbered diagnostic keys, or aggregated finding strings.
+    | JSON mode uses the canonical version-1 command envelope for allow, deny, configuration failure, runner failure, and shared-lock diagnostics.
+    | `max_diagnostics` is removed from configuration and parsing; every finding within retained process and byte bounds is returned, including fixtures with more than one thousand findings.
+  hypothesis:
+    | Treating policy findings as validator result data will preserve complete reports, remove false Grove diagnostic classifications, and eliminate duplicated output.
+  evidence_strategy:
+    | Exercise no validators, allow, deny, malformed configuration, runner error, lock warning, multiple validators, and more than one thousand findings in text and JSON modes.
+    | Search for numbered finding keys and `max_diagnostics`, prove each finding occurs once, compare Rust and Julia renderer fixtures, and run full validator and conformance suites.
+  plan:
+    | Preserve structured validator findings through parsing, map them into command data, remove the count field and guard, and render through the shared result strategies.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-246 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Validate mutations by comparing before and candidate findings"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | Automatic mutation validation compares complete before and candidate snapshots and returns only the multiset of findings introduced by the candidate; unchanged existing findings do not deny publication.
+    | A mutation that introduces or worsens a finding is denied before publication with unchanged managed artifacts, while a mutation that removes findings succeeds.
+    | Explicit `validate` remains full-state and returns every current finding, including findings that predate the latest mutation.
+    | Validator protocol `version: 1`, specification, Rust and Julia fixtures, canonical requests, atomicity tests, and shared conformance describe and verify the differential semantics.
+  hypothesis:
+    | Differential policy evaluation will let projects repair or evolve legacy state without allowing new violations or weakening explicit full-state audits.
+  evidence_strategy:
+    | Create baseline states with existing findings and run unrelated, improving, newly violating, and worsening mutations through CLI, MCP, and transaction fixtures.
+    | Compare all managed artifact bytes after denial, run explicit full-state validation, verify version-1 request parity, and run complete Rust, Julia, and conformance suites.
+  plan:
+    | Define canonical finding multiset comparison semantics, update reference test validators and Julia behavior, preserve complete snapshots, and pin atomic mutation and full-state regressions.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-247 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Replace packet Markdown with structured command data"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/packet.rs, packages/core/src/report.rs, packages/core/tests, packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | `packet` and `next` return structured data for work, goals and fitness, rationale, type-specific fields, acceptance, evidence strategy, plan, evidence, linked decisions, readiness, dependencies, fragility, and discoveries.
+    | `packet --cone` represents backward and forward nodes, order, truncation, depth, maximum, and fragility as typed lists and dictionaries without Markdown fragments.
+    | Text output is canonical NestedText data and JSON output is the canonical envelope; `packet_markdown` and the packet Markdown renderer are removed.
+    | Existing packet selection, readiness, cone, dependency, and discovery semantics remain unchanged and pass Rust, Julia, and shared conformance tests.
+  hypothesis:
+    | A structured packet model will remain readable in NestedText while giving JSON and MCP clients direct access to every execution field.
+  evidence_strategy:
+    | Compare representative feature, bug, refactor, spike, blocked, done, empty-cone, and truncated-cone packet structures in NestedText and JSON.
+    | Run packet, next, dependency, readiness, discovery, Rust, Julia, formatting, coupling, and shared conformance suites and search for `packet_markdown`.
+  plan:
+    | Extract packet assembly into typed command data, map every current Markdown section to fields, render through shared strategies, and remove the Markdown-only path.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-248 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T01:37:42Z "Migrate read and report commands to canonical results"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src, packages/core/tests, packages/grove/conformance, docs/specification.md
+  ac:
+    | Successful command data preserves existing ordering and semantic values without Markdown tables, TSV rows, or command-specific JSON envelopes.
+    | Grove failures and warnings appear once in the canonical diagnostics array and NestedText diagnostics block; validator findings remain command data.
+    | Help, specification, Rust tests, and conformance enumerate the canonical schemas for every migrated read and report command.
+    | All remaining read and report commands return typed command data and canonical NestedText and JSON outputs, including check, status, ready, deps, impact, path, dor, triage, show, list, log, gate, stats, diff, and projects.
+  hypothesis:
+    | Migrating read commands onto one result model will make human and machine output predictable without changing graph computations.
+  evidence_strategy:
+    | Replay success, empty, warning, invariant-failure, interface-failure, and system-failure fixtures for every migrated command in NestedText and JSON.
+    | Compare semantic values and ordering against existing behavior, search for legacy renderers, and run full Rust, formatting, lint, coupling, and conformance suites.
+  plan:
+    | Migrate commands in small families onto typed data builders, reuse shared renderers, update schema documentation, and refresh conformance after each family.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-249 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T01:37:11Z "Migrate mutation commands to canonical results"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src, packages/core/tests, packages/grove/conformance, docs/specification.md
+  ac:
+    | Every mutation command supports canonical NestedText and JSON results, including init, add, set, field, link, unlink, evidence, fitness, archive, distill, repair, render, undo, renumber, resume, handoff, revert, revalidate, glossary, and promotion mutations.
+    | Mutation success data contains stable command-specific identities and changed values; commands with no meaningful payload use null data and produce no text data.
+    | Guard, interface, system, and operational diagnostics occur once in the canonical diagnostics channel with unchanged numeric exits and transaction atomicity.
+    | Mutation semantics, journal bytes, lock bytes, index and glossary artifacts, session ownership, and recovery behavior remain unchanged across text, JSON, CLI, and conformance fixtures.
+  hypothesis:
+    | Canonical mutation results will make automation reliable while preserving the transaction boundary and durable state bytes.
+  evidence_strategy:
+    | Exercise success and every failure class for each mutation in NestedText and JSON, including commands that formerly ignored `--json`.
+    | Compare managed artifact bytes and journal records, run transaction, session, recovery, CLI, formatting, lint, coupling, and full conformance suites.
+  plan:
+    | Define minimal data schemas per mutation family, route existing operation results through the shared model, and preserve persistence and diagnostics unchanged.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-250 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T01:37:11Z "Align MCP tools with canonical command results"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/mcp.rs, packages/mcp, packages/core/tests, packages/mcp/tests, docs/specification.md
+  ac:
+    | Every MCP tool `structuredContent` is the canonical `{version,command,exitCode,data,diagnostics}` envelope and no longer exposes the legacy `output` wrapper.
+    | MCP text content is the canonical NestedText rendering of command data and Grove diagnostics, byte-equivalent to CLI text for the same invocation.
+    | Tool argument and Grove failures use canonical envelopes and numeric Grove exits, while JSON-RPC protocol errors remain JSON-RPC errors.
+    | Tool schemas, role filtering, disabled-tool behavior, examples, tests, and specification cover the new envelope for every remaining command.
+  hypothesis:
+    | Using the command envelope directly as MCP structured content will remove double wrapping and guarantee CLI and MCP parity.
+  evidence_strategy:
+    | Compare CLI and MCP success, empty, warning, guard, interface, system, policy-denial, and nonzero-with-data results for every tool family.
+    | Validate every output schema and role configuration, search for the legacy `output` wrapper, and run complete MCP, Rust, formatting, lint, coupling, and conformance suites.
+  plan:
+    | Replace the transport wrapper with the shared command result, derive tool schemas from the common envelope, preserve JSON-RPC boundaries, and refresh role and parity fixtures.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
+w W-251 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T01:37:12Z "Mirror canonical command results in Julia"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | Julia emits byte-identical canonical NestedText data and JSON envelopes for every supported command and exit class implemented by Rust.
+    | Julia packet, validation findings, differential mutation validation, read commands, and mutation commands use the same typed data schemas and ordering as Rust.
+    | The shared corpus covers all remaining commands in text and JSON modes and contains no Markdown packet, TSV validation, legacy JSON envelope, or removed interface command.
+    | Full Rust, Julia, CLI, MCP, canonical rendering, formatting, lint, coupling, and shared conformance suites pass on the final contract.
+  hypothesis:
+    | Final Julia parity over the stabilized output contract will preserve the reference implementation as an executable specification.
+  evidence_strategy:
+    | Run byte-comparison scenarios across all command families, success and failure exits, multiline values, diagnostics, packet cones, validator findings, and differential mutations.
+    | Run complete Rust, Julia, MCP, rendering, formatting, lint, coupling, and shared conformance suites and search for every retired output shape.
+  plan:
+    | Port stabilized result builders and schemas to Julia, regenerate the shared corpus from verified behavior, and close parity gaps until byte comparisons are green.
+  why:
+    | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1244,6 +1415,78 @@ d D-66 status=accepted t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24
     | MCP command-first invocation remains valid and unchanged.
   validation:
     | Exercise mutations and reads with global flags on both sides of the command, Windows drive paths, duplicate flags, malformed roots, and arbitrary unknown-command tokens; no case may panic.
+
+d D-67 status=accepted t_created=2026-12-06T01:34:28Z t_updated=2026-12-06T01:36:55Z "Render command results as JSON envelopes and NestedText data"
+  context:
+    | Command implementations currently emit command-specific text, Markdown, TSV, and incompatible JSON objects, while MCP wraps the same outputs in a second transport-specific envelope.
+    | The user requires one machine contract and one human rendering built from the same structured result tree.
+  options:
+    | OC1: Preserve command-specific text and JSON contracts.
+    | OC2: Define a new Grove-specific indentation format and a shared JSON envelope.
+    | OC3: Define one typed command result, render JSON as a versioned envelope, and render human output with a deterministic NestedText v3.8 profile.
+  decision:
+    | Use OC3. Every command result has `command`, numeric `exitCode`, command-specific `data`, and Grove `diagnostics`; JSON adds top-level `version: 1`.
+    | Human output omits envelope metadata and renders command data with canonical NestedText. When Grove diagnostics exist, they are rendered as a NestedText `diagnostics` list after data or alone when data is null.
+    | The Grove NestedText profile uses UTF-8, LF, four-space indentation, insertion-order keys, `-` lists, `>` multiline strings, and inline syntax only for empty lists and dictionaries.
+  consequences:
+    | Commands must return structured data rather than pre-rendered Markdown, tables, or JSON.
+    | NestedText leaves are textual projections of typed command data; JSON remains the canonical typed machine representation.
+    | Rust, Julia, CLI, MCP, specification, and conformance fixtures must share deterministic schemas and byte-level rendering evidence.
+  validation:
+    | Compare Rust and Julia JSON and NestedText bytes for representative scalar, list, dictionary, empty, multiline, success, guard-failure, and system-failure results.
+
+d D-68 status=accepted t_created=2026-12-06T01:34:28Z t_updated=2026-12-06T01:36:55Z "Keep validator findings in result data without a count limit"
+  context:
+    | Full-state validation currently aggregates validator findings into numbered diagnostic detail keys and duplicates the same findings inside per-validator and top-level JSON diagnostics.
+    | A configured validator result is policy data; only Grove execution, interface, guard, and infrastructure failures belong to the Grove diagnostics channel.
+    | The configured diagnostic count cap can replace valid findings with `result contains too many diagnostics`.
+  options:
+    | OC1: Keep findings as Grove diagnostics and retain the count cap.
+    | OC2: Store findings per validator but duplicate them in top-level diagnostics for compatibility.
+    | OC3: Store findings only in validator result data, keep Grove diagnostics separate, and remove the diagnostic count cap while retaining process and byte bounds.
+  decision:
+    | Use OC3. `data.validators` contains ordered validator entries with `name`, `status`, and ordered `details`; top-level diagnostics never duplicate validator findings.
+    | Remove `max_diagnostics` from validator configuration and response parsing. Retain timeout, stdout, stderr, and individual diagnostic byte limits.
+  consequences:
+    | A policy denial may exit 3 with an empty Grove diagnostics array because its findings are present in command data.
+    | Text validation output becomes NestedText data rather than TSV or diagnostic rendering.
+    | Configuration containing the removed `max_diagnostics` field fails closed as an unknown field.
+  validation:
+    | Exercise allow, deny, runner failure, configuration failure, more than one thousand findings within byte bounds, JSON and NestedText rendering, and exact absence of duplicated findings.
+
+d D-69 status=accepted t_created=2026-12-06T01:34:28Z t_updated=2026-12-06T01:36:56Z "Mutation validation rejects only introduced findings"
+  context:
+    | Automatic mutation validation receives before and candidate snapshots, but a validator that reports every candidate-state violation blocks unrelated changes when the existing state already contains findings.
+    | Explicit `validate` must continue to report every finding in the complete current state.
+  options:
+    | OC1: Send only changed bytes and remove complete snapshots from mutation requests.
+    | OC2: Have Grove invoke and reconcile validator results itself for before and candidate states.
+    | OC3: Keep complete before and candidate snapshots and require mutation validators to return only findings introduced or worsened by their comparison.
+  decision:
+    | Use OC3. Mutation validation compares before and candidate findings as multisets and denies only the positive candidate difference; unchanged pre-existing findings do not block publication.
+    | Full-state `validate` reports every current finding. The pre-release validator protocol remains `version: 1`.
+  consequences:
+    | Cross-state and cross-artifact policies remain possible because both snapshots stay available.
+    | Finding identity is the canonical finding object and multiplicity is significant; a changed finding is a removed old occurrence plus an introduced new occurrence.
+    | The trusted validator contract carries the comparison requirement; the separate reference policy implementation must be updated in its own project.
+  validation:
+    | Start from a state with existing findings and prove an unrelated mutation succeeds, a mutation adding or worsening a finding is denied atomically, removing findings succeeds, and explicit full-state validation still reports all findings.
+
+d D-70 status=accepted t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:36:23Z "Remove embedded document and graph commands from interfaces"
+  context:
+    | The CLI and MCP expose `skill`, `specification`, and `graph` commands even though skill and specification sources belong in project documentation and graph projection is no longer required as an interface command.
+  options:
+    | OC1: Keep all three commands and migrate their outputs.
+    | OC2: Remove only MCP tools and preserve CLI commands.
+    | OC3: Remove the commands from CLI and MCP together, stop embedding skill and specification assets in binaries, and retain the source documentation files.
+  decision:
+    | Use OC3. Remove `skill`, `specification`, and `graph` from command dispatch, help, MCP catalogs, role configuration, binary embedding, and conformance surfaces.
+    | Keep source documentation files in the repository unchanged except for references that describe removed interfaces.
+  consequences:
+    | The canonical output migration has no document or Mermaid command exceptions.
+    | Former command names return the ordinary unknown-command contract and configured MCP roles cannot expose them.
+  validation:
+    | Search binaries, command catalogs, help, MCP schemas, role fixtures, and conformance for removed interface entries while proving documentation source files remain available in the repository.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -1901,6 +2144,26 @@ e W-240 blocks W-241 t_created=2026-12-05T00:54:56Z
 e W-240 implements D-64 t_created=2026-12-05T00:12:54Z
 e W-241 implements D-65 t_created=2026-12-05T00:54:56Z
 e W-242 implements D-66 t_created=2026-12-05T11:24:03Z
+e W-243 blocks W-244 t_created=2026-12-06T01:37:06Z
+e W-243 implements D-70 t_created=2026-12-06T01:36:23Z
+e W-244 blocks W-245 t_created=2026-12-06T01:37:06Z
+e W-244 implements D-67 t_created=2026-12-06T01:36:27Z
+e W-245 blocks W-246 t_created=2026-12-06T01:37:07Z
+e W-245 implements D-67 t_created=2026-12-06T01:36:31Z
+e W-245 implements D-68 t_created=2026-12-06T01:36:31Z
+e W-246 blocks W-247 t_created=2026-12-06T01:37:07Z
+e W-246 implements D-69 t_created=2026-12-06T01:36:35Z
+e W-247 blocks W-248 t_created=2026-12-06T01:37:07Z
+e W-247 implements D-67 t_created=2026-12-06T01:36:39Z
+e W-248 blocks W-249 t_created=2026-12-06T01:37:08Z
+e W-248 implements D-67 t_created=2026-12-06T01:36:43Z
+e W-249 blocks W-250 t_created=2026-12-06T01:37:08Z
+e W-249 implements D-67 t_created=2026-12-06T01:36:47Z
+e W-250 blocks W-251 t_created=2026-12-06T01:37:08Z
+e W-250 implements D-67 t_created=2026-12-06T01:36:51Z
+e W-251 implements D-67 t_created=2026-12-06T01:36:55Z
+e W-251 implements D-68 t_created=2026-12-06T01:36:55Z
+e W-251 implements D-69 t_created=2026-12-06T01:36:56Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
