@@ -6,8 +6,11 @@
     st.nodes["G-01"] = g
     M.record_id!(st, "G-01")
     rows = M.log_timeline(st; limit=0)
-    @test rows[1].ts == "2021-06-01T00:00:00Z"
-    @test any(r -> occursin("\tupdated\t", r.line), rows)
+    @test rows[1].date == "2021-06-01T00:00:00Z"
+    @test rows[1].source == "node"
+    @test rows[1].action == "updated"
+    @test rows[1].subject == ["kind" => "g", "id" => "G-01"]
+    @test rows[1].details == ["title" => "G", "status" => "unverified"]
 end
 
 @testset "log: timeline includes edge rows with timestamps" begin
@@ -26,7 +29,11 @@ end
     eg.t_created = "2026-03-03T12:00:00Z"
     push!(st.edges, eg)
     rows = M.log_timeline(st; limit=10)
-    @test any(r -> occursin(r"^\d{4}-\d{2}-\d{2}.*\tedge\t", r.line), rows)
+    edge = only(filter(r -> r.source == "edge", rows))
+    @test edge.date == "2026-03-03T12:00:00Z"
+    @test edge.action == "created"
+    @test edge.subject == ["from" => "G-01", "label" => "blocks", "to" => "W-01"]
+    @test isempty(edge.details)
 end
 
 @testset "log: timeline id filter respects limit cap" begin
@@ -43,7 +50,7 @@ end
     M.record_id!(st, "W-01")
     r = M.log_timeline(st; idfilt="G-01", limit=1)
     @test length(r) == 1
-    @test occursin("G-01", r[1].line)
+    @test r[1].subject == ["kind" => "g", "id" => "G-01"]
 end
 
 @testset "log: timeline merges detached journal records by timestamp" begin
@@ -57,9 +64,14 @@ end
             println(io, JSON.json(rec))
         end
         rows = M.log_timeline(st; journal_path = jp, limit = 20)
-        @test any(r -> occursin("\tjournal\tadd\trm_node id=G-99", r.line), rows)
+        journal = only(rows)
+        @test journal.date == "2031-01-01T00:00:00Z"
+        @test journal.source == "journal"
+        @test journal.action == "add"
+        @test journal.subject == ["id" => "G-99"]
+        @test journal.details == ["inverse_operation" => "rm_node"]
         r2 = M.log_timeline(st; idfilt = "G-99", journal_path = jp, limit = 20)
-        @test length(r2) >= 1
+        @test length(r2) == 1
     finally
         rm(d; recursive = true)
     end
@@ -82,5 +94,29 @@ end
         @test !M.journal_file_mentions_id(jp, "G-99")
     finally
         rm(d; recursive = true)
+    end
+end
+
+@testset "log: missing timestamps retain established fallbacks" begin
+    st = M.State()
+    goal = M.Node(:g, "G-01"; title="Goal", status=:unverified)
+    goal.attrs["t_updated"] = "2030-01-01T00:00:00Z"
+    st.nodes["G-01"] = goal
+    M.record_id!(st, "G-01")
+    d = mktempdir()
+    jp = joinpath(d, "j.log")
+    try
+        rec = Dict("v" => 1, "cmd" => "undo", "inv" => Dict("op" => "undo"))
+        write(jp, JSON.json(rec) * "\n")
+        rows = M.log_timeline(st; journal_path=jp, limit=0)
+        node = only(filter(r -> r.source == "node", rows))
+        journal = only(filter(r -> r.source == "journal", rows))
+        @test node.date == "2030-01-01T00:00:00Z"
+        @test node.action == "created"
+        @test journal.date == "1980-01-01T00:00:00Z"
+        @test journal.subject == Pair{String,String}[]
+        @test journal.details == ["inverse_operation" => "undo"]
+    finally
+        rm(d; recursive=true)
     end
 end

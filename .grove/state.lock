@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:c33e9ee9cc3aab43c0f5813bdc20108218fda9e62ec349872db9351bfa73d695
+# checksum: sha256:4152c84fb066ba93ca853adae99be3983bff3a9684eaa7a9a2b4c489407aab41
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1075,7 +1075,7 @@ w W-253 type=feature status=done cynefin=complicated t_created=2026-12-06T18:56:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
-w W-254 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T18:57:44Z "Replace log presentation rows with structured events"
+w W-254 type=feature status=done cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T21:03:10Z "Replace log presentation rows with structured events"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/report.rs, packages/core/tests, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
@@ -1089,6 +1089,11 @@ w W-254 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56
   evidence_strategy:
     | Create fixtures for node-created, node-updated, edge-created, each journal identifier shape, missing timestamps, equal dates, filtering, and limit truncation in JSON and NestedText.
     | Search public log output and schemas for retired row keys and tabs, compare Rust and Julia bytes and ordering, and run complete Rust, Julia, MCP, conformance, and quality suites.
+  evidence:
+    | AC 1: Rust and Julia outputs retained `limit`, `rows`, and optional `id_filter`, with rows ordered as `date`, `source`, `action`, `subject`, and `details`.
+    | AC 2: Log regressions observed structured node, edge, and journal events with canonical identifiers and inverse operations and no tab-delimited payload.
+    | AC 3: Searches and tests observed no public `ts`, `sort`, or `line` row keys, while private equal-date ordering, filtering, and limit behavior passed.
+    | AC 4: Complete Rust and Julia suites, 38 shared conformance scenarios, MCP tests, formatting, lint, coupling, and Grove integrity all passed.
   plan:
     | Separate private ordering metadata from public event data, build source-specific subject and details dictionaries in Rust and Julia, migrate schemas and fixtures, and remove pre-rendered row lines.
   why:

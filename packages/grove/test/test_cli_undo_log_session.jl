@@ -39,9 +39,9 @@ end
         end
         @test rc == 0
         blob = read(cap, String)
-        @test occursin('\t', blob)
-        @test occursin("node", blob)
-        @test occursin("\tjournal\t", blob)
+        @test !occursin('\t', blob)
+        @test occursin("Source: node", blob)
+        @test occursin("Source: journal", blob)
         @test M.main(["log", "X-zz", "--root=$tmp"]) == 5
     finally
         rm(tmp; recursive=true)

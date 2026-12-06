@@ -472,6 +472,64 @@ fn empty_state_outputs_match_julia_ground_truth() {
 }
 
 #[test]
+fn log_rows_are_structured_and_keep_private_ordering_metadata_private() {
+    let ctx = empty_ctx("structured-log");
+    let mut st = State::default();
+    let mut work = node(Kind::W, "W-01");
+    work.title = "Work".to_string();
+    work.status = "ready".to_string();
+    work.attrs
+        .insert("t_created".to_string(), T_UNIFORM.to_string());
+    work.attrs
+        .insert("t_updated".to_string(), T_UNIFORM.to_string());
+    st.nodes.insert(work.id.clone(), work);
+    let mut edge = Edge::new("W-01", "blocks", "W-02");
+    edge.t_created = Some(T_UNIFORM.to_string());
+    st.edges.push(edge);
+    std::fs::write(ctx.lockpath(), serialize(&st)).unwrap();
+    std::fs::write(
+        ctx.journalpath(),
+        concat!(
+            "{\"v\":1,\"cmd\":\"link\",\"ts\":\"2026-01-01T00:00:00Z\",",
+            "\"inv\":{\"op\":\"unlink_edge\",\"id\":\"W-01\",\"wid\":\"W-02\",",
+            "\"from\":\"W-01\",\"to\":\"W-02\",\"gid\":\"G-01\",\"goal\":\"G-02\"}}\n"
+        ),
+    )
+    .unwrap();
+
+    let mut json_ctx = ctx.clone();
+    json_ctx.json = true;
+    let result = complete_op_result(
+        "log",
+        true,
+        cmd_log(
+            &json_ctx,
+            &["W-01".to_string()],
+            &[("limit".to_string(), "3".to_string())],
+        ),
+    );
+
+    assert_eq!(
+        result.out,
+        concat!(
+            "{\"version\":1,\"command\":\"log\",\"exitCode\":0,\"data\":{\"limit\":3,\"rows\":[",
+            "{\"date\":\"2026-01-01T00:00:00Z\",\"source\":\"node\",\"action\":\"created\",",
+            "\"subject\":{\"kind\":\"w\",\"id\":\"W-01\"},\"details\":{\"title\":\"Work\",\"status\":\"ready\"}},",
+            "{\"date\":\"2026-01-01T00:00:00Z\",\"source\":\"journal\",\"action\":\"link\",",
+            "\"subject\":{\"id\":\"W-01\",\"wid\":\"W-02\",\"from\":\"W-01\",\"to\":\"W-02\",\"gid\":\"G-01\",\"goal\":\"G-02\"},",
+            "\"details\":{\"inverse_operation\":\"unlink_edge\"}},",
+            "{\"date\":\"2026-01-01T00:00:00Z\",\"source\":\"edge\",\"action\":\"created\",",
+            "\"subject\":{\"from\":\"W-01\",\"label\":\"blocks\",\"to\":\"W-02\"},\"details\":{}}],",
+            "\"id_filter\":\"W-01\"},\"diagnostics\":[]}"
+        )
+    );
+    assert!(!result.out.contains("\"ts\""));
+    assert!(!result.out.contains("\"sort\""));
+    assert!(!result.out.contains("\"line\""));
+    assert!(!result.out.contains('\t'));
+}
+
+#[test]
 fn fmt2_rounding_matches_julia_sprintf() {
     assert_eq!(format!("{:.2}", 0.5), "0.50");
     assert_eq!(format!("{:.2}", 1.0), "1.00");

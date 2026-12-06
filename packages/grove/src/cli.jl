@@ -1486,9 +1486,15 @@ function cmd_log(ctx::CliCtx, pos, kw)
     end
     rows = log_timeline(st; idfilt=lfilt, limit=lim, journal_path=journalpath(ctx))
     values = CommandValue[command_dictionary(Pair{String,CommandValue}[
-        "ts" => CommandString(r.ts),
-        "sort" => CommandString(r.tiebreaker),
-        "line" => CommandString(r.line),
+        "date" => CommandString(r.date),
+        "source" => CommandString(r.source),
+        "action" => CommandString(r.action),
+        "subject" => command_dictionary(
+            Pair{String,CommandValue}[key => CommandString(value) for (key, value) in r.subject],
+        ),
+        "details" => command_dictionary(
+            Pair{String,CommandValue}[key => CommandString(value) for (key, value) in r.details],
+        ),
     ]) for r in rows]
     data = Pair{String,CommandValue}[
         "limit" => CommandInteger(lim),

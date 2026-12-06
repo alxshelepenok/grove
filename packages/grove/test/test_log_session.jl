@@ -6,8 +6,8 @@
     st.nodes["G-01"] = g
     M.record_id!(st, "G-01")
     rows = M.log_timeline(st; limit=0)
-    @test rows[1].ts == "2021-06-01T00:00:00Z"
-    @test any(r -> occursin("\tupdated\t", r.line), rows)
+    @test rows[1].date == "2021-06-01T00:00:00Z"
+    @test rows[1].action == "updated"
 end
 
 @testset "log timeline: edge rows" begin
@@ -26,7 +26,7 @@ end
     eg.t_created = "2026-03-03T12:00:00Z"
     push!(st.edges, eg)
     rows = M.log_timeline(st; limit=10)
-    @test any(r -> occursin(r"^\d{4}-\d{2}-\d{2}.*\tedge\t", r.line), rows)
+    @test any(r -> r.source == "edge" && r.action == "created", rows)
 end
 
 @testset "log timeline: id filter + limit cap" begin
@@ -43,7 +43,7 @@ end
     M.record_id!(st, "W-01")
     r = M.log_timeline(st; idfilt="G-01", limit=1)
     @test length(r) == 1
-    @test occursin("G-01", r[1].line)
+    @test r[1].subject == ["kind" => "g", "id" => "G-01"]
 end
 
 @testset "cli: undo truncates journal and restores state" begin
@@ -84,7 +84,7 @@ end
             println(io, JSON.json(rec))
         end
         rows = M.log_timeline(st; journal_path = jp, limit = 20)
-        @test any(r -> occursin("\tjournal\tadd\trm_node id=G-99", r.line), rows)
+        @test any(r -> r.source == "journal" && r.action == "add", rows)
         r2 = M.log_timeline(st; idfilt = "G-99", journal_path = jp, limit = 20)
         @test length(r2) >= 1
     finally
@@ -126,9 +126,9 @@ end
         end
         @test rc == 0
         blob = read(cap, String)
-        @test occursin('\t', blob)
-        @test occursin("node", blob)
-        @test occursin("\tjournal\t", blob)
+        @test !occursin('\t', blob)
+        @test occursin("Source: node", blob)
+        @test occursin("Source: journal", blob)
         @test M.main(["log", "X-zz", "--root=$tmp"]) == 5
     finally
         rm(tmp; recursive=true)

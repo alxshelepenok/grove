@@ -170,7 +170,7 @@ end
         @test count(r -> get(r, "cmd", "") == "gate", gate_test_jlines(jp)) == 2
         rc2, outl = gate_test_capture(["log", "--root=$tmp", "--limit=500"])
         @test rc2 == 0
-        @test occursin("\tjournal\tgate", outl)
+        @test occursin("Source: journal\n        Action: gate", outl)
     finally
         rm(tmp; recursive=true, force=true)
     end

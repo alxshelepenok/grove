@@ -1,9 +1,12 @@
 using JSON
 
 struct LogTimelineRow
-    ts::String
+    date::String
     tiebreaker::String
-    line::String
+    source::String
+    action::String
+    subject::Vector{Pair{String,String}}
+    details::Vector{Pair{String,String}}
 end
 
 function _log_ts(n::Node, key::AbstractString)::String
@@ -91,16 +94,15 @@ function append_journal_timeline!(rows::Vector{LogTimelineRow}, journal_path::Ab
              String(strip(ts0)) : "1980-01-01T00:00:00Z"
         tb = "journal " * lpad(string(li), 9, '0')
         invop = String(get(inv, "op", ""))
-        brief_parts = String[invop]
+        subject = Pair{String,String}[]
         for k in ("id", "wid", "from", "to", "gid", "goal")
             haskey(inv, k) || continue
             v = inv[k]
             v === nothing && continue
-            push!(brief_parts, "$(k)=$(v)")
+            push!(subject, String(k) => string(v))
         end
-        brief = join(brief_parts, ' ')
-        ln = "$ts\tjournal\t$cmd\t$brief"
-        push!(rows, LogTimelineRow(ts, tb, ln))
+        details = Pair{String,String}["inverse_operation" => invop]
+        push!(rows, LogTimelineRow(ts, tb, "journal", cmd, subject, details))
     end
     nothing
 end
@@ -130,11 +132,31 @@ function log_timeline(st::State; idfilt::Union{Nothing,String}=nothing, limit::I
                 tu = tc
             end
             ttl = isempty(n.title) ? "(no title)" : n.title
-            push!(rows, LogTimelineRow(tc, "$(String(n.kind)) $(n.id) tc",
-                "$tc\tnode\t$(String(n.kind))\t$(n.id)\tcreated\t$ttl status=$(String(n.status))"))
+            subject = Pair{String,String}[
+                "kind" => String(n.kind),
+                "id" => n.id,
+            ]
+            details = Pair{String,String}[
+                "title" => ttl,
+                "status" => String(n.status),
+            ]
+            push!(rows, LogTimelineRow(
+                tc,
+                "$(String(n.kind)) $(n.id) tc",
+                "node",
+                "created",
+                subject,
+                details,
+            ))
             if tu != tc
-                push!(rows, LogTimelineRow(tu, "$(String(n.kind)) $(n.id) tu",
-                    "$tu\tnode\t$(String(n.kind))\t$(n.id)\tupdated\t$ttl status=$(String(n.status))"))
+                push!(rows, LogTimelineRow(
+                    tu,
+                    "$(String(n.kind)) $(n.id) tu",
+                    "node",
+                    "updated",
+                    copy(subject),
+                    copy(details),
+                ))
             end
             nothing
         end
@@ -144,8 +166,18 @@ function log_timeline(st::State; idfilt::Union{Nothing,String}=nothing, limit::I
             filt !== nothing && filt != e.from && filt != e.to && return
             ts = e.t_created === nothing ? "" : strip(String(e.t_created))
             _blank_ts(ts) && return nothing
-            push!(rows, LogTimelineRow(ts, "edge $(e.from) $(String(e.label)) $(e.to)",
-                "$ts\tedge\t$(e.from)\t$(String(e.label))\t$(e.to)"))
+            push!(rows, LogTimelineRow(
+                ts,
+                "edge $(e.from) $(String(e.label)) $(e.to)",
+                "edge",
+                "created",
+                Pair{String,String}[
+                    "from" => e.from,
+                    "label" => String(e.label),
+                    "to" => e.to,
+                ],
+                Pair{String,String}[],
+            ))
             nothing
         end
 
@@ -160,15 +192,8 @@ function log_timeline(st::State; idfilt::Union{Nothing,String}=nothing, limit::I
         append_journal_timeline!(rows, String(journal_path), filt)
     end
 
-    sort!(rows; by=r -> (r.ts, r.tiebreaker), rev=true)
+    sort!(rows; by=r -> (r.date, r.tiebreaker), rev=true)
     limit > 0 && length(rows) > limit ? rows[1:limit] : rows
 end
 
 journalpath(ctx) = journal_file(devdir(ctx))
-
-function print_timeline(rows::AbstractVector{LogTimelineRow}; io::IO=stdout)::Nothing
-    for r in rows
-        println(io, r.line)
-    end
-    nothing
-end

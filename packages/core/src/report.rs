@@ -363,9 +363,30 @@ pub fn cmd_status(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Str
 }
 
 struct LogRow {
-    ts: String,
-    tb: String,
-    line: String,
+    date: String,
+    order_key: String,
+    source: String,
+    action: String,
+    subject: Vec<(String, CommandValue)>,
+    details: Vec<(String, CommandValue)>,
+}
+
+impl LogRow {
+    fn command_value(self) -> CommandValue {
+        CommandValue::dictionary(vec![
+            ("date".to_string(), CommandValue::String(self.date)),
+            ("source".to_string(), CommandValue::String(self.source)),
+            ("action".to_string(), CommandValue::String(self.action)),
+            (
+                "subject".to_string(),
+                CommandValue::dictionary(self.subject),
+            ),
+            (
+                "details".to_string(),
+                CommandValue::dictionary(self.details),
+            ),
+        ])
+    }
 }
 
 fn log_ts(node: &impl NodeRead, key: &str) -> String {
@@ -496,12 +517,11 @@ fn append_journal_timeline(rows: &mut Vec<LogRow>, journal_path: &Path, filt: Op
             Some(Json::Str(s)) if !s.trim().is_empty() => s.trim().to_string(),
             _ => "1980-01-01T00:00:00Z".to_string(),
         };
-        let tb = format!("journal {:09}", li);
         let invop = match inv.get("op") {
             Some(Json::Str(s)) => s.clone(),
             _ => String::new(),
         };
-        let mut parts = vec![invop];
+        let mut subject = Vec::new();
         for k in ["id", "wid", "from", "to", "gid", "goal"] {
             let Some(v) = inv.get(k) else {
                 continue;
@@ -509,13 +529,15 @@ fn append_journal_timeline(rows: &mut Vec<LogRow>, journal_path: &Path, filt: Op
             if matches!(v, Json::Null) {
                 continue;
             }
-            parts.push(format!("{}={}", k, json_interp_string(v)));
+            subject.push((k.to_string(), CommandValue::String(json_interp_string(v))));
         }
-        let brief = parts.join(" ");
         rows.push(LogRow {
-            line: format!("{}\tjournal\t{}\t{}", ts, cmd, brief),
-            ts,
-            tb,
+            date: ts,
+            order_key: format!("journal {:09}", li),
+            source: "journal".to_string(),
+            action: cmd,
+            subject,
+            details: vec![("inverse_operation".to_string(), CommandValue::String(invop))],
         });
     }
 }
@@ -551,29 +573,45 @@ fn log_timeline(
             n.title()
         };
         rows.push(LogRow {
-            line: format!(
-                "{}\tnode\t{}\t{}\tcreated\t{} status={}",
-                tc,
-                n.kind().as_str(),
-                n.id(),
-                ttl,
-                n.status()
-            ),
-            ts: tc.clone(),
-            tb: format!("{} {} tc", n.kind().as_str(), n.id()),
+            date: tc.clone(),
+            order_key: format!("{} {} tc", n.kind().as_str(), n.id()),
+            source: "node".to_string(),
+            action: "created".to_string(),
+            subject: vec![
+                (
+                    "kind".to_string(),
+                    CommandValue::String(n.kind().as_str().to_string()),
+                ),
+                ("id".to_string(), CommandValue::String(n.id().to_string())),
+            ],
+            details: vec![
+                ("title".to_string(), CommandValue::String(ttl.to_string())),
+                (
+                    "status".to_string(),
+                    CommandValue::String(n.status().to_string()),
+                ),
+            ],
         });
         if tu != tc {
             rows.push(LogRow {
-                line: format!(
-                    "{}\tnode\t{}\t{}\tupdated\t{} status={}",
-                    tu,
-                    n.kind().as_str(),
-                    n.id(),
-                    ttl,
-                    n.status()
-                ),
-                ts: tu.clone(),
-                tb: format!("{} {} tu", n.kind().as_str(), n.id()),
+                date: tu.clone(),
+                order_key: format!("{} {} tu", n.kind().as_str(), n.id()),
+                source: "node".to_string(),
+                action: "updated".to_string(),
+                subject: vec![
+                    (
+                        "kind".to_string(),
+                        CommandValue::String(n.kind().as_str().to_string()),
+                    ),
+                    ("id".to_string(), CommandValue::String(n.id().to_string())),
+                ],
+                details: vec![
+                    ("title".to_string(), CommandValue::String(ttl.to_string())),
+                    (
+                        "status".to_string(),
+                        CommandValue::String(n.status().to_string()),
+                    ),
+                ],
             });
         }
     }
@@ -588,13 +626,20 @@ fn log_timeline(
             continue;
         }
         rows.push(LogRow {
-            line: format!("{}\tedge\t{}\t{}\t{}", ts, e.from, e.label, e.to),
-            ts: ts.clone(),
-            tb: format!("edge {} {} {}", e.from, e.label, e.to),
+            date: ts.clone(),
+            order_key: format!("edge {} {} {}", e.from, e.label, e.to),
+            source: "edge".to_string(),
+            action: "created".to_string(),
+            subject: vec![
+                ("from".to_string(), CommandValue::String(e.from.clone())),
+                ("label".to_string(), CommandValue::String(e.label.clone())),
+                ("to".to_string(), CommandValue::String(e.to.clone())),
+            ],
+            details: Vec::new(),
         });
     }
     append_journal_timeline(&mut rows, journal_path, filt.as_deref());
-    rows.sort_by(|a, b| (&b.ts, &b.tb).cmp(&(&a.ts, &a.tb)));
+    rows.sort_by(|a, b| (&b.date, &b.order_key).cmp(&(&a.date, &a.order_key)));
     if limit > 0 && rows.len() as i64 > limit {
         rows.truncate(limit as usize);
     }
@@ -631,16 +676,7 @@ pub fn cmd_log(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)
         200
     };
     let rows = log_timeline(&st, lfilt.as_deref(), lim, &ctx.journalpath());
-    let rows = rows
-        .into_iter()
-        .map(|row| {
-            CommandValue::dictionary(vec![
-                ("ts".to_string(), CommandValue::String(row.ts)),
-                ("sort".to_string(), CommandValue::String(row.tb)),
-                ("line".to_string(), CommandValue::String(row.line)),
-            ])
-        })
-        .collect();
+    let rows = rows.into_iter().map(LogRow::command_value).collect();
     let mut data = vec![
         ("limit".to_string(), CommandValue::Integer(lim)),
         ("rows".to_string(), CommandValue::List(rows)),

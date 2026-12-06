@@ -882,6 +882,14 @@ reordering. `log ID` also matches identifiers inside inverse payloads. `stats`
 never writes project state; missing or malformed journal data is tolerated and
 counted where applicable.
 
+`log` rows contain `date`, `source`, `action`, `subject`, and `details` in that
+order. Node subjects contain `kind` and `id`, with `title` and `status` in
+details. Edge subjects contain `from`, `label`, and `to` with empty details.
+Journal actions contain the originating command, subjects contain each available
+canonical identifier from `id`, `wid`, `from`, `to`, `gid`, and `goal`, and
+details contain `inverse_operation`. The ordering tiebreaker is internal and is
+not command data.
+
 ### 8.5 External state validation
 
 `validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
@@ -1050,7 +1058,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `dor`.                                                                  |
 | `show`           | `record` with `kind`, `id`, `title`, `status`, `archived`, optional `type`/`cynefin`, `attrs`, and `fields`.     |
 | `list`           | `kind`, `rows`, optional `filter_*`.                                                                             |
-| `log`            | `limit`, `rows:[{ts,sort,line}]`, optional `id_filter`.                                                          |
+| `log`            | `limit`, `rows:[{date,source,action,subject,details}]`, optional `id_filter`.                                    |
 | `gate`           | `baseline`, `tw_now`, `tw_delta`, `dones`, `due`, `overflows`, `invalidated`, `accepted`, `empty`, `theta`, `n`. |
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
