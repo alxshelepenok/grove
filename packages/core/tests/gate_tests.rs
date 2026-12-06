@@ -422,7 +422,7 @@ fn cmd_gate_text_baseline_and_negative_delta() {
     assert_eq!(r.err_rendered(false), "");
     assert_eq!(
         r.out,
-        "baseline: 2030-12-31T00:00:00Z\ntreewidth: 0 (Δ -3)\ndone since baseline: 0\ndue: false\nwould distill: none\n"
+        "dones: 0\ndue: false\noverflows: []\ntw_now: 0\nempty: false\ntheta: 0\ninvalidated: []\ntw_delta: -3\naccepted: []\nbaseline:\n    dones: 7\n    tw: 3\n    ts: 2030-12-31T00:00:00Z\nn: 5\n"
     );
     let lines = journal_lines(&dir);
     assert_eq!(lines.len(), 2);
@@ -446,7 +446,7 @@ fn cmd_gate_due_true_and_quiet_still_prints() {
     assert_eq!(r.err_rendered(false), "");
     assert_eq!(
         r.out,
-        "baseline: none\ntreewidth: 0 (Δ +0)\ndone since baseline: 1\ndue: true\nwould distill: none\n"
+        "dones: 1\ndue: true\noverflows: []\ntw_now: 0\nempty: true\ntheta: 0\ninvalidated: []\ntw_delta: 0\naccepted: []\nbaseline: null\nn: 1\n"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

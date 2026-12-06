@@ -143,7 +143,8 @@
         "G-03"
       ],
       "exit": 0,
-      "stdout": "g G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n",
+      "stdout": "record:\n    kind: g\n    fields:\n        area: A-01\n    status: verified\n    archived: false\n    attrs:\n        fitness_kind: manual\n        t_created: <ts>\n        t_updated: <ts>\n    id: G-03\n    title: Judge2\n",
+      "julia_stdout": "g G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\ng G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-03\",\"op\":\"rm_node\"}}\n"
@@ -154,7 +155,8 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ok: true\nerrors: []\n",
+      "julia_stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\ng G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-03\",\"op\":\"rm_node\"}}\n"

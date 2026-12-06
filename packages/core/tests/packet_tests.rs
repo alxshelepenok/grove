@@ -169,9 +169,9 @@ fn packet_cone_structures_nodes_order_limits_fragility_and_discoveries() {
     assert_eq!(string(&list(field(&cone, "order"))[0]), "W-02");
     assert!(list(field(&cone, "forward")).is_empty());
     assert_eq!(field(&cone, "depth"), &CommandValue::Integer(4));
-    assert_eq!(field(&cone, "maximum"), &CommandValue::Integer(50));
+    assert_eq!(field(&cone, "max"), &CommandValue::Integer(50));
     assert_eq!(
-        string(field(&list(field(&cone, "discoveries"))[0], "id")),
+        string(field(&list(field(&cone, "relevant_discoveries"))[0], "id")),
         "Y-01"
     );
     assert_eq!(

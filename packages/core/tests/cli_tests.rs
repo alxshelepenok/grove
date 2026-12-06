@@ -152,7 +152,10 @@ fn invalid_and_hostile_arguments_return_without_unwinding() {
     ]);
     assert!(!invalid.status.success());
     assert_ne!(invalid.status.code(), Some(101));
-    assert!(String::from_utf8_lossy(&invalid.stderr).contains(" SYSTEM "));
+    assert!(invalid.stderr.is_empty());
+    let stdout = String::from_utf8_lossy(&invalid.stdout);
+    assert!(stdout.contains("diagnostics:"));
+    assert!(stdout.contains("code: SYSTEM"));
 
     let hostile = run(&[arg("bad:command")]);
     assert!(!hostile.status.success());

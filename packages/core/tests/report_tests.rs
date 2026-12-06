@@ -74,7 +74,7 @@ fn normalize_out(s: &str, subs: &[(&str, &str)]) -> String {
 }
 
 fn dispatch_report(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, String)]) -> OpResult {
-    match cmd {
+    let result = match cmd {
         "deps" => cmd_deps(ctx, pos, kw),
         "impact" => cmd_impact(ctx, pos, kw),
         "path" => cmd_path(ctx, pos, kw),
@@ -85,7 +85,8 @@ fn dispatch_report(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, Strin
         "status" => cmd_status(ctx, pos, kw),
         "log" => cmd_log(ctx, pos, kw),
         other => panic!("unexpected command {other}"),
-    }
+    };
+    grove_core::complete_op_result(cmd, ctx.json, result)
 }
 
 fn check_step(r: OpResult, sc: &serde_json::Value, i: usize, subs: &[(&str, &str)]) {
@@ -277,11 +278,11 @@ fn gt_ctx(tag: &str) -> CliCtx {
 fn show_json_snapshot_matches_julia_ground_truth() {
     let mut ctx = gt_ctx("show-json-gt");
     ctx.json = true;
-    let r = cmd_show(&ctx, &["W-01".to_string()], &[]);
+    let r = complete_op_result("show", true, cmd_show(&ctx, &["W-01".to_string()], &[]));
     assert_eq!(r.code, EXIT_OK);
     assert_eq!(
         r.out,
-        "{\"record\":{\"kind\":\"w\",\"fields\":{\"theme\":\"T-01\",\"evidence_strategy\":[\"e\"],\"fitness\":{\"G-01\":1},\"ac\":[\"first ac\",\"second ac\"],\"hypothesis\":[\"h\"],\"goals\":[\"G-01\"],\"surface\":[\"src/a.jl\",\"src/b.jl\"]},\"status\":\"progress\",\"archived\":false,\"attrs\":{\"session_at\":\"2026-07-19T18:12:23Z\",\"t_created\":\"2026-07-19T18:12:14Z\",\"t_updated\":\"2026-07-19T18:12:23Z\",\"session\":\"tok-abc\"},\"id\":\"W-01\",\"cynefin\":\"clear\",\"title\":\"Alpha\",\"type\":\"feature\"},\"command\":\"show\"}\n"
+        "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"record\":{\"kind\":\"w\",\"fields\":{\"theme\":\"T-01\",\"evidence_strategy\":[\"e\"],\"fitness\":{\"G-01\":1},\"ac\":[\"first ac\",\"second ac\"],\"hypothesis\":[\"h\"],\"goals\":[\"G-01\"],\"surface\":[\"src/a.jl\",\"src/b.jl\"]},\"status\":\"progress\",\"archived\":false,\"attrs\":{\"session_at\":\"2026-07-19T18:12:23Z\",\"t_created\":\"2026-07-19T18:12:14Z\",\"t_updated\":\"2026-07-19T18:12:23Z\",\"session\":\"tok-abc\"},\"id\":\"W-01\",\"cynefin\":\"clear\",\"title\":\"Alpha\",\"type\":\"feature\"}},\"diagnostics\":[]}"
     );
 }
 
@@ -295,19 +296,27 @@ fn status_json_match_and_stale_match_julia_ground_truth() {
     }
     std::fs::write(ctx.lockpath(), serialize(&st)).unwrap();
     ctx.json = true;
-    let r = cmd_status(&ctx, &[], &[("session".to_string(), "tok-abc".to_string())]);
-    assert_eq!(
-        r.out,
-        "{\"invariants\":{\"messages\":[],\"ok\":true},\"progress\":[{\"stale_for_agent\":false,\"id\":\"W-01\",\"title\":\"Alpha\",\"options_hint\":\"\",\"session_detail\":\"  session=tok-abc\",\"session\":\"tok-abc\"}],\"command\":\"status\",\"alignment_triggers\":[]}\n"
-    );
-    let r = cmd_status(
-        &ctx,
-        &[],
-        &[("session".to_string(), "someone-else".to_string())],
+    let r = complete_op_result(
+        "status",
+        true,
+        cmd_status(&ctx, &[], &[("session".to_string(), "tok-abc".to_string())]),
     );
     assert_eq!(
         r.out,
-        "{\"invariants\":{\"messages\":[],\"ok\":true},\"progress\":[{\"stale_for_agent\":true,\"id\":\"W-01\",\"title\":\"Alpha\",\"options_hint\":\"resume, revert, or handoff the claim\",\"session_detail\":\"  session=tok-abc  [!= this session]\",\"session\":\"tok-abc\"}],\"command\":\"status\",\"alignment_triggers\":[]}\n"
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":false,\"session_detail\":\"  session=tok-abc\",\"options_hint\":\"\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
+    );
+    let r = complete_op_result(
+        "status",
+        true,
+        cmd_status(
+            &ctx,
+            &[],
+            &[("session".to_string(), "someone-else".to_string())],
+        ),
+    );
+    assert_eq!(
+        r.out,
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":true,\"session_detail\":\"  session=tok-abc  [!= this session]\",\"options_hint\":\"resume, revert, or handoff the claim\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
     );
 }
 
@@ -375,27 +384,31 @@ fn diagnostic_and_usage_error_paths() {
 #[test]
 fn empty_state_outputs_match_julia_ground_truth() {
     let ctx = empty_ctx("empty");
-    let r = cmd_triage(&ctx, &[], &[]);
-    assert_eq!(r.out, "triage: no open work\n");
-    let r = cmd_list(&ctx, &["z".to_string()], &[]);
-    assert_eq!((r.code, r.out.as_str()), (0, ""));
-    let r = cmd_list(&ctx, &["k".to_string()], &[]);
-    assert_eq!((r.code, r.out.as_str()), (0, ""));
+    let r = complete_op_result("triage", false, cmd_triage(&ctx, &[], &[]));
+    assert_eq!(r.out, "rows: []\n");
+    let r = complete_op_result("list", false, cmd_list(&ctx, &["z".to_string()], &[]));
+    assert_eq!((r.code, r.out.as_str()), (0, "kind: z\nrows: []\n"));
+    let r = complete_op_result("list", false, cmd_list(&ctx, &["k".to_string()], &[]));
+    assert_eq!((r.code, r.out.as_str()), (0, "kind: k\nrows: []\n"));
     let mut ctxj = ctx.clone();
     ctxj.json = true;
-    let r = cmd_list(&ctxj, &["z".to_string()], &[]);
-    assert_eq!(r.out, "{\"kind\":\"z\",\"rows\":[],\"command\":\"list\"}\n");
-    let r = cmd_triage(&ctxj, &[], &[]);
-    assert_eq!(r.out, "{\"rows\":[],\"command\":\"triage\"}\n");
-    let r = cmd_status(&ctxj, &[], &[]);
+    let r = complete_op_result("list", true, cmd_list(&ctxj, &["z".to_string()], &[]));
+    assert_eq!(r.out, "{\"version\":1,\"command\":\"list\",\"exitCode\":0,\"data\":{\"kind\":\"z\",\"rows\":[]},\"diagnostics\":[]}");
+    let r = complete_op_result("triage", true, cmd_triage(&ctxj, &[], &[]));
+    assert_eq!(r.out, "{\"version\":1,\"command\":\"triage\",\"exitCode\":0,\"data\":{\"rows\":[]},\"diagnostics\":[]}");
+    let r = complete_op_result("status", true, cmd_status(&ctxj, &[], &[]));
     assert_eq!(
         r.out,
-        "{\"invariants\":{\"messages\":[],\"ok\":true},\"progress\":[],\"command\":\"status\",\"alignment_triggers\":[]}\n"
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
     );
-    let r = cmd_log(&ctxj, &[], &[]);
-    assert_eq!(r.out, "{\"rows\":[],\"command\":\"log\",\"limit\":200}\n");
-    let r = cmd_log(&ctxj, &[], &[("limit".to_string(), "-1".to_string())]);
-    assert_eq!(r.out, "{\"rows\":[],\"command\":\"log\",\"limit\":-1}\n");
+    let r = complete_op_result("log", true, cmd_log(&ctxj, &[], &[]));
+    assert_eq!(r.out, "{\"version\":1,\"command\":\"log\",\"exitCode\":0,\"data\":{\"limit\":200,\"rows\":[]},\"diagnostics\":[]}");
+    let r = complete_op_result(
+        "log",
+        true,
+        cmd_log(&ctxj, &[], &[("limit".to_string(), "-1".to_string())]),
+    );
+    assert_eq!(r.out, "{\"version\":1,\"command\":\"log\",\"exitCode\":0,\"data\":{\"limit\":-1,\"rows\":[]},\"diagnostics\":[]}");
 }
 
 #[test]

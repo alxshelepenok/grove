@@ -1,5 +1,5 @@
 use crate::abspath;
-use crate::cli::json_cli_out;
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
@@ -9,6 +9,7 @@ use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
 use crate::node_record::NodeRecord;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, OpResult, EXIT_ERR};
 use crate::parse::parse_strict;
 use crate::state_view::StateView;
@@ -519,15 +520,19 @@ pub fn cmd_diff(_ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Stri
             )
         }
     };
-    if _ctx.json() {
-        let mut pl = lock_structural_diff_payload_view(&st_ref.to_view(), &st_wt.to_view());
-        pl.insert("command".to_string(), JVal::Str("diff".to_string()));
-        pl.insert("since".to_string(), JVal::Str(git_ref.to_string()));
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(pl);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    r.out = print_lock_structural_diff_view(git_ref, &st_ref.to_view(), &st_wt.to_view());
-    r
+    let payload = lock_structural_diff_payload_view(&st_ref.to_view(), &st_wt.to_view());
+    let mut data = vec![(
+        "since".to_string(),
+        CommandValue::String(git_ref.to_string()),
+    )];
+    data.extend(
+        payload
+            .iter_pairs()
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value))),
+    );
+    complete_op_result(
+        "diff",
+        _ctx.json(),
+        OpResult::ok().with_data(CommandValue::dictionary(data)),
+    )
 }

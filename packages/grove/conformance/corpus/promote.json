@@ -134,8 +134,10 @@
         "--quiet"
       ],
       "exit": 3,
-      "stdout": "",
-      "stderr": "error INVARIANT Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
+      "stdout": "ok: false\nerrors:\n    -\n        severity: error\n        code: INVARIANT\n        text: Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
+      "julia_stdout": "",
+      "stderr": "",
+      "julia_stderr": "error INVARIANT Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -158,7 +160,8 @@
         "Y-01"
       ],
       "exit": 0,
-      "stdout": "y Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "stdout": "record:\n    kind: y\n    fields:\n        tags:\n            - auth\n            - seams\n        surface:\n            - src/auth.jl\n    status: proposed\n    archived: false\n    attrs:\n        origin_project: main\n        t_created: <ts>\n        t_updated: <ts>\n        origin_version: <ts>\n        origin_id: Y-01\n    id: Y-01\n    title: AuthNote\n",
+      "julia_stdout": "y Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
@@ -182,7 +185,8 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ok: true\nerrors: []\n",
+      "julia_stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
@@ -193,7 +197,8 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ok: true\nerrors: []\n",
+      "julia_stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"

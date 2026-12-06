@@ -97,8 +97,20 @@ fn strictable_lock(step: usize, wt_t_updated: bool) -> String {
 fn fixture_diff_text_golden() {
     let sc = corpus_json("diff-repair");
     let (st_ref, st_wt) = fixture_states();
+    let payload = lock_structural_diff_payload(&st_ref, &st_wt);
+    let mut entries = vec![(
+        "since".to_string(),
+        CommandValue::String("HEAD".to_string()),
+    )];
+    entries.extend(
+        payload
+            .iter_pairs()
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value))),
+    );
+    let result =
+        CommandResult::new("diff", 0, CommandValue::dictionary(entries), Vec::new()).unwrap();
     assert_eq!(
-        print_lock_structural_diff("HEAD", &st_ref, &st_wt),
+        result.render(&NestedTextResultRenderer),
         step_field(&sc, 12, "stdout")
     );
 }
@@ -107,10 +119,22 @@ fn fixture_diff_text_golden() {
 fn fixture_diff_json_golden() {
     let sc = corpus_json("diff-repair");
     let (st_ref, st_wt) = fixture_states();
-    let mut pl = lock_structural_diff_payload(&st_ref, &st_wt);
-    pl.insert("command".to_string(), JVal::Str("diff".to_string()));
-    pl.insert("since".to_string(), JVal::Str("HEAD".to_string()));
-    assert_eq!(json_cli_out(pl), step_field(&sc, 13, "stdout"));
+    let payload = lock_structural_diff_payload(&st_ref, &st_wt);
+    let mut entries = vec![(
+        "since".to_string(),
+        CommandValue::String("HEAD".to_string()),
+    )];
+    entries.extend(
+        payload
+            .iter_pairs()
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value))),
+    );
+    let result =
+        CommandResult::new("diff", 0, CommandValue::dictionary(entries), Vec::new()).unwrap();
+    assert_eq!(
+        result.render(&JsonResultRenderer),
+        step_field(&sc, 13, "stdout")
+    );
 }
 
 #[test]

@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 64 | validated B 1 · answered Q 6 · accepted D 37 · active Discovery 20 |
-| V (uncertainty) | 14 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 5 |
+| V (uncertainty) | 13 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 4 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 15 | 4 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 4 |
+| A-03 | Rust core | 15 | 3 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 3 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -85,7 +85,7 @@
 | W-245 | feature | Represent validation findings as command data | G-53 | clear | ⊤ | done |  |
 | W-246 | feature | Validate mutations by comparing before and candidate findings | G-53 | complicated | ⊤ | done |  |
 | W-247 | feature | Replace packet Markdown with structured command data | G-53 | complicated | ⊤ | done |  |
-| W-248 | feature | Migrate read and report commands to canonical results | G-53 | complicated | ⊤ | ready | ★ |
+| W-248 | feature | Migrate read and report commands to canonical results | G-53 | complicated | ⊤ | done |  |
 | W-249 | feature | Migrate mutation commands to canonical results | G-53 | complicated | ⊤ | ready | ★ |
 | W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | ready | ★ |
 | W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | ready | ★ |
@@ -293,7 +293,7 @@ graph TD
   W_245["W-245: Represent validation findings as command data"]:::done
   W_246["W-246: Validate mutations by comparing before and candidate findings"]:::done
   W_247["W-247: Replace packet Markdown with structured command data"]:::done
-  W_248["W-248: Migrate read and report commands to canonical results"]:::ready,critical
+  W_248["W-248: Migrate read and report commands to canonical results"]:::done
   W_249["W-249: Migrate mutation commands to canonical results"]:::ready,critical
   W_250["W-250: Align MCP tools with canonical command results"]:::ready,critical
   W_251["W-251: Mirror canonical command results in Julia"]:::ready,critical
@@ -722,7 +722,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_248,W_249,W_250,W_251 critical
+  class W_249,W_250,W_251 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

@@ -74,6 +74,22 @@ fn mask_ts(s: &str) -> String {
     out
 }
 
+fn render_stats(payload: &JuliaDict, json: bool) -> String {
+    let data = CommandValue::dictionary(
+        payload
+            .iter_pairs()
+            .filter(|(key, _)| key.as_str() != "command")
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+            .collect(),
+    );
+    let result = CommandResult::new("stats", 0, data, Vec::new()).unwrap();
+    if json {
+        result.render(&JsonResultRenderer)
+    } else {
+        result.render(&NestedTextResultRenderer)
+    }
+}
+
 #[test]
 fn corpus_stats_scripted_text_and_json() {
     let sc = corpus_json("stats-scripted");
@@ -89,9 +105,12 @@ fn corpus_stats_scripted_text_and_json() {
         recs.push(parse_json(&retimed).expect("retimed line parses"));
     }
     let out = compute_stats(&st, &recs, NOW);
-    assert_eq!(mask_ts(&out.text), step_field(&sc, 18, "stdout"));
     assert_eq!(
-        mask_ts(&json_cli_out(out.payload)),
+        mask_ts(&render_stats(&out.payload, false)),
+        step_field(&sc, 18, "stdout")
+    );
+    assert_eq!(
+        mask_ts(&render_stats(&out.payload, true)),
         step_field(&sc, 19, "stdout")
     );
 }
@@ -304,12 +323,18 @@ fn cmd_stats_text_and_json_match_compute() {
     let ctx = CliCtx::new(d.to_string_lossy().into_owned());
     let r = cmd_stats(&ctx, &[], &[]);
     assert_eq!(r.code, EXIT_OK);
-    assert_eq!(r.out, compute_stats(&st, &recs, NOW).text);
+    assert_eq!(
+        r.out,
+        render_stats(&compute_stats(&st, &recs, NOW).payload, false)
+    );
     let mut jctx = CliCtx::new(d.to_string_lossy().into_owned());
     jctx.json = true;
     let r2 = cmd_stats(&jctx, &[], &[]);
     assert_eq!(r2.code, EXIT_OK);
-    assert_eq!(r2.out, json_cli_out(compute_stats(&st, &recs, NOW).payload));
+    assert_eq!(
+        r2.out,
+        render_stats(&compute_stats(&st, &recs, NOW).payload, true)
+    );
 }
 
 fn pobj<'a>(d: &'a JuliaDict, key: &str) -> &'a JuliaDict {

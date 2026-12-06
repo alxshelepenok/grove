@@ -1,6 +1,7 @@
 use crate::abspath;
 use crate::algebra::treewidth_upper;
-use crate::cli::{journal_session_token, json_cli_out, load, persist_journal};
+use crate::cli::{journal_session_token, load, persist_journal};
+use crate::command_result::CommandValue;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
 use crate::journal::{
@@ -11,6 +12,7 @@ use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
 use crate::node::Node;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, OpResult, EXIT_ERR};
 use crate::status::listnodes;
 use crate::{GraphRead, NodeRead};
@@ -414,40 +416,13 @@ pub fn cmd_gate(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Strin
     };
     let mut r = OpResult::ok();
     r.diags.extend_from_slice(outcome.diagnostics());
-    if ctx.json() {
-        r.out = json_cli_out(gate_json_payload(&rep));
-        return r;
-    }
-    let baseline = rep
-        .baseline
-        .as_ref()
-        .map(|b| b.ts.as_str())
-        .unwrap_or("none");
-    r.out.push_str(&format!("baseline: {baseline}\n"));
-    let sign = if rep.tw_delta >= 0 { "+" } else { "" };
-    r.out.push_str(&format!(
-        "treewidth: {} (Δ {sign}{})\n",
-        rep.tw_now, rep.tw_delta
-    ));
-    r.out
-        .push_str(&format!("done since baseline: {}\n", rep.dones));
-    r.out.push_str(&format!("due: {}\n", rep.due));
-    if rep.overflows.is_empty() && rep.invalidated.is_empty() && rep.accepted.is_empty() {
-        r.out.push_str("would distill: none\n");
-        return r;
-    }
-    r.out.push_str("would distill:\n");
-    for (wid, paths) in &rep.overflows {
-        r.out
-            .push_str(&format!("- overflow {wid}: {}\n", paths.join(", ")));
-    }
-    for b in &rep.invalidated {
-        r.out
-            .push_str(&format!("- invalidated {}: {}\n", b.id, b.title));
-    }
-    for d in &rep.accepted {
-        r.out
-            .push_str(&format!("- accepted {}: {}\n", d.id, d.title));
-    }
-    r
+    let payload = gate_json_payload(&rep);
+    r.data = Some(Box::new(CommandValue::dictionary(
+        payload
+            .iter_pairs()
+            .filter(|(key, _)| key.as_str() != "command")
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+            .collect(),
+    )));
+    complete_op_result("gate", ctx.json(), r)
 }

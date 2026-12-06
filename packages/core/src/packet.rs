@@ -2,19 +2,16 @@ use crate::algebra::{
     asks_of, backward_cone, bchain, contraction_order, critical_path, forward_cone, goal_fragility,
     goals_of, impact, implements_of, relevant_discoveries,
 };
-use crate::cli::{json_cli_out, load};
-use crate::command_result::{
-    CommandResult, CommandValue, JsonResultRenderer, NestedTextResultRenderer,
-};
+use crate::cli::load;
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown, ready};
 use crate::execution_context::CommandContext;
 use crate::ids::id_cmp;
-use crate::json_value::JVal;
-use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
 use crate::node::Node;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_NOTFOUND};
 use crate::state::State;
 use std::collections::BTreeSet;
@@ -210,12 +207,9 @@ pub fn packet_cone(st: &State, w: &Node, depth: usize, maxcount: usize) -> Comma
             CommandValue::Bool(back.truncated || fwd.truncated),
         ),
         ("depth".to_string(), CommandValue::Integer(depth as i64)),
-        (
-            "maximum".to_string(),
-            CommandValue::Integer(maxcount as i64),
-        ),
+        ("max".to_string(), CommandValue::Integer(maxcount as i64)),
         ("fragility".to_string(), CommandValue::List(fragility)),
-        ("discoveries".to_string(), summaries(&discoveries)),
+        ("relevant_discoveries".to_string(), summaries(&discoveries)),
     ])
 }
 
@@ -224,21 +218,6 @@ fn with_cone(mut data: CommandValue, cone: CommandValue) -> CommandValue {
         entries.push(("cone".to_string(), cone));
     }
     data
-}
-
-fn render_packet_result(
-    ctx: &impl CommandContext,
-    command: &str,
-    data: CommandValue,
-    diagnostics: Vec<Diagnostic>,
-) -> String {
-    let result =
-        CommandResult::new(command, 0, data, diagnostics).expect("packet command result is valid");
-    if ctx.json() {
-        result.render(&JsonResultRenderer)
-    } else {
-        result.render(&NestedTextResultRenderer)
-    }
 }
 
 pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -262,30 +241,30 @@ pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Str
             .cmp(&(b.0, b.1))
             .then_with(|| id_cmp(&a.2.id, &b.2.id))
     });
-    let rs: Vec<&Node> = rs.into_iter().map(|(_, _, w)| w).collect();
-    let mut r = OpResult::ok();
-    if ctx.json() {
-        let items: Vec<JVal> = rs
-            .iter()
-            .map(|w| {
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("id".to_string(), JVal::Str(w.id.clone())),
-                    ("title".to_string(), JVal::Str(w.title.clone())),
-                    ("critical".to_string(), JVal::Bool(cp.contains(&w.id))),
-                ]))
-            })
-            .collect();
-        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("ready".to_string())),
-            ("items".to_string(), JVal::Arr(items)),
-        ]));
-        return r;
-    }
-    for w in &rs {
-        let flag = if cp.contains(&w.id) { " [crit]" } else { "" };
-        r.out.push_str(&format!("{}  {}{}\n", w.id, w.title, flag));
-    }
-    r
+    let items = rs
+        .into_iter()
+        .map(|(_, _, work)| {
+            CommandValue::dictionary(vec![
+                ("id".to_string(), CommandValue::String(work.id.clone())),
+                (
+                    "title".to_string(),
+                    CommandValue::String(work.title.clone()),
+                ),
+                (
+                    "critical".to_string(),
+                    CommandValue::Bool(cp.contains(&work.id)),
+                ),
+            ])
+        })
+        .collect();
+    complete_op_result(
+        "ready",
+        ctx.json(),
+        OpResult::ok().with_data(CommandValue::dictionary(vec![(
+            "items".to_string(),
+            CommandValue::List(items),
+        )])),
+    )
 }
 
 pub fn cmd_next(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -296,22 +275,22 @@ pub fn cmd_next(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Stri
     let rs = ready(&st);
     if rs.is_empty() {
         let mut result = OpResult::ok();
-        result.out = render_packet_result(
-            ctx,
-            "next",
-            CommandValue::Null,
-            vec![Diagnostic::info(Code::Operational, "no ready work items")],
-        );
-        return result;
+        result.data = Some(Box::new(CommandValue::Null));
+        result
+            .diags
+            .push(Diagnostic::info(Code::Operational, "no ready work items"));
+        return complete_op_result("next", ctx.json(), result);
     }
     let cp: BTreeSet<String> = critical_path(&st).into_iter().collect();
     let pick = match rs.iter().find(|w| cp.contains(&w.id)) {
         Some(w) => *w,
         None => rs[0],
     };
-    let mut result = OpResult::ok();
-    result.out = render_packet_result(ctx, "next", packet(&st, pick), Vec::new());
-    result
+    complete_op_result(
+        "next",
+        ctx.json(),
+        OpResult::ok().with_data(packet(&st, pick)),
+    )
 }
 
 pub fn cmd_packet(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
@@ -367,7 +346,5 @@ pub fn cmd_packet(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Stri
     } else {
         packet(&st, n)
     };
-    let mut result = OpResult::ok();
-    result.out = render_packet_result(ctx, "packet", data, Vec::new());
-    result
+    complete_op_result("packet", ctx.json(), OpResult::ok().with_data(data))
 }

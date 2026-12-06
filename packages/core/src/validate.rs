@@ -84,6 +84,7 @@ fn render_result(
         diags: Vec::new(),
         raw_err: String::new(),
         journal: Vec::new(),
+        data: None,
     }
 }
 
@@ -130,6 +131,7 @@ pub(crate) fn json_diagnostics_result(code: i32, diagnostics: Vec<Diagnostic>) -
         diags: Vec::new(),
         raw_err: String::new(),
         journal: Vec::new(),
+        data: None,
     }
 }
 

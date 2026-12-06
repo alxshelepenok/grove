@@ -1012,22 +1012,23 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `impact`         | `id`, `successors`.                                                                                              |
 | `path`           | `chain`.                                                                                                         |
 | `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `dor`.                                                                  |
-| `show`           | `record` with `kind`, `ID`, `title`, `status`, optional `archive`/type/Cynefin, attrs, fields.                   |
+| `show`           | `record` with `kind`, `id`, `title`, `status`, `archived`, optional `type`/`cynefin`, `attrs`, and `fields`.     |
 | `list`           | `kind`, `rows`, optional `filter_*`.                                                                             |
 | `log`            | `limit`, `rows:[{ts,sort,line}]`, optional `id_filter`.                                                          |
 | `gate`           | `baseline`, `tw_now`, `tw_delta`, `dones`, `due`, `overflows`, `invalidated`, `accepted`, `empty`, `theta`, `n`. |
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
 | `check`          | `ok`, `errors`.                                                                                                  |
-| `validate`       | `ok`, `validators:[{name,status,diagnostics}]`, `diagnostics`.                                                   |
+| `validate`       | `validators:[{name,status,details}]`.                                                                            |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
 | `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
 | `projects`       | `projects`.                                                                                                      |
+| `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |
 
-Packet `cone` contains `backward`, `order`, `forward`, `fragility`,
-`relevant_discoveries`, `truncated`, `depth`, and `max`. `fragility` entries
-contain `goal` and `paths`.
+Packet `cone` contains `backward`, `order`, `forward`, `truncated`, `depth`,
+`max`, `fragility`, and `relevant_discoveries`. `fragility` entries contain
+`goal` and `paths`.
 
 `stats` returns `records`, `mutations`, `cycle_time`, `dor`, `bets`,
 `discovery`, `gates`, `undo`, `audit`, `rework`, `distill_yield`, `surprise`,

@@ -1,5 +1,6 @@
 use crate::archive::exclusive_archive_ids;
-use crate::cli::{json_cli_out, load};
+use crate::cli::load;
+use crate::command_result::CommandValue;
 use crate::execution_context::CommandContext;
 use crate::journal::{journal_apply_inverse, journal_read_nonempty_pairs, journal_record_mutation};
 use crate::json_number::{julia_float_repr, julia_num_repr, julia_round_digits2};
@@ -7,6 +8,7 @@ use crate::json_parse::Json;
 use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
+use crate::ops::complete_op_result;
 use crate::ops::OpResult;
 use crate::render::content_health_sums;
 use crate::state::State;
@@ -1203,11 +1205,15 @@ pub fn cmd_stats(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Str
     };
     let (_, recs) = journal_read_nonempty_pairs(&ctx.journalpath());
     let out = compute_stats(&st, &recs, &utc_stamp_second());
-    let mut r = OpResult::ok();
-    r.out = if ctx.json() {
-        json_cli_out(out.payload)
-    } else {
-        out.text
-    };
-    r
+    complete_op_result(
+        "stats",
+        ctx.json(),
+        OpResult::ok().with_data(CommandValue::dictionary(
+            out.payload
+                .iter_pairs()
+                .filter(|(key, _)| key.as_str() != "command")
+                .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+                .collect(),
+        )),
+    )
 }

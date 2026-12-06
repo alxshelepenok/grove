@@ -6,7 +6,8 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "projects: []\n",
+      "julia_stdout": "",
       "stderr": "",
       "lock": null,
       "journal": null
@@ -27,7 +28,8 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\n",
+      "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n",
+      "julia_stdout": "main\t<root>\t<ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -49,7 +51,8 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
+      "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n    -\n        name: other\n        path: <root2>\n        created: <ts>\n        last_opened: <ts>\n",
+      "julia_stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -60,7 +63,8 @@
         "--json"
       ],
       "exit": 0,
-      "stdout": "{\"command\":\"projects\",\"projects\":[{\"name\":\"main\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root>\"},{\"name\":\"other\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root2>\"}]}\n",
+      "stdout": "{\"version\":1,\"command\":\"projects\",\"exitCode\":0,\"data\":{\"projects\":[{\"name\":\"main\",\"path\":\"<root>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"},{\"name\":\"other\",\"path\":\"<root2>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"}]},\"diagnostics\":[]}",
+      "julia_stdout": "{\"command\":\"projects\",\"projects\":[{\"name\":\"main\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root>\"},{\"name\":\"other\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root2>\"}]}\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -135,8 +139,10 @@
         "Y-01"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: not found Y-01\n",
+      "julia_stdout": "",
+      "stderr": "",
+      "julia_stderr": "error INTERFACE not found Y-01\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
     },
@@ -173,8 +179,10 @@
         "Y-01"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: not found Y-01\n",
+      "julia_stdout": "",
+      "stderr": "",
+      "julia_stderr": "error INTERFACE not found Y-01\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
     },
@@ -183,7 +191,8 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
+      "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n    -\n        name: other\n        path: <root2>\n        created: <ts>\n        last_opened: <ts>\n",
+      "julia_stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"

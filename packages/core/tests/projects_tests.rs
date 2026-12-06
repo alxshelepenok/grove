@@ -485,12 +485,12 @@ fn malformed_registry_warning() {
         "malformed registry, registry features are disabled",
         vec![("path".to_string(), registry_path().display().to_string())],
     );
-    let want = want_diag.render();
     let ctx = CliCtx::new(dir.to_string_lossy().into_owned());
     let r = cmd_projects(&ctx, &[], &[]);
     assert_eq!(r.code, 0);
-    assert_eq!(r.out, "");
-    assert_eq!(r.err_rendered(false), format!("{want}\n"));
+    assert!(r.out.contains("projects: []\n"));
+    assert!(r.out.contains(&format!("text: {}", want_diag.text)));
+    assert_eq!(r.err_rendered(false), "");
     let jctx = CliCtx {
         root: ctx.root.clone(),
         quiet: false,
@@ -499,8 +499,11 @@ fn malformed_registry_warning() {
     };
     let r = cmd_projects(&jctx, &[], &[]);
     assert_eq!(r.code, 0);
-    assert_eq!(r.out, "{\"command\":\"projects\",\"projects\":[]}\n");
-    assert_eq!(r.err_rendered(false), format!("{want}\n"));
+    let value: serde_json::Value = serde_json::from_str(&r.out).unwrap();
+    assert_eq!(value["command"], "projects");
+    assert_eq!(value["data"]["projects"], serde_json::json!([]));
+    assert_eq!(value["diagnostics"][0]["text"], want_diag.text);
+    assert_eq!(r.err_rendered(false), "");
     let root = dir.join("main");
     std::fs::create_dir_all(root.join(".grove")).unwrap();
     std::fs::write(root.join(".grove").join("state.lock"), "").unwrap();

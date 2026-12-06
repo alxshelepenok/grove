@@ -353,27 +353,36 @@ function print_drift(name, i, args, field, expected::String, actual::String)::No
     nothing
 end
 
-function verify_scenario(sc, recs, fixed::String)::Bool
+expected_field(step, field) = get(step, "julia_" * field, step[field])
+
+function verify_scenario(sc, recs, fixed::String; report::Bool=true)::Bool
     d = JSON.parse(fixed)
-    println("drift in scenario $(sc.name)")
+    report && println("drift in scenario $(sc.name)")
     steps = d["steps"]
+    ok = length(recs) == length(steps)
     for (i, rec) in enumerate(recs)
         i > length(steps) && break
         fs = steps[i]
         got = Dict{String,Any}(rec)
-        String.(fs["args"]) == got["args"] ||
+        args_match = String.(fs["args"]) == got["args"]
+        exit_match = fs["exit"] == got["exit"]
+        ok &= args_match && exit_match
+        report && !args_match &&
             println("  step $i args differ: fixture $(fs["args"]) live $(got["args"])")
-        fs["exit"] == got["exit"] ||
+        report && !exit_match &&
             println("  step $i exit: expected $(fs["exit"]) got $(got["exit"])")
         for field in ("stdout", "stderr", "lock", "journal")
-            want = fs[field] === nothing ? "" : fs[field]
+            expected = expected_field(fs, field)
+            want = expected === nothing ? "" : expected
             live = got[field] === nothing ? "" : got[field]
-            want == live || print_drift(sc.name, i, fs["args"], field, want, live)
+            matches = want == live
+            ok &= matches
+            report && !matches && print_drift(sc.name, i, fs["args"], field, want, live)
         end
     end
-    length(recs) == length(steps) ||
+    report && length(recs) != length(steps) &&
         println("  step count: expected $(length(steps)) got $(length(recs))")
-    false
+    ok
 end
 
 function verify_all()::Bool
@@ -392,11 +401,12 @@ function verify_all()::Bool
             continue
         end
         recs = run_scenario(sc)
-        live = fixture_text(sc, recs)
-        if live == read(fp, String)
+        fixed = read(fp, String)
+        if verify_scenario(sc, recs, fixed; report=false)
             println("ok $(sc.name) ($(length(recs)) steps)")
         else
-            ok = verify_scenario(sc, recs, read(fp, String))
+            verify_scenario(sc, recs, fixed)
+            ok = false
         end
     end
     println(ok ? "conformance: $n scenarios green" : "conformance: drift detected")

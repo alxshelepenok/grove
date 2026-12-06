@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:c1b1669266967ab4f9be287b0c8302dfff262bf76aad95ff54f0427b8196aa9c
+# checksum: sha256:4a361fb9102a909052d753749220d20d3f5bf95dd584a6ba9d80e340e441ed3e
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -931,7 +931,7 @@ w W-247 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-248 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T01:37:42Z "Migrate read and report commands to canonical results"
+w W-248 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:31Z t_updated=2026-12-06T06:40:35Z "Migrate read and report commands to canonical results"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src, packages/core/tests, packages/grove/conformance, docs/specification.md
@@ -945,6 +945,11 @@ w W-248 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Replay success, empty, warning, invariant-failure, interface-failure, and system-failure fixtures for every migrated command in NestedText and JSON.
     | Compare semantic values and ordering against existing behavior, search for legacy renderers, and run full Rust, formatting, lint, coupling, and conformance suites.
+  evidence:
+    | AC 1: Rust golden/corpus tests and the 39-scenario conformance replay preserved command values and ordering while canonical NestedText and versioned JSON replaced legacy command output.
+    | AC 2: Warning and failure fixtures rendered diagnostics once in canonical JSON and NestedText, while validator findings remained in `data.validators[].details`.
+    | AC 3: CLI help, specification, MCP tests, and conformance fixtures consistently enumerate the canonical read schemas, including `validate`.
+    | AC 4: All fifteen listed read/report commands construct typed data and passed canonical NestedText and JSON verification.
   plan:
     | Migrate commands in small families onto typed data builders, reuse shared renderers, update schema documentation, and refresh conformance after each family.
   why:

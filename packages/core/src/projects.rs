@@ -2,6 +2,7 @@ use crate::api_compat::new_node;
 use crate::api_compat::next_id;
 use crate::api_compat::stamp_new_node;
 use crate::cli::{journal_session_token, json_cli_out, load};
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
@@ -9,6 +10,7 @@ use crate::journal::{jinv_rm_node, stamp_journal_session, wrap_journal_record};
 use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_GUARD, EXIT_NOTFOUND};
 use crate::renumber::glossary_terms;
 use crate::status::listnodes;
@@ -355,30 +357,25 @@ pub fn cmd_projects(
             Vec::new()
         }
     };
-    if ctx.json() {
-        let entries: Vec<JVal> = reg
-            .iter()
-            .map(|e| {
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("name".to_string(), JVal::Str(e.name.clone())),
-                    ("path".to_string(), JVal::Str(e.path.clone())),
-                    ("created".to_string(), JVal::Str(e.created.clone())),
-                    ("last_opened".to_string(), JVal::Str(e.last_opened.clone())),
-                ]))
-            })
-            .collect();
-        r.out
-            .push_str(&json_cli_out(JuliaDictStorage::from_pairs(vec![
-                ("command".to_string(), JVal::Str("projects".to_string())),
-                ("projects".to_string(), JVal::Arr(entries)),
-            ])));
-        return r;
-    }
-    for e in &reg {
-        r.out
-            .push_str(&format!("{}\t{}\t{}\n", e.name, e.path, e.last_opened));
-    }
-    r
+    let entries = reg
+        .into_iter()
+        .map(|entry| {
+            CommandValue::dictionary(vec![
+                ("name".to_string(), CommandValue::String(entry.name)),
+                ("path".to_string(), CommandValue::String(entry.path)),
+                ("created".to_string(), CommandValue::String(entry.created)),
+                (
+                    "last_opened".to_string(),
+                    CommandValue::String(entry.last_opened),
+                ),
+            ])
+        })
+        .collect();
+    r.data = Some(Box::new(CommandValue::dictionary(vec![(
+        "projects".to_string(),
+        CommandValue::List(entries),
+    )])));
+    complete_op_result("projects", ctx.json(), r)
 }
 
 pub fn cmd_promote(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
@@ -462,6 +459,7 @@ pub fn cmd_promote(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
                 diags,
                 raw_err: String::new(),
                 journal: Vec::new(),
+                data: None,
             }
         }
     }

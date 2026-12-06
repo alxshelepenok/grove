@@ -677,20 +677,23 @@ fn structured_results_carry_primary_output_without_content() {
 
     let status = call(&mut s, 13, "status", serde_json::json!({}));
     let status_output = structured_of(&status)["output"].as_str().unwrap();
-    assert!(status_output.starts_with("# Status\n"));
+    assert!(status_output.starts_with("progress:"), "{status_output}");
     assert_eq!(status_output, text_of(&status));
 
     let check = call(&mut s, 14, "check", serde_json::json!({}));
-    assert!(structured_of(&check)["output"].is_null());
-    assert_eq!(
-        structured_of(&check)["diagnostics"][0]["code"],
-        "OPERATIONAL"
-    );
-    assert_eq!(text_of(&check), "info OPERATIONAL ok");
+    assert_eq!(structured_of(&check)["output"], "ok: true\nerrors: []");
+    assert!(structured_of(&check)["diagnostics"]
+        .as_array()
+        .unwrap()
+        .is_empty());
+    assert_eq!(text_of(&check), "ok: true\nerrors: []");
 
     let missing = call(&mut s, 15, "show", serde_json::json!({"id": "A-99"}));
     assert!(is_error(&missing));
-    assert!(structured_of(&missing)["output"].is_null());
+    assert_eq!(
+        structured_of(&missing)["output"].as_str().unwrap(),
+        text_of(&missing)
+    );
     assert_eq!(structured_of(&missing)["exitCode"], 5);
     assert_eq!(
         structured_of(&missing)["diagnostics"][0]["code"],
@@ -877,7 +880,7 @@ fn tools_call_maps_arguments_to_cli() {
     assert!(text_of(&v).contains("ok"), "{}", text_of(&v));
     let v = call(&mut s, 22, "stats", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
-    assert!(text_of(&v).contains("cycle time"), "{}", text_of(&v));
+    assert!(text_of(&v).contains("cycle_time:"), "{}", text_of(&v));
 }
 
 #[test]
@@ -1003,7 +1006,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
 
     let v = call(&mut s, 16, "check", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
-    assert_eq!(text_of(&v), "info OPERATIONAL ok");
+    assert_eq!(text_of(&v), "ok: true\nerrors: []");
 }
 
 #[test]
@@ -1077,7 +1080,11 @@ fn scripted_session_drives_full_work_loop() {
     s.session = "mcp-other-session".to_string();
     let v = step(&mut s, "status", serde_json::json!({}));
     let status = text_of(&v);
-    assert!(status.contains("options: resume, revert, or handoff the claim for W-01"));
+    assert!(status.contains("id: W-01"), "{status}");
+    assert!(
+        status.contains("options_hint: resume, revert, or handoff the claim"),
+        "{status}"
+    );
     assert!(!status.contains("grove resume"), "{status}");
     s.session = token.to_string();
     let v = step(
@@ -1163,8 +1170,8 @@ fn binary_smoke_ndjson_session() {
     let check = &parsed[4];
     assert_eq!(check["result"]["isError"], false);
     let check_text = check["result"]["content"][0]["text"].as_str().unwrap();
-    assert_eq!(check_text, "info OPERATIONAL ok");
-    assert!(structured_of(check)["output"].is_null());
+    assert_eq!(check_text, "ok: true\nerrors: []");
+    assert_eq!(structured_of(check)["output"], "ok: true\nerrors: []");
     assert_structured_envelope(&parsed[3]);
     assert_structured_envelope(check);
 }

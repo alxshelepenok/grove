@@ -1,8 +1,9 @@
 use crate::api_compat::{
     alignment_triggers, progress_has_session_record, progress_session_display_stale,
-    serialize_node_string, session_claim_age_stale, session_token_matches,
+    session_claim_age_stale, session_token_matches,
 };
-use crate::cli::{eff_token, json_cli_out, load};
+use crate::cli::{eff_token, load};
+use crate::command_result::CommandValue;
 use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown};
 use crate::execution_context::CommandContext;
@@ -28,6 +29,16 @@ fn julia_dict_copy(pairs: impl Iterator<Item = (String, JVal)>) -> JuliaDictStor
         stage2.insert(k.clone(), v.clone());
     }
     stage2
+}
+
+fn command_data(entries: JuliaDictStorage<JVal>) -> CommandValue {
+    CommandValue::dictionary(
+        entries
+            .iter_pairs()
+            .filter(|(key, _)| key.as_str() != "command")
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+            .collect(),
+    )
 }
 
 fn json_field_value(kind: Kind, fname: &str, v: &FieldValue) -> JVal {
@@ -97,25 +108,10 @@ pub fn cmd_deps(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, Strin
         Err(e) => return e,
     };
     let pred = crate::algebra::deps(&st, &pos[0]);
-    if ctx.json() {
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("deps".to_string())),
-            ("id".to_string(), JVal::Str(pos[0].clone())),
-            (
-                "predecessors".to_string(),
-                JVal::Arr(pred.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in pred {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(pos[0].clone())),
+        ("predecessors".to_string(), CommandValue::strings(pred)),
+    ]))
 }
 
 pub fn cmd_impact(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -127,25 +123,10 @@ pub fn cmd_impact(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, Str
         Err(e) => return e,
     };
     let succ = crate::algebra::impact(&st, &pos[0]);
-    if ctx.json() {
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("impact".to_string())),
-            ("id".to_string(), JVal::Str(pos[0].clone())),
-            (
-                "successors".to_string(),
-                JVal::Arr(succ.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in succ {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(pos[0].clone())),
+        ("successors".to_string(), CommandValue::strings(succ)),
+    ]))
 }
 
 pub fn cmd_path(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -154,24 +135,10 @@ pub fn cmd_path(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Stri
         Err(e) => return e,
     };
     let chain = crate::algebra::critical_path(&st);
-    if ctx.json() {
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("path".to_string())),
-            (
-                "chain".to_string(),
-                JVal::Arr(chain.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in chain {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![(
+        "chain".to_string(),
+        CommandValue::strings(chain),
+    )]))
 }
 
 pub fn cmd_triage(
@@ -184,46 +151,30 @@ pub fn cmd_triage(
         Err(e) => return e,
     };
     let rows = crate::algebra::triage_rows(&st);
-    if ctx.json() {
-        let jr: Vec<JVal> = rows
-            .iter()
-            .map(|r| {
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("w".to_string(), JVal::Str(r.w.clone())),
-                    ("title".to_string(), JVal::Str(r.title.clone())),
-                    ("coverage".to_string(), JVal::Float(r.cov)),
-                    ("declared".to_string(), JVal::Bool(r.declared)),
-                    ("uncertainty".to_string(), JVal::Int(r.uncertainty)),
-                    ("fragile".to_string(), JVal::Bool(r.fragile)),
-                    ("suggestion".to_string(), JVal::Str(r.suggestion.clone())),
-                ]))
-            })
-            .collect();
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("triage".to_string())),
-            ("rows".to_string(), JVal::Arr(jr)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    if rows.is_empty() {
-        r.out.push_str("triage: no open work\n");
-        return r;
-    }
-    r.out.push_str("W\tcov\t\u{03c7}\tfragile\tsuggestion\n");
-    for row in rows {
-        r.out.push_str(&format!(
-            "{}\t{:.2}\t{}\t{}\t{}\n",
-            row.w,
-            row.cov,
-            row.uncertainty,
-            if row.fragile { "yes" } else { "no" },
-            row.suggestion
-        ));
-    }
-    r
+    let values = rows
+        .into_iter()
+        .map(|row| {
+            CommandValue::dictionary(vec![
+                ("work".to_string(), CommandValue::String(row.w)),
+                ("title".to_string(), CommandValue::String(row.title)),
+                ("coverage".to_string(), CommandValue::Float(row.cov)),
+                ("declared".to_string(), CommandValue::Bool(row.declared)),
+                (
+                    "uncertainty".to_string(),
+                    CommandValue::Integer(row.uncertainty),
+                ),
+                ("fragile".to_string(), CommandValue::Bool(row.fragile)),
+                (
+                    "suggestion".to_string(),
+                    CommandValue::String(row.suggestion),
+                ),
+            ])
+        })
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![(
+        "rows".to_string(),
+        CommandValue::List(values),
+    )]))
 }
 
 pub fn cmd_dor(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -241,45 +192,21 @@ pub fn cmd_dor(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String
             &format!("not found {}", pos[0]),
         );
     };
-    if ctx.json() {
-        let conj: Vec<JVal> = dor_breakdown(&st, n, false)
-            .into_iter()
-            .map(|(label, ok, detail)| {
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("label".to_string(), JVal::Str(label)),
-                    ("ok".to_string(), JVal::Bool(ok)),
-                    ("detail".to_string(), JVal::Str(detail)),
-                ]))
-            })
-            .collect();
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("dor".to_string())),
-            ("work".to_string(), JVal::Str(n.id.clone())),
-            ("conjuncts".to_string(), JVal::Arr(conj)),
-            ("dor".to_string(), JVal::Bool(dor(&st, n, false))),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut out = format!("{} DoR:\n", n.id);
-    for (label, ok, detail) in dor_breakdown(&st, n, false) {
-        let sym = if ok { "\u{22a4}" } else { "\u{22a5}" };
-        if detail.is_empty() {
-            out.push_str(&format!("  {}  {}\n", sym, label));
-        } else {
-            out.push_str(&format!("  {}  {}  \u{2192} {}\n", sym, label, detail));
-        }
-    }
-    let overall = if dor(&st, n, false) {
-        "\u{22a4}"
-    } else {
-        "\u{22a5}"
-    };
-    out.push_str(&format!("result: {}\n", overall));
-    let mut r = OpResult::ok();
-    r.out = out;
-    r
+    let conjuncts = dor_breakdown(&st, n, false)
+        .into_iter()
+        .map(|(label, ok, detail)| {
+            CommandValue::dictionary(vec![
+                ("label".to_string(), CommandValue::String(label)),
+                ("ok".to_string(), CommandValue::Bool(ok)),
+                ("detail".to_string(), CommandValue::String(detail)),
+            ])
+        })
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("work".to_string(), CommandValue::String(n.id.clone())),
+        ("conjuncts".to_string(), CommandValue::List(conjuncts)),
+        ("dor".to_string(), CommandValue::Bool(dor(&st, n, false))),
+    ]))
 }
 
 pub fn cmd_show(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
@@ -297,14 +224,7 @@ pub fn cmd_show(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, Strin
             &format!("not found {}", pos[0]),
         );
     };
-    if ctx.json() {
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(json_node_snapshot(n));
-        return r;
-    }
-    let mut r = OpResult::ok();
-    r.out = serialize_node_string(n);
-    r
+    OpResult::ok().with_data(command_data(json_node_snapshot(n)))
 }
 
 pub fn cmd_list(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
@@ -322,52 +242,47 @@ pub fn cmd_list(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String
     };
     let fstatus = kw_get(kw, "status").unwrap_or("");
     let fcynefin = kw_get(kw, "cynefin").unwrap_or("");
-    if ctx.json() {
-        let outrows: Vec<JVal> = rows
-            .iter()
-            .filter(|n| {
-                (fstatus.is_empty() || n.status == fstatus)
-                    && (fcynefin.is_empty() || n.cynefin.as_deref() == Some(fcynefin))
-            })
-            .map(|n| {
-                let mut row = JuliaDictStorage::from_pairs(vec![
-                    ("id".to_string(), JVal::Str(n.id.clone())),
-                    ("status".to_string(), JVal::Str(n.status.clone())),
-                    ("title".to_string(), JVal::Str(n.title.clone())),
-                ]);
-                if let Some(c) = &n.cynefin {
-                    row.insert("cynefin".to_string(), JVal::Str(c.clone()));
-                }
-                JVal::Obj(row)
-            })
-            .collect();
-        let mut d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("list".to_string())),
-            ("kind".to_string(), JVal::Str(pos[0].clone())),
-            ("rows".to_string(), JVal::Arr(outrows)),
-        ]);
-        if !fstatus.is_empty() {
-            d.insert("filter_status".to_string(), JVal::Str(fstatus.to_string()));
-        }
-        if !fcynefin.is_empty() {
-            d.insert(
-                "filter_cynefin".to_string(),
-                JVal::Str(fcynefin.to_string()),
-            );
-        }
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
+    let outrows = rows
+        .into_iter()
+        .filter(|node| {
+            (fstatus.is_empty() || node.status == fstatus)
+                && (fcynefin.is_empty() || node.cynefin.as_deref() == Some(fcynefin))
+        })
+        .map(|node| {
+            let mut row = vec![
+                ("id".to_string(), CommandValue::String(node.id.clone())),
+                (
+                    "status".to_string(),
+                    CommandValue::String(node.status.clone()),
+                ),
+                (
+                    "title".to_string(),
+                    CommandValue::String(node.title.clone()),
+                ),
+            ];
+            if let Some(cynefin) = &node.cynefin {
+                row.push(("cynefin".to_string(), CommandValue::String(cynefin.clone())));
+            }
+            CommandValue::dictionary(row)
+        })
+        .collect();
+    let mut data = vec![
+        ("kind".to_string(), CommandValue::String(pos[0].clone())),
+        ("rows".to_string(), CommandValue::List(outrows)),
+    ];
+    if !fstatus.is_empty() {
+        data.push((
+            "filter_status".to_string(),
+            CommandValue::String(fstatus.to_string()),
+        ));
     }
-    let mut r = OpResult::ok();
-    for n in rows.into_iter().filter(|n| {
-        (fstatus.is_empty() || n.status == fstatus)
-            && (fcynefin.is_empty() || n.cynefin.as_deref() == Some(fcynefin))
-    }) {
-        r.out
-            .push_str(&format!("{}\t{}\t{}\n", n.id, n.status, n.title));
+    if !fcynefin.is_empty() {
+        data.push((
+            "filter_cynefin".to_string(),
+            CommandValue::String(fcynefin.to_string()),
+        ));
     }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(data))
 }
 
 fn status_line2(node: &impl NodeProjection, tok: &str, eff: &str) -> String {
@@ -400,59 +315,9 @@ pub fn cmd_status(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Str
         .filter(|w| w.status == "progress")
         .collect();
     prog.sort_by(|a, b| a.id.cmp(&b.id));
-    if ctx.json() {
-        let items: Vec<JVal> = prog
-            .iter()
-            .map(|&w| {
-                let tok = if progress_has_session_record(w) {
-                    w.attr("session")
-                } else {
-                    String::new()
-                };
-                let stale = progress_session_display_stale(w, &eff);
-                let line2 = status_line2(w, &tok, &eff);
-                let opts = if stale {
-                    "resume, revert, or handoff the claim".to_string()
-                } else {
-                    String::new()
-                };
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("id".to_string(), JVal::Str(w.id.clone())),
-                    ("title".to_string(), JVal::Str(w.title.clone())),
-                    ("session".to_string(), JVal::Str(tok)),
-                    ("stale_for_agent".to_string(), JVal::Bool(stale)),
-                    ("session_detail".to_string(), JVal::Str(line2)),
-                    ("options_hint".to_string(), JVal::Str(opts)),
-                ]))
-            })
-            .collect();
-        let al = alignment_triggers(&st);
-        let inv = crate::invariants::check_all(&st);
-        let invd = JuliaDictStorage::from_pairs(vec![
-            ("ok".to_string(), JVal::Bool(inv.is_empty())),
-            (
-                "messages".to_string(),
-                JVal::Arr(inv.iter().map(|e| e.to_jval()).collect()),
-            ),
-        ]);
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("status".to_string())),
-            ("progress".to_string(), JVal::Arr(items)),
-            (
-                "alignment_triggers".to_string(),
-                JVal::Arr(al.into_iter().map(JVal::Str).collect()),
-            ),
-            ("invariants".to_string(), JVal::Obj(invd)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut out = String::from("# Status\n\n## Work in `progress`\n\n");
-    if prog.is_empty() {
-        out.push_str("(none)\n");
-    } else {
-        for &w in &prog {
+    let items = prog
+        .iter()
+        .map(|&w| {
             let tok = if progress_has_session_record(w) {
                 w.attr("session")
             } else {
@@ -460,45 +325,41 @@ pub fn cmd_status(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Str
             };
             let stale = progress_session_display_stale(w, &eff);
             let line2 = status_line2(w, &tok, &eff);
-            if stale {
-                out.push_str(&format!(
-                    "{}\t{}  (stale for this agent)\n{}\n",
-                    w.id, w.title, line2
-                ));
-                out.push_str(&format!(
-                    "  options: resume, revert, or handoff the claim for {0}\n",
-                    w.id
-                ));
+            let opts = if stale {
+                "resume, revert, or handoff the claim".to_string()
             } else {
-                out.push_str(&format!("{}\t{}\n{}\n", w.id, w.title, line2));
-            }
-        }
-    }
-    out.push_str("\n## Alignment triggers\n\n");
-    let al = alignment_triggers(&st);
-    if al.is_empty() {
-        out.push_str("(none)\n");
-    } else {
-        for line in al {
-            out.push_str("- ");
-            out.push_str(&line);
-            out.push('\n');
-        }
-    }
-    out.push_str("\n## Invariants\n\n");
+                String::new()
+            };
+            CommandValue::dictionary(vec![
+                ("id".to_string(), CommandValue::String(w.id.clone())),
+                ("title".to_string(), CommandValue::String(w.title.clone())),
+                ("session".to_string(), CommandValue::String(tok)),
+                ("stale_for_agent".to_string(), CommandValue::Bool(stale)),
+                ("session_detail".to_string(), CommandValue::String(line2)),
+                ("options_hint".to_string(), CommandValue::String(opts)),
+            ])
+        })
+        .collect();
+    let alignment = alignment_triggers(&st);
     let inv = crate::invariants::check_all(&st);
-    if inv.is_empty() {
-        out.push_str("ok\n");
-    } else {
-        for e in inv {
-            out.push_str("- ");
-            out.push_str(&e.render());
-            out.push('\n');
-        }
-    }
-    let mut r = OpResult::ok();
-    r.out = out;
-    r
+    let findings = inv
+        .iter()
+        .map(|diagnostic| CommandValue::from_jval(&diagnostic.to_jval()))
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("progress".to_string(), CommandValue::List(items)),
+        (
+            "alignment_triggers".to_string(),
+            CommandValue::strings(alignment),
+        ),
+        (
+            "invariants".to_string(),
+            CommandValue::dictionary(vec![
+                ("ok".to_string(), CommandValue::Bool(inv.is_empty())),
+                ("findings".to_string(), CommandValue::List(findings)),
+            ]),
+        ),
+    ]))
 }
 
 struct LogRow {
@@ -770,33 +631,22 @@ pub fn cmd_log(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)
         200
     };
     let rows = log_timeline(&st, lfilt.as_deref(), lim, &ctx.journalpath());
-    if ctx.json() {
-        let jr: Vec<JVal> = rows
-            .iter()
-            .map(|r| {
-                JVal::Obj(JuliaDictStorage::from_pairs(vec![
-                    ("ts".to_string(), JVal::Str(r.ts.clone())),
-                    ("sort".to_string(), JVal::Str(r.tb.clone())),
-                    ("line".to_string(), JVal::Str(r.line.clone())),
-                ]))
-            })
-            .collect();
-        let mut d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("log".to_string())),
-            ("limit".to_string(), JVal::Int(lim)),
-            ("rows".to_string(), JVal::Arr(jr)),
-        ]);
-        if let Some(f) = &lfilt {
-            d.insert("id_filter".to_string(), JVal::Str(f.clone()));
-        }
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
+    let rows = rows
+        .into_iter()
+        .map(|row| {
+            CommandValue::dictionary(vec![
+                ("ts".to_string(), CommandValue::String(row.ts)),
+                ("sort".to_string(), CommandValue::String(row.tb)),
+                ("line".to_string(), CommandValue::String(row.line)),
+            ])
+        })
+        .collect();
+    let mut data = vec![
+        ("limit".to_string(), CommandValue::Integer(lim)),
+        ("rows".to_string(), CommandValue::List(rows)),
+    ];
+    if let Some(filter) = lfilt {
+        data.push(("id_filter".to_string(), CommandValue::String(filter)));
     }
-    let mut r = OpResult::ok();
-    for row in rows {
-        r.out.push_str(&row.line);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(data))
 }

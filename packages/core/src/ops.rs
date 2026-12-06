@@ -4,6 +4,9 @@ use crate::api_compat::{
     session_denial_progress_mutate, session_denial_progress_release, session_token_matches,
     stamp_new_node, stamp_touch_node,
 };
+use crate::command_result::{
+    CommandResult, CommandValue, JsonResultRenderer, NestedTextResultRenderer,
+};
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown, parse_requires_coverage};
@@ -38,6 +41,7 @@ pub struct OpResult {
     pub diags: Vec<Diagnostic>,
     pub raw_err: String,
     pub journal: Vec<String>,
+    pub data: Option<Box<CommandValue>>,
 }
 
 impl OpResult {
@@ -48,6 +52,7 @@ impl OpResult {
             diags: Vec::new(),
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -58,6 +63,7 @@ impl OpResult {
             diags: vec![Diagnostic::error(c, msg)],
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -69,6 +75,7 @@ impl OpResult {
             diags,
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -79,7 +86,13 @@ impl OpResult {
             diags: vec![diag],
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
+    }
+
+    pub fn with_data(mut self, data: CommandValue) -> Self {
+        self.data = Some(Box::new(data));
+        self
     }
 
     pub fn push_diag(&mut self, d: Diagnostic) {
@@ -95,6 +108,9 @@ impl OpResult {
     }
 
     pub fn err_rendered(&self, quiet: bool) -> String {
+        if self.data.is_some() {
+            return String::new();
+        }
         let mut s = String::new();
         for d in &self.diags {
             if quiet && d.severity == Severity::Info {
@@ -106,6 +122,29 @@ impl OpResult {
         s.push_str(&self.raw_err);
         s
     }
+}
+
+pub fn render_op_result(command: &str, json: bool, result: &mut OpResult) {
+    let data = result
+        .data
+        .as_deref()
+        .cloned()
+        .unwrap_or(CommandValue::Null);
+    let command_result =
+        CommandResult::new(command, result.code, data.clone(), result.diags.clone())
+            .expect("operation command result is valid");
+    result.out = if json {
+        command_result.render(&JsonResultRenderer)
+    } else {
+        command_result.render(&NestedTextResultRenderer)
+    };
+    result.raw_err.clear();
+    result.data = Some(Box::new(data));
+}
+
+pub fn complete_op_result(command: &str, json: bool, mut result: OpResult) -> OpResult {
+    render_op_result(command, json, &mut result);
+    result
 }
 
 pub fn usage_fail(cmd: &str, usage: &str) -> OpResult {
@@ -543,6 +582,7 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
                     diags,
                     raw_err: String::new(),
                     journal: Vec::new(),
+                    data: None,
                 }
             }
             GuardResult::Reject(diags) => {
@@ -552,6 +592,7 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
                     diags,
                     raw_err: String::new(),
                     journal: Vec::new(),
+                    data: None,
                 }
             }
         }

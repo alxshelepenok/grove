@@ -360,9 +360,10 @@ fn detect_on_temp_root_matches_status_output() {
 
     let status: serde_json::Value =
         serde_json::from_str(&run_read(&root, "status", &[]).unwrap()).unwrap();
-    let core_count = status["alignment_triggers"].as_array().unwrap().len();
+    let data = &status["data"];
+    let core_count = data["alignment_triggers"].as_array().unwrap().len();
     assert_eq!(core_count, ts.trigger_count());
-    let progress = status["progress"].as_array().unwrap();
+    let progress = data["progress"].as_array().unwrap();
     assert_eq!(progress.len(), ts.stale_claims.len());
 }
 

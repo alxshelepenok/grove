@@ -75,13 +75,18 @@ fn project_with_state(tag: &str, st: &State) -> (PathBuf, CliCtx) {
 fn run_step(dir: &Path, args: &[String]) -> OpResult {
     let (mut ctx, pos, kw) = parse_args(&args[1..]);
     ctx.root = dir.to_string_lossy().into_owned();
-    match args[0].as_str() {
+    let result = match args[0].as_str() {
         "distill" => cmd_distill(&ctx, &pos, &kw),
         "archive" => cmd_archive(&ctx, &pos, &kw),
         "check" => cmd_check(&ctx, &pos, &kw),
         "repair" => cmd_repair(&ctx, &pos, &kw),
         "revalidate" => cmd_revalidate(&ctx, &pos, &kw),
         other => panic!("unsupported step command {other}"),
+    };
+    if args[0] == "check" {
+        complete_op_result("check", ctx.json, result)
+    } else {
+        result
     }
 }
 
@@ -672,7 +677,7 @@ fn cmd_check_ok_text_and_json() {
     let r = cmd_check(&ctx, &[], &[]);
     assert_eq!(
         (r.code, r.out.as_str(), r.err_rendered(false).as_str()),
-        (EXIT_OK, "", "info OPERATIONAL ok\n")
+        (EXIT_OK, "ok: true\nerrors: []\n", "")
     );
     let mut ctxj = CliCtx::new(ctx.root.clone());
     ctxj.json = true;
@@ -681,8 +686,12 @@ fn cmd_check_ok_text_and_json() {
     assert_eq!(r.err_rendered(false), "");
     let v = parse_json(&r.out).unwrap();
     assert_eq!(v.get("command").and_then(|x| x.as_str()), Some("check"));
-    assert_eq!(v.get("ok").and_then(|x| x.as_bool()), Some(true));
-    assert_eq!(v.get("errors").and_then(|x| x.as_arr()).unwrap().len(), 0);
+    let data = v.get("data").unwrap();
+    assert_eq!(data.get("ok").and_then(|x| x.as_bool()), Some(true));
+    assert_eq!(
+        data.get("errors").and_then(|x| x.as_arr()).unwrap().len(),
+        0
+    );
 }
 
 #[test]

@@ -19,6 +19,27 @@ impl CommandValue {
         Self::Dictionary(entries)
     }
 
+    pub fn strings(values: impl IntoIterator<Item = String>) -> Self {
+        Self::List(values.into_iter().map(Self::String).collect())
+    }
+
+    pub fn from_jval(value: &crate::JVal) -> Self {
+        match value {
+            crate::JVal::Null => Self::Null,
+            crate::JVal::Bool(value) => Self::Bool(*value),
+            crate::JVal::Int(value) => Self::Integer(*value),
+            crate::JVal::Float(value) => Self::Float(*value),
+            crate::JVal::Str(value) => Self::String(value.clone()),
+            crate::JVal::Arr(values) => Self::List(values.iter().map(Self::from_jval).collect()),
+            crate::JVal::Obj(entries) => Self::Dictionary(
+                entries
+                    .iter_pairs()
+                    .map(|(key, value)| (key.clone(), Self::from_jval(value)))
+                    .collect(),
+            ),
+        }
+    }
+
     fn validate(&self) -> Result<(), String> {
         match self {
             Self::Float(value) if !value.is_finite() => {
