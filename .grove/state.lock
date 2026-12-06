@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:72c1e56f3931c445e6b739634ad9fd518908db322f41c80d6e275b070358da30
+# checksum: sha256:0266214180bb9f705fe8cf9bad2c572ab9c343a1561a802dac11389505466580
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1051,6 +1051,63 @@ w W-252 type=feature status=done cynefin=complicated t_created=2026-12-06T15:46:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
+w W-253 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T18:57:44Z "Complete contextual display labels for command output"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/command_result.rs, packages/core/src/report.rs, packages/core/tests, packages/grove/src/command_result.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
+  ac:
+    | A complete context-aware label catalog covers every public command-data and diagnostic key, with deterministic fallback only for genuinely generic keys; JSON and MCP structuredContent keys and bytes remain unchanged.
+    | Show renders `attrs` as `Attributes`, `t_created` as `Created at`, `t_updated` as `Updated at`, and work field `ac` as `Acceptance criteria`, while preserving the existing typed show structure.
+    | Rust and Julia use equivalent path-aware label resolution and shared fixtures cover authored field abbreviations, metadata attributes, nested records, lists, diagnostics, and fallback labels.
+    | A repository-wide NestedText corpus audit finds no exposed internal abbreviations or malformed display names, and full Rust, Julia, MCP, conformance, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | A path-aware label catalog will remove technical abbreviations without changing stable machine schemas or overfitting unrelated keys.
+  evidence_strategy:
+    | Inventory canonical command keys and node field and attribute catalogs, classify explicit path aliases versus fallback labels, and pin the mapping in shared Rust and Julia fixtures.
+    | Exercise show for every record kind and populated field, scan all 38 text-mode conformance scenarios for internal abbreviations, prove JSON bytes unchanged, and run all project-wide checks.
+  plan:
+    | Audit every public key, add context-specific aliases to both renderers, expand show and shared renderer coverage, and regenerate only human-output fixtures.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
+w W-254 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T18:57:44Z "Replace log presentation rows with structured events"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/report.rs, packages/core/tests, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
+  ac:
+    | Log retains top-level `limit`, `rows`, and optional `id_filter`, while every JSON row contains exactly `date`, `source`, `action`, `subject`, and `details` in deterministic order.
+    | Node rows expose created or updated actions and structured kind, id, title, and status; edge rows expose structured from, label, and to; journal rows expose the command action, available canonical identifier references, and inverse operation without tab-delimited text.
+    | The internal ordering tiebreaker remains private, equal-date ordering and limit and ID filtering semantics remain unchanged, and public log output contains no `ts`, `sort`, `line`, or tab-separated row payload.
+    | Rust and Julia JSON and NestedText log bytes, CLI and MCP schemas, specification, shared conformance, transaction and journal regressions, full suites, formatting, lint, coupling, and Grove integrity pass.
+  hypothesis:
+    | Typed log rows will make the timeline self-describing and machine-usable while preserving established `rows` naming and ordering behavior.
+  evidence_strategy:
+    | Create fixtures for node-created, node-updated, edge-created, each journal identifier shape, missing timestamps, equal dates, filtering, and limit truncation in JSON and NestedText.
+    | Search public log output and schemas for retired row keys and tabs, compare Rust and Julia bytes and ordering, and run complete Rust, Julia, MCP, conformance, and quality suites.
+  plan:
+    | Separate private ordering metadata from public event data, build source-specific subject and details dictionaries in Rust and Julia, migrate schemas and fixtures, and remove pre-rendered row lines.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
+w W-255 type=feature status=ready cynefin=clear t_created=2026-12-06T18:56:52Z t_updated=2026-12-06T18:57:45Z "Render canonical NestedText in the desktop Packet view"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/desktop/src-tauri/src/bridge.rs, packages/desktop/src-tauri/src/views/packet.rs, packages/desktop/src-tauri/tests, packages/desktop/ui/views/packet.hbs
+  ac:
+    | The desktop read bridge supports an explicitly selected canonical text mode without weakening its command or blocked-flag allowlists, while existing structured consumers keep canonical JSON mode.
+    | The Packet view requests core NestedText directly, stores it as `packet.text`, and renders it verbatim in the existing preformatted element without JSON parsing, pretty-printing, fencing, or a `markdown` model field.
+    | Desktop packet text is byte-equivalent to direct CLI NestedText for representative ready and not-ready packets, including display labels and compact Definition of Ready, and HTML escaping prevents authored content from becoming markup.
+    | Desktop view, bridge, template, Rust workspace, Julia and conformance compatibility, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | Consuming canonical text directly will give desktop exact CLI presentation parity and eliminate its duplicate JSON-to-display conversion.
+  evidence_strategy:
+    | Add bridge and view tests comparing direct CLI and desktop packet text, including multiline and hostile authored strings, and assert absence of JSON fences and legacy `markdown` fields.
+    | Run focused desktop view and bridge suites, full Rust workspace, adjacent Julia and conformance checks, formatting, lint, coupling, and Grove integrity.
+  plan:
+    | Add an explicit read output-mode strategy to the desktop bridge, switch only Packet to text mode, rename the view model and template field, and pin byte parity and escaping.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1557,7 +1614,7 @@ d D-70 status=accepted t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:36
   validation:
     | Search binaries, command catalogs, help, MCP schemas, role fixtures, and conformance for removed interface entries while proving documentation source files remain available in the repository.
 
-d D-71 status=accepted t_created=2026-12-06T15:46:24Z t_updated=2026-12-06T15:47:11Z "Use human display labels for NestedText command output"
+d D-71 status=accepted t_created=2026-12-06T15:46:24Z t_updated=2026-12-06T18:57:28Z "Use human display labels for NestedText command output"
   context:
     | Canonical command data uses stable lowercase machine keys, while NestedText is the human interface and currently exposes those implementation-oriented names verbatim.
     | The user requires human-readable display labels across every NestedText command without changing JSON or MCP structuredContent keys, plus a compact logical presentation for Definition of Ready.
@@ -1575,6 +1632,41 @@ d D-71 status=accepted t_created=2026-12-06T15:46:24Z t_updated=2026-12-06T15:47
     | Rust and Julia must produce byte-identical display labels and Definition-of-Ready text.
   validation:
     | Compare Rust and Julia NestedText bytes for all command families, verify JSON bytes remain unchanged, and cover semantic aliases, fallback labels, diagnostics, empty detail, true and false readiness, packet, next, and dor.
+
+d D-72 status=accepted t_created=2026-12-06T18:56:18Z t_updated=2026-12-06T18:57:36Z "Render desktop packets from canonical NestedText"
+  context:
+    | The desktop Packet view currently requests canonical JSON, pretty-prints the data object, and labels the resulting fenced payload as Markdown.
+    | CLI and MCP already share the canonical NestedText renderer, so reconstructing human output in desktop duplicates presentation logic and displays the wrong format.
+  options:
+    | OC1: Keep pretty JSON in the desktop Packet view.
+    | OC2: Parse canonical JSON in desktop and implement a second NestedText renderer.
+    | OC3: Add a safe text-mode read bridge and render the canonical core NestedText output directly.
+  decision:
+    | Use OC3. The desktop Packet view consumes canonical NestedText bytes from the core command path.
+    | Rename the desktop view model field from `markdown` to `text`; no JSON fence or desktop-local packet renderer remains.
+  consequences:
+    | Desktop, CLI, and MCP text remain presentation-equivalent through one renderer.
+    | The existing JSON read bridge remains available to views that consume structured data.
+  validation:
+    | Compare desktop packet text with direct CLI NestedText bytes, verify escaping in the template, and run desktop view, bridge, Rust workspace, and UI-adjacent tests.
+
+d D-73 status=accepted t_created=2026-12-06T18:56:18Z t_updated=2026-12-06T18:57:32Z "Expose structured log rows without presentation artifacts"
+  context:
+    | The log command exposes `ts`, an internal `sort` tiebreaker, and a tab-delimited pre-rendered `line`, forcing clients to parse presentation text from structured data.
+    | The project consistently uses `rows` for tabular command collections, so log should retain that top-level name while replacing each row schema.
+  options:
+    | OC1: Preserve `{ts,sort,line}` and improve only NestedText labels.
+    | OC2: Rename `rows` to `events` and expose structured event objects.
+    | OC3: Preserve top-level `rows`, rename `ts` to `date`, remove public `sort` and `line`, and expose structured `{date,source,action,subject,details}` rows.
+  decision:
+    | Use OC3. Log data remains `{limit,rows,id_filter?}` for naming consistency with list.
+    | Each row contains `date`, `source`, `action`, `subject`, and `details`; source-specific subject and details dictionaries preserve node, edge, and journal information.
+    | The internal tiebreaker remains private to ordering. Tab-delimited line rendering is removed from JSON and NestedText.
+  consequences:
+    | The log JSON row schema changes intentionally and clients receive typed values rather than presentation artifacts.
+    | Rust and Julia log builders, specification, MCP, desktop or other consumers, and conformance fixtures must migrate together.
+  validation:
+    | Cover node-created, node-updated, edge-created, and journal rows, filtering, limits, equal-date ordering, JSON and NestedText parity, and absence of public `sort`, `line`, and `ts` keys.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -2253,6 +2345,11 @@ e W-251 implements D-67 t_created=2026-12-06T01:36:55Z
 e W-251 implements D-68 t_created=2026-12-06T01:36:55Z
 e W-251 implements D-69 t_created=2026-12-06T01:36:56Z
 e W-252 implements D-71 t_created=2026-12-06T15:47:11Z
+e W-253 blocks W-254 t_created=2026-12-06T18:57:43Z
+e W-253 implements D-71 t_created=2026-12-06T18:57:28Z
+e W-254 blocks W-255 t_created=2026-12-06T18:57:43Z
+e W-254 implements D-73 t_created=2026-12-06T18:57:32Z
+e W-255 implements D-72 t_created=2026-12-06T18:57:36Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
