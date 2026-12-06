@@ -125,21 +125,28 @@ impl OpResult {
 }
 
 pub fn render_op_result(command: &str, json: bool, result: &mut OpResult) {
-    let data = result
-        .data
-        .as_deref()
-        .cloned()
-        .unwrap_or(CommandValue::Null);
-    let command_result =
-        CommandResult::new(command, result.code, data.clone(), result.diags.clone())
-            .expect("operation command result is valid");
+    let command_result = command_result(command, result);
     result.out = if json {
         command_result.render(&JsonResultRenderer)
     } else {
         command_result.render(&NestedTextResultRenderer)
     };
     result.raw_err.clear();
-    result.data = Some(Box::new(data));
+    result.data = Some(Box::new(command_result.data().clone()));
+}
+
+pub fn command_result(command: &str, result: &OpResult) -> CommandResult {
+    CommandResult::new(
+        command,
+        result.code,
+        result
+            .data
+            .as_deref()
+            .cloned()
+            .unwrap_or(CommandValue::Null),
+        result.diags.clone(),
+    )
+    .expect("operation command result is valid")
 }
 
 pub fn complete_op_result(command: &str, json: bool, mut result: OpResult) -> OpResult {

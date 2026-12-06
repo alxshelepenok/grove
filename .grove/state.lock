@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:ef1fb09e394dffba9e0b0c2673549a94d38c315f4342a51dccf684fc686d0fc6
+# checksum: sha256:385d31fc2f7f5cacd257c114266b33af0754be0ef0ecf6b753cef949e821d35f
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -979,7 +979,7 @@ w W-249 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-250 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T01:37:11Z "Align MCP tools with canonical command results"
+w W-250 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T09:04:26Z "Align MCP tools with canonical command results"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/mcp.rs, packages/mcp, packages/core/tests, packages/mcp/tests, docs/specification.md
@@ -993,6 +993,11 @@ w W-250 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Compare CLI and MCP success, empty, warning, guard, interface, system, policy-denial, and nonzero-with-data results for every tool family.
     | Validate every output schema and role configuration, search for the legacy `output` wrapper, and run complete MCP, Rust, formatting, lint, coupling, and conformance suites.
+  evidence:
+    | AC 1: MCP tests verified all 38 tool schemas use exactly `version`, `command`, `exitCode`, `data`, and `diagnostics`, with no legacy structured-content output wrapper found.
+    | AC 2: MCP parity tests and shared-renderer inspection verified text content uses canonical NestedText and matches CLI bytes for equivalent tested invocations.
+    | AC 3: MCP tests verified Grove failures remain canonical tool results with numeric exits and protocol failures remain JSON-RPC errors.
+    | AC 4: Schema, role, disabled-tool, MCP, Rust, lint, formatting, coupling, specification, and 39-scenario conformance checks all passed.
   plan:
     | Replace the transport wrapper with the shared command result, derive tool schemas from the common envelope, preserve JSON-RPC boundaries, and refresh role and parity fixtures.
   why:

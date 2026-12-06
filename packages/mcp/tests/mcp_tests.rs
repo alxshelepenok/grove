@@ -220,19 +220,9 @@ fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
         .collect();
     assert_eq!(after, before);
 
-    let validation = call(
-        &mut server,
-        42,
-        "validate",
-        serde_json::json!({"json":true}),
-    );
+    let validation = call(&mut server, 42, "validate", serde_json::json!({}));
     assert_eq!(validation["result"]["structuredContent"]["exitCode"], 3);
-    let report: serde_json::Value = serde_json::from_str(
-        validation["result"]["structuredContent"]["output"]
-            .as_str()
-            .unwrap(),
-    )
-    .unwrap();
+    let report = &validation["result"]["structuredContent"];
     assert_eq!(report["data"]["validators"][0]["status"], "deny");
     assert_eq!(
         report["data"]["validators"][0]["details"][0]["details"]["severity"],
@@ -260,32 +250,12 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     let pass = call(&mut server, 30, "validate", serde_json::json!({}));
     assert_eq!(pass["result"]["structuredContent"]["exitCode"], 0);
     assert_eq!(
-        pass["result"]["structuredContent"]["output"],
-        "validators: []"
-    );
-    assert_eq!(
-        pass["result"]["structuredContent"]["diagnostics"],
+        pass["result"]["structuredContent"]["data"]["validators"],
         serde_json::json!([])
     );
-    let pass_json = call(
-        &mut server,
-        33,
-        "validate",
-        serde_json::json!({"json":true}),
-    );
-    assert_eq!(pass_json["result"]["structuredContent"]["exitCode"], 0);
-    let pass_output: serde_json::Value = serde_json::from_str(
-        pass_json["result"]["structuredContent"]["output"]
-            .as_str()
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(pass_output["version"], 1);
-    assert_eq!(pass_output["command"], "validate");
-    assert_eq!(pass_output["exitCode"], 0);
-    assert_eq!(pass_output["data"]["validators"], serde_json::json!([]));
+    assert_eq!(text_of(&pass), "validators: []\n");
     assert_eq!(
-        pass_json["result"]["structuredContent"]["diagnostics"],
+        pass["result"]["structuredContent"]["diagnostics"],
         serde_json::json!([])
     );
 
@@ -296,40 +266,16 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     .unwrap();
     let deny = call(&mut server, 31, "validate", serde_json::json!({}));
     assert_eq!(deny["result"]["structuredContent"]["exitCode"], 3);
-    let deny_text = deny["result"]["structuredContent"]["output"]
-        .as_str()
-        .unwrap();
+    let deny_text = text_of(&deny);
     assert!(deny_text.contains("name: deny"));
     assert!(deny_text.contains("status: deny"));
     assert!(deny_text.contains("text: fixture denied"));
     assert_eq!(
+        deny["result"]["structuredContent"]["data"]["validators"][0]["status"],
+        "deny"
+    );
+    assert_eq!(
         deny["result"]["structuredContent"]["diagnostics"],
-        serde_json::json!([])
-    );
-    let deny_json = call(
-        &mut server,
-        34,
-        "validate",
-        serde_json::json!({"json":true}),
-    );
-    assert_eq!(deny_json["result"]["structuredContent"]["exitCode"], 3);
-    let deny_output: serde_json::Value = serde_json::from_str(
-        deny_json["result"]["structuredContent"]["output"]
-            .as_str()
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(deny_output["version"], 1);
-    assert_eq!(deny_output["command"], "validate");
-    assert_eq!(deny_output["exitCode"], 3);
-    assert_eq!(deny_output["data"]["validators"][0]["status"], "deny");
-    assert_eq!(
-        deny_output["data"]["validators"][0]["details"][0]["text"],
-        "fixture denied"
-    );
-    assert_eq!(deny_output["diagnostics"], serde_json::json!([]));
-    assert_eq!(
-        deny_json["result"]["structuredContent"]["diagnostics"],
         serde_json::json!([])
     );
 
@@ -340,38 +286,18 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     .unwrap();
     let failure = call(&mut server, 32, "validate", serde_json::json!({}));
     assert_eq!(failure["result"]["structuredContent"]["exitCode"], 1);
-    let failure_text = failure["result"]["structuredContent"]["output"]
-        .as_str()
-        .unwrap();
+    let failure_text = text_of(&failure);
     assert!(failure_text.contains("name: missing"));
     assert!(failure_text.contains("status: error"));
     assert!(failure_text.contains("code: SYSTEM"));
     assert!(failure_text.contains("external validator execution failed"));
     assert_eq!(
-        failure["result"]["structuredContent"]["diagnostics"],
-        serde_json::json!([])
+        failure["result"]["structuredContent"]["data"]["validators"][0]["status"],
+        "error"
     );
-    let failure_json = call(
-        &mut server,
-        35,
-        "validate",
-        serde_json::json!({"json":true}),
-    );
-    assert_eq!(failure_json["result"]["structuredContent"]["exitCode"], 1);
-    let failure_output: serde_json::Value = serde_json::from_str(
-        failure_json["result"]["structuredContent"]["output"]
-            .as_str()
-            .unwrap(),
-    )
-    .unwrap();
-    assert_eq!(failure_output["version"], 1);
-    assert_eq!(failure_output["command"], "validate");
-    assert_eq!(failure_output["exitCode"], 1);
-    assert_eq!(failure_output["data"]["validators"][0]["status"], "error");
-    assert_eq!(failure_output["diagnostics"][0]["code"], "SYSTEM");
     assert_eq!(
-        failure_json["result"]["structuredContent"]["diagnostics"],
-        serde_json::json!([])
+        failure["result"]["structuredContent"]["diagnostics"][0]["code"],
+        "SYSTEM"
     );
 }
 
@@ -404,9 +330,11 @@ fn structured_of(v: &serde_json::Value) -> &serde_json::Value {
 
 fn assert_structured_envelope(v: &serde_json::Value) {
     let structured = structured_of(v);
-    assert_eq!(structured.as_object().unwrap().len(), 3);
-    assert!(structured["output"].is_string() || structured["output"].is_null());
+    assert_eq!(structured.as_object().unwrap().len(), 5);
+    assert_eq!(structured["version"], 1);
+    assert!(structured["command"].is_string());
     assert!(structured["exitCode"].is_i64());
+    assert!(structured["data"].is_object() || structured["data"].is_null());
     let diagnostics = structured["diagnostics"].as_array().unwrap();
     for diagnostic in diagnostics {
         let object = diagnostic.as_object().unwrap();
@@ -578,16 +506,21 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         assert_eq!(schema["additionalProperties"], false, "{}", t["name"]);
         assert_eq!(
             schema["required"],
-            serde_json::json!(["output", "exitCode", "diagnostics"]),
+            serde_json::json!(["version", "command", "exitCode", "data", "diagnostics"]),
             "{}",
             t["name"]
         );
-        assert_eq!(schema["properties"].as_object().unwrap().len(), 3);
+        assert_eq!(schema["properties"].as_object().unwrap().len(), 5);
+        assert_eq!(schema["properties"]["version"]["const"], 1);
+        assert_eq!(schema["properties"]["command"]["type"], "string");
         assert_eq!(
-            schema["properties"]["output"]["anyOf"],
-            serde_json::json!([{"type": "string"}, {"type": "null"}]),
+            schema["properties"]["command"]["const"], t["name"],
             "{}",
             t["name"]
+        );
+        assert_eq!(
+            schema["properties"]["data"]["anyOf"],
+            serde_json::json!([{"type": "object"}, {"type": "null"}])
         );
         assert_eq!(schema["properties"]["exitCode"]["type"], "integer");
         let diagnostic = &schema["properties"]["diagnostics"]["items"];
@@ -654,7 +587,7 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
 }
 
 #[test]
-fn structured_results_carry_primary_output_without_content() {
+fn structured_results_are_canonical_command_envelopes() {
     let _g = ENV_LOCK.lock().unwrap();
     let f = fixture("structured-output");
     let mut s = server(&f.root);
@@ -667,33 +600,45 @@ fn structured_results_carry_primary_output_without_content() {
         "add",
         serde_json::json!({"kind": "a", "title": "Structured area"}),
     );
-    assert_eq!(structured_of(&created)["output"], "id: A-01\nkind: a");
-    assert_eq!(text_of(&created), "id: A-01\nkind: a");
+    assert_eq!(structured_of(&created)["command"], "add");
+    assert_eq!(structured_of(&created)["data"]["id"], "A-01");
+    assert_eq!(structured_of(&created)["data"]["kind"], "a");
+    assert_eq!(text_of(&created), "id: A-01\nkind: a\n");
 
     let shown = call(&mut s, 12, "show", serde_json::json!({"id": "A-01"}));
-    let shown_output = structured_of(&shown)["output"].as_str().unwrap();
-    assert!(shown_output.contains("Structured area"), "{shown_output}");
-    assert_eq!(shown_output, text_of(&shown));
+    assert_eq!(
+        structured_of(&shown)["data"]["record"]["title"],
+        "Structured area"
+    );
+    assert!(text_of(&shown).contains("Structured area"));
+    let cli_shown = run_cli(&[
+        "show".to_string(),
+        "A-01".to_string(),
+        format!("--root={}", f.root.display()),
+    ]);
+    assert_eq!(text_of(&shown), cli_shown.out);
 
     let status = call(&mut s, 13, "status", serde_json::json!({}));
-    let status_output = structured_of(&status)["output"].as_str().unwrap();
-    assert!(status_output.starts_with("progress:"), "{status_output}");
-    assert_eq!(status_output, text_of(&status));
+    assert!(structured_of(&status)["data"]["progress"].is_array());
+    assert!(text_of(&status).starts_with("progress:"));
 
     let check = call(&mut s, 14, "check", serde_json::json!({}));
-    assert_eq!(structured_of(&check)["output"], "ok: true\nerrors: []");
+    assert_eq!(structured_of(&check)["data"]["ok"], true);
+    assert_eq!(
+        structured_of(&check)["data"]["errors"],
+        serde_json::json!([])
+    );
     assert!(structured_of(&check)["diagnostics"]
         .as_array()
         .unwrap()
         .is_empty());
-    assert_eq!(text_of(&check), "ok: true\nerrors: []");
+    assert_eq!(text_of(&check), "ok: true\nerrors: []\n");
+    let cli_check = run_cli(&["check".to_string(), format!("--root={}", f.root.display())]);
+    assert_eq!(text_of(&check), cli_check.out);
 
     let missing = call(&mut s, 15, "show", serde_json::json!({"id": "A-99"}));
     assert!(is_error(&missing));
-    assert_eq!(
-        structured_of(&missing)["output"].as_str().unwrap(),
-        text_of(&missing)
-    );
+    assert!(structured_of(&missing)["data"].is_null());
     assert_eq!(structured_of(&missing)["exitCode"], 5);
     assert_eq!(
         structured_of(&missing)["diagnostics"][0]["code"],
@@ -722,8 +667,9 @@ fn tools_call_unknown_tool_and_argument_validation() {
     assert!(v["error"].is_null());
     assert!(is_error(&v));
     let t = text_of(&v);
-    assert!(t.contains("error INTERFACE unknown arguments"), "{t}");
-    assert!(t.contains("unknown=bogus"), "{t}");
+    assert!(t.contains("code: INTERFACE"), "{t}");
+    assert!(t.contains("text: unknown arguments"), "{t}");
+    assert!(t.contains("unknown: bogus"), "{t}");
     assert!(t.contains("kind"), "{t}");
     assert!(t.contains("title"), "{t}");
     assert_eq!(v["result"]["structuredContent"]["exitCode"], 1);
@@ -733,8 +679,8 @@ fn tools_call_unknown_tool_and_argument_validation() {
     );
     let v = call(&mut s, 3, "add", serde_json::json!({"title": "x"}));
     assert!(is_error(&v));
-    assert!(text_of(&v).contains("error INTERFACE missing required arguments"));
-    assert!(text_of(&v).contains("missing=kind"));
+    assert!(text_of(&v).contains("text: missing required arguments"));
+    assert!(text_of(&v).contains("missing: kind"));
     let v = rpc(
         &mut s,
         "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"add\",\"arguments\":[1]}}",
@@ -807,14 +753,14 @@ fn tools_call_maps_arguments_to_cli() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area one"}),
     );
-    assert_eq!(text_of(&v), "id: A-01\nkind: a");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a\n");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal one", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "id: G-01\nkind: g");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g\n");
     let v = call(
         &mut s,
         13,
@@ -828,7 +774,7 @@ fn tools_call_maps_arguments_to_cli() {
             "surface": "src/a.rs,src/b.rs"
         }),
     );
-    assert_eq!(text_of(&v), "id: W-01\nkind: w");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w\n");
     let v = call(&mut s, 14, "show", serde_json::json!({"id": "W-01"}));
     let shown = text_of(&v).to_string();
     assert!(shown.contains("Map the argv"), "{shown}");
@@ -896,21 +842,21 @@ fn guard_refusal_is_tool_error_not_protocol_error() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area"}),
     );
-    assert_eq!(text_of(&v), "id: A-01\nkind: a");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a\n");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "id: G-01\nkind: g");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g\n");
     let v = call(
         &mut s,
         13,
         "add",
         serde_json::json!({"kind": "w", "title": "Not ready", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "id: W-01\nkind: w");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w\n");
     let v = call(
         &mut s,
         14,
@@ -988,7 +934,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
         "add",
         serde_json::json!({"kind": "d", "title": "Decision"}),
     );
-    assert_eq!(text_of(&v), "id: D-01\nkind: d");
+    assert_eq!(text_of(&v), "id: D-01\nkind: d\n");
     let v = call(
         &mut s,
         14,
@@ -1014,7 +960,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
 
     let v = call(&mut s, 16, "check", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
-    assert_eq!(text_of(&v), "ok: true\nerrors: []");
+    assert_eq!(text_of(&v), "ok: true\nerrors: []\n");
 }
 
 #[test]
@@ -1041,19 +987,19 @@ fn scripted_session_drives_full_work_loop() {
         "add",
         serde_json::json!({"kind": "a", "title": "Loop area"}),
     );
-    assert_eq!(text_of(&v), "id: A-01\nkind: a");
+    assert_eq!(text_of(&v), "id: A-01\nkind: a\n");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "g", "title": "Loop goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "id: G-01\nkind: g");
+    assert_eq!(text_of(&v), "id: G-01\nkind: g\n");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "w", "title": "Loop work", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "id: W-01\nkind: w");
+    assert_eq!(text_of(&v), "id: W-01\nkind: w\n");
     for field in ["ac", "hypothesis", "evidence_strategy"] {
         let v = step(
             &mut s,
@@ -1174,12 +1120,12 @@ fn binary_smoke_ndjson_session() {
     let add_text = parsed[3]["result"]["content"][0]["text"].as_str().unwrap();
     assert!(add_text.contains("A-01"), "{add_text}");
     assert!(!add_text.contains("--- stderr ---"), "{add_text}");
-    assert_eq!(structured_of(&parsed[3])["output"], "id: A-01\nkind: a");
+    assert_eq!(structured_of(&parsed[3])["data"]["id"], "A-01");
     let check = &parsed[4];
     assert_eq!(check["result"]["isError"], false);
     let check_text = check["result"]["content"][0]["text"].as_str().unwrap();
-    assert_eq!(check_text, "ok: true\nerrors: []");
-    assert_eq!(structured_of(check)["output"], "ok: true\nerrors: []");
+    assert_eq!(check_text, "ok: true\nerrors: []\n");
+    assert_eq!(structured_of(check)["data"]["ok"], true);
     assert_structured_envelope(&parsed[3]);
     assert_structured_envelope(check);
 }

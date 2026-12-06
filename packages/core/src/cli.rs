@@ -1055,56 +1055,29 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
             let mut result = match locked {
                 Ok((mut r, warnings)) => {
                     pre.extend(warnings);
-                    if cmd == "validate" {
-                        pre.append(&mut r.diags);
-                        r = if ctx.json() {
-                            crate::validate::finalize_json_result(r, pre)
-                        } else {
-                            crate::validate::finalize_text_result(r, pre)
-                        };
-                    } else {
-                        pre.append(&mut r.diags);
-                        r.diags = pre;
-                    }
+                    pre.append(&mut r.diags);
+                    r.diags = pre;
                     r
                 }
                 Err(t) => {
                     pre.extend(t.warnings);
                     pre.push(t.diag);
-                    if cmd == "validate" {
-                        if ctx.json() {
-                            crate::validate::json_diagnostics_result(EXIT_GUARD, pre)
-                        } else {
-                            let mut result = OpResult {
-                                code: EXIT_GUARD,
-                                out: String::new(),
-                                diags: Vec::new(),
-                                raw_err: String::new(),
-                                journal: Vec::new(),
-                                data: None,
-                            };
-                            result = crate::validate::finalize_text_result(result, pre);
-                            result
-                        }
-                    } else {
-                        OpResult {
-                            code: EXIT_GUARD,
-                            out: String::new(),
-                            diags: pre,
-                            raw_err: String::new(),
-                            journal: Vec::new(),
-                            data: None,
-                        }
+                    OpResult {
+                        code: EXIT_GUARD,
+                        out: String::new(),
+                        diags: pre,
+                        raw_err: String::new(),
+                        journal: Vec::new(),
+                        data: None,
                     }
                 }
             };
             if let Some(data) = canonical_mutation_data(&ctx, &cmd, &pos, &kw, &result) {
                 result.data = Some(Box::new(data));
             }
-            if (CANONICAL_READ_COMMANDS.contains(&cmd.as_str())
+            if CANONICAL_READ_COMMANDS.contains(&cmd.as_str())
                 || SESSION_MUTATE_COMMANDS.contains(&cmd.as_str())
-                || cmd == "promote")
-                && cmd != "validate"
+                || cmd == "promote"
             {
                 crate::ops::render_op_result(&cmd, ctx.json(), &mut result);
             }
@@ -1121,20 +1094,11 @@ fn with_unrecovered_shared(
     let shared = crate::session_lock::acquire_shared(ctx, &mut warnings)?;
     if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
         crate::session_lock::release_shared(shared);
-        let result = if ctx.json() {
-            crate::validate::json_failure_result(diagnostic)
-        } else {
-            OpResult::fail_diag(EXIT_ERR, diagnostic)
-        };
-        return Ok((result, warnings));
+        return Ok((OpResult::fail_diag(EXIT_ERR, diagnostic), warnings));
     }
     let mut result = operation();
     if let Err(diagnostic) = crate::session_lock::ensure_shared_ownership(ctx) {
-        result = if ctx.json() {
-            crate::validate::json_failure_result(diagnostic)
-        } else {
-            OpResult::fail_diag(EXIT_ERR, diagnostic)
-        };
+        result = OpResult::fail_diag(EXIT_ERR, diagnostic);
     }
     crate::session_lock::release_shared(shared);
     Ok((result, warnings))

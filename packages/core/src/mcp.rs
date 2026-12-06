@@ -1,11 +1,12 @@
 use crate::cli::{run_cli, HELP, SESSION_MUTATE_COMMANDS};
+use crate::command_result::{JsonResultRenderer, NestedTextResultRenderer};
 use crate::diagnostic::Diagnostic;
 use crate::diagnostic_code::Code;
 use crate::json_emit::emit_jval;
 use crate::json_number::julia_num_repr;
 use crate::json_parse::{parse_json, Json};
 use crate::json_value::JVal;
-use crate::ops::{OpResult, EXIT_ERR, EXIT_OK};
+use crate::ops::{command_result, OpResult, EXIT_ERR, EXIT_OK};
 use crate::toml::{
     bare_key, line_bracket_delta, line_without_comment, parse_line, Line, TomlVal,
     CONFIG_LINE_POLICY,
@@ -371,13 +372,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
         title: "Run external validators",
         desc: "Run every configured external validator in file order over the complete current state, including archived records. Read-only and refuses pending transaction recovery. Returns one ordered result per validator; exit 0 means all allow, exit 3 means at least one denial, and exit 1 means a configuration, runner, or protocol failure.",
         ann: RO,
-        props: &[Prop {
-            key: "json",
-            cli: "json",
-            typ: PropType::Bool,
-            desc: "return the deterministic CLI JSON validation result",
-            choices: &[],
-        }],
+        props: &[],
         required: &[],
     },
     ToolSpec {
@@ -628,13 +623,18 @@ fn prop_schema_json(prop: &Prop) -> String {
     s
 }
 
-const TOOL_OUTPUT_SCHEMA_JSON: &str = concat!(
-    r#"{"type":"object","properties":{"output":{"anyOf":[{"type":"string"},{"type":"null"}]},"#,
-    r#""exitCode":{"type":"integer"},"diagnostics":{"type":"array","items":{"type":"object","#,
-    r#""properties":{"severity":{"type":"string","enum":["error","warning","info"]},"code":{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]},"text":{"type":"string"},"details":{"type":"object","additionalProperties":{"type":"string"}}},"#,
-    r#""required":["severity","code","text"],"additionalProperties":false}}},"#,
-    r#""required":["output","exitCode","diagnostics"],"additionalProperties":false}"#,
-);
+fn tool_output_schema_json(command: &str) -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"version":{{"type":"integer","const":1}},"command":{{"type":"string","const":{}}},"#,
+            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{{"type":"object"}},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{{"type":"object","#,
+            r#""properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"details":{{"type":"object","additionalProperties":{{"type":"string"}}}}}},"#,
+            r#""required":["severity","code","text"],"additionalProperties":false}}}}}},"#,
+            r#""required":["version","command","exitCode","data","diagnostics"],"additionalProperties":false}}"#,
+        ),
+        jstr(command)
+    )
+}
 
 fn tool_json(spec: &ToolSpec) -> String {
     let mut props = String::new();
@@ -652,7 +652,7 @@ fn tool_json(spec: &ToolSpec) -> String {
         jstr(&tool_description(spec)),
         props,
         required.join(","),
-        TOOL_OUTPUT_SCHEMA_JSON,
+        tool_output_schema_json(spec.cmd),
         spec.ann.read_only,
         spec.ann.destructive,
         spec.ann.idempotent
@@ -970,40 +970,20 @@ fn build_argv(
     Ok(argv)
 }
 
-fn tool_result_json(r: &OpResult) -> String {
-    let output = r.out.trim_end();
-    let mut text = output.to_string();
-    let diagnostics = r.err_rendered(false);
-    let diagnostics = diagnostics.trim_end();
-    if !diagnostics.is_empty() {
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(diagnostics);
-    }
-    let output_json = if output.is_empty() {
-        "null".to_string()
-    } else {
-        jstr(output)
-    };
-    let diagnostic_json = r
-        .diags
-        .iter()
-        .map(Diagnostic::to_json)
-        .collect::<Vec<_>>()
-        .join(",");
+fn tool_result_json(command: &str, r: &OpResult) -> String {
+    let result = command_result(command, r);
+    let text = result.render(&NestedTextResultRenderer);
+    let structured = result.render(&JsonResultRenderer);
     format!(
-        "{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"structuredContent\":{{\"output\":{},\"exitCode\":{},\"diagnostics\":[{}]}},\"isError\":{}}}",
+        "{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"structuredContent\":{},\"isError\":{}}}",
         jstr(&text),
-        output_json,
-        r.code,
-        diagnostic_json,
+        structured,
         r.code != EXIT_OK
     )
 }
 
-fn tool_error_json(diag: Diagnostic) -> String {
-    tool_result_json(&OpResult::fail_diag(EXIT_ERR, diag))
+fn tool_error_json(command: &str, diag: Diagnostic) -> String {
+    tool_result_json(command, &OpResult::fail_diag(EXIT_ERR, diag))
 }
 
 fn negotiate_version(params: Option<&Json>) -> String {
@@ -1176,14 +1156,14 @@ fn handle_tools_call(server: &McpServer, id: &Json, params: Option<&Json>) -> St
         }
     };
     if let Err(d) = validate_args(spec, args) {
-        return result_response(id, &tool_error_json(d));
+        return result_response(id, &tool_error_json(name, d));
     }
     let argv = match build_argv(server, spec, args) {
         Ok(a) => a,
-        Err(d) => return result_response(id, &tool_error_json(d)),
+        Err(d) => return result_response(id, &tool_error_json(name, d)),
     };
     let r = run_cli(&argv);
-    result_response(id, &tool_result_json(&r))
+    result_response(id, &tool_result_json(name, &r))
 }
 
 #[cfg(test)]
@@ -1194,17 +1174,27 @@ mod tests {
     fn structured_output_preserves_partial_stdout_on_failure() {
         let mut result = OpResult::fail_diag(4, Diagnostic::error(Code::Invariant, "guard failed"));
         result.out = "partial output\n".to_string();
-        let value = parse_json(&tool_result_json(&result)).unwrap();
+        result.data = Some(Box::new(crate::CommandValue::dictionary(vec![(
+            "partial".to_string(),
+            crate::CommandValue::String("output".to_string()),
+        )])));
+        let value = parse_json(&tool_result_json("set", &result)).unwrap();
         let structured = value.get("structuredContent").unwrap();
         assert_eq!(
-            structured.get("output").and_then(Json::as_str),
-            Some("partial output")
+            structured
+                .get("data")
+                .and_then(|data| data.get("partial"))
+                .and_then(Json::as_str),
+            Some("output")
         );
         assert_eq!(structured.get("exitCode").and_then(Json::as_i64), Some(4));
         let text = match value.get("content") {
             Some(Json::Arr(items)) => items[0].get("text").and_then(Json::as_str).unwrap(),
             _ => panic!("content must be an array"),
         };
-        assert_eq!(text, "partial output\nerror INVARIANT guard failed");
+        assert_eq!(
+            text,
+            "partial: output\ndiagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: guard failed\n"
+        );
     }
 }
