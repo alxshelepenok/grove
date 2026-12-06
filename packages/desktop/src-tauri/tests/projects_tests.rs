@@ -342,14 +342,14 @@ fn switching_projects_redirects_bridge_writes() {
         )
         .unwrap()
     };
-    assert_eq!(add(&ps).trim(), "id: Q-01\nkind: q");
+    assert_eq!(add(&ps).trim(), "Id: Q-01\nKind: q");
     let lock_a = std::fs::read_to_string(a.join(".grove").join("state.lock")).unwrap();
     assert!(!lock_a.contains("Q-01"), "previous project untouched");
 
     projects::open(&ps, &slashed(&a)).unwrap();
     assert_eq!(
         add(&ps).trim(),
-        "id: Q-01\nkind: q",
+        "Id: Q-01\nKind: q",
         "fresh id sequence in project a"
     );
     let lock_a = std::fs::read_to_string(a.join(".grove").join("state.lock")).unwrap();

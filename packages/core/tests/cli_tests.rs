@@ -78,7 +78,7 @@ fn global_flags_work_on_either_side_of_the_command() {
     assert_success(&add);
     assert_eq!(
         String::from_utf8_lossy(&add.stdout).trim(),
-        "id: Q-01\nkind: q"
+        "Id: Q-01\nKind: q"
     );
 
     let show = run(&[arg("show"), arg("Q-01"), arg("--json=false"), root_flag]);
@@ -138,8 +138,8 @@ fn duplicate_global_flags_use_the_last_value() {
     ]);
     assert_success(&booleans_output);
     let booleans_stdout = String::from_utf8_lossy(&booleans_output.stdout);
-    assert!(booleans_stdout.contains("diagnostics:"));
-    assert!(booleans_stdout.contains("text: initialised"));
+    assert!(booleans_stdout.contains("Diagnostics:"));
+    assert!(booleans_stdout.contains("Text: initialised"));
     assert!(booleans_output.stderr.is_empty());
     assert!(!booleans.path().join(".grove/index.md").exists());
 }
@@ -160,8 +160,8 @@ fn invalid_and_hostile_arguments_return_without_unwinding() {
     assert_ne!(invalid.status.code(), Some(101));
     assert!(invalid.stderr.is_empty());
     let stdout = String::from_utf8_lossy(&invalid.stdout);
-    assert!(stdout.contains("diagnostics:"));
-    assert!(stdout.contains("code: SYSTEM"));
+    assert!(stdout.contains("Diagnostics:"));
+    assert!(stdout.contains("Code: SYSTEM"));
 
     let hostile = run(&[arg("bad:command")]);
     assert!(!hostile.status.success());
@@ -189,7 +189,7 @@ fn invalid_and_hostile_arguments_return_without_unwinding() {
     assert_ne!(hostile_positional.status.code(), Some(101));
     assert!(hostile_positional.stderr.is_empty());
     let stdout = String::from_utf8_lossy(&hostile_positional.stdout);
-    assert!(stdout.contains("argument: bad:argument"));
+    assert!(stdout.contains("Argument: bad:argument"));
 }
 
 #[test]

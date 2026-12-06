@@ -25,7 +25,7 @@ end
         rc, out, err = capture_mutation(["init", "--root=$text_root"])
         @test rc == 0
         @test isempty(err)
-        @test occursin("code: OPERATIONAL", out)
+        @test occursin("Code: OPERATIONAL", out)
 
         rc, out, err = capture_mutation(["init", "--root=$json_root", "--json"])
         @test rc == 0
@@ -41,7 +41,7 @@ end
             rc, out, err = capture_mutation([command, extra..., "--root=$text_root"])
             @test rc == 0
             @test isempty(err)
-            @test isempty(out) || occursin("code: OPERATIONAL", out)
+            @test isempty(out) || occursin("Code: OPERATIONAL", out)
 
             rc, out, err = capture_mutation([command, extra..., "--root=$json_root", "--json"])
             @test rc == 0
@@ -61,8 +61,8 @@ end
             rc, out, err = capture_mutation([command, "--root=$text_root"])
             @test rc != 0
             @test isempty(err)
-            @test startswith(out, "diagnostics:")
-            @test occursin("severity: error", out)
+            @test startswith(out, "Diagnostics:")
+            @test occursin("Severity: error", out)
 
             rc, out, err = capture_mutation([command, "--root=$json_root", "--json"])
             @test rc != 0

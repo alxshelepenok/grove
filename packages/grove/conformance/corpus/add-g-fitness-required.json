@@ -23,7 +23,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: A-01\nkind: a\n"
+      "stdout": "Id: A-01\nKind: a\n"
     },
     {
       "args": [
@@ -36,7 +36,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: add g, fitness is required, pass --fitness-kind and --fitness-target or --fitness-kind=manual\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, fitness is required, pass --fitness-kind and --fitness-target or --fitness-kind=manual\n"
     },
     {
       "args": [
@@ -50,7 +50,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: add g, --fitness-target is required for --fitness-kind=count\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, --fitness-target is required for --fitness-kind=count\n"
     },
     {
       "args": [
@@ -65,7 +65,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: G-01\nkind: g\n"
+      "stdout": "Id: G-01\nKind: g\n"
     },
     {
       "args": [
@@ -79,7 +79,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: add g, --fitness is retired, use --fitness-kind and --fitness-target\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, --fitness is retired, use --fitness-kind and --fitness-target\n"
     },
     {
       "args": [
@@ -95,7 +95,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 2\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: G-02\nkind: g\n"
+      "stdout": "Id: G-02\nKind: g\n"
     },
     {
       "args": [
@@ -107,7 +107,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 2\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: set fitness is retired, use fitness_kind and fitness_target or an empty value to remove a legacy label\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: set fitness is retired, use fitness_kind and fitness_target or an empty value to remove a legacy label\n"
     },
     {
       "args": [
@@ -120,7 +120,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"had_before\":true,\"old\":\"2\",\"op\":\"set_g_fitness_target\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 3\n  fitness_current: 0\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: G-02\nkey: fitness_target\nvalue: 3\n"
+      "stdout": "Id: G-02\nKey: fitness_target\nValue: 3\n"
     },
     {
       "args": [
@@ -131,7 +131,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"had_before\":true,\"old\":\"2\",\"op\":\"set_g_fitness_target\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 3\n  fitness_current: 0\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "record:\n    kind: g\n    fields:\n        fitness_current: 0\n        area: A-01\n        fitness_target: 3\n    status: unverified\n    archived: false\n    attrs:\n        fitness_kind: count\n        t_created: <ts>\n        t_updated: <ts>\n    id: G-02\n    title: Structured\n"
+      "stdout": "Record:\n    Kind: g\n    Fields:\n        Fitness current: 0\n        Area: A-01\n        Fitness target: 3\n    Status: unverified\n    Archived: false\n    Attrs:\n        Fitness kind: count\n        T created: <ts>\n        T updated: <ts>\n    Id: G-02\n    Title: Structured\n"
     },
     {
       "args": [
@@ -142,7 +142,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"had_before\":true,\"old\":\"2\",\"op\":\"set_g_fitness_target\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 3\n  fitness_current: 0\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "kind: g\nrows:\n    -\n        id: G-01\n        status: unverified\n        title: Manual\n    -\n        id: G-02\n        status: unverified\n        title: Structured\n"
+      "stdout": "Kind: g\nRows:\n    -\n        Id: G-01\n        Status: unverified\n        Title: Manual\n    -\n        Id: G-02\n        Status: unverified\n        Title: Structured\n"
     },
     {
       "args": [
@@ -153,7 +153,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"had_before\":true,\"old\":\"2\",\"op\":\"set_g_fitness_target\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 3\n  fitness_current: 0\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "ok: true\nerrors: []\n"
+      "stdout": "Ok: true\nErrors: []\n"
     }
   ]
 }

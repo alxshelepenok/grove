@@ -58,8 +58,8 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         @test d["replay_failures"] == 0
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("cycle_time:", txt)
-        @test occursin("cv_series:", txt)
+        @test occursin("Cycle time:", txt)
+        @test occursin("Cv series:", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -263,7 +263,7 @@ end
         @test length(d["cv_series"]) == 12
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("clear", txt)
+        @test occursin("Clear", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end

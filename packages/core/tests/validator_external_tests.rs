@@ -118,11 +118,11 @@ fn run_cli(arguments: &[String]) -> TestResult {
     let stderr = String::from_utf8_lossy(&output.stderr).into_owned();
     let stdout = String::from_utf8_lossy(&output.stdout).into_owned();
     let rendered = format!("{stdout}\n{stderr}");
-    let diagnostic = if rendered.contains(" INVARIANT ") || rendered.contains("code: INVARIANT") {
+    let diagnostic = if rendered.contains(" INVARIANT ") || rendered.contains("Code: INVARIANT") {
         Some(TestDiagnostic {
             code: Code::Invariant,
         })
-    } else if rendered.contains(" SYSTEM ") || rendered.contains("code: SYSTEM") {
+    } else if rendered.contains(" SYSTEM ") || rendered.contains("Code: SYSTEM") {
         Some(TestDiagnostic { code: Code::System })
     } else {
         None
@@ -534,7 +534,7 @@ fn validate_full_state_request_is_deterministic_and_read_only() {
     assert_eq!(first.code, 0);
     assert_eq!(
         first.stdout,
-        "validators:\n    -\n        name: capture\n        status: allow\n        details: []\n"
+        "Validators:\n    -\n        Name: capture\n        Status: allow\n        Details: []\n"
     );
     assert!(first.stderr.is_empty());
     assert_eq!(second.code, 0);
@@ -604,21 +604,21 @@ fn validate_empty_denial_malformed_and_pending_recovery_contracts() {
 
     let empty = run_cli(&args("validate", &root));
     assert_eq!(empty.code, 0);
-    assert_eq!(empty.stdout, "validators: []\n");
+    assert_eq!(empty.stdout, "Validators: []\n");
     assert!(empty.stderr.is_empty());
 
     std::fs::write(home.join("validators.toml"), config("deny", "")).unwrap();
     let denied = run_cli(&args("validate", &root));
     assert_eq!(denied.code, 3);
-    assert!(denied.stdout.contains("status: deny"));
-    assert!(denied.stdout.contains("text: fixture denied"));
+    assert!(denied.stdout.contains("Status: deny"));
+    assert!(denied.stdout.contains("Text: fixture denied"));
     assert!(denied.stderr.is_empty());
 
     std::fs::write(home.join("validators.toml"), b"[[validators]\n").unwrap();
     let malformed = run_cli(&args("validate", &root));
     assert_eq!(malformed.code, 1);
-    assert!(malformed.stdout.contains("diagnostics:"));
-    assert!(malformed.stdout.contains("code: SYSTEM"));
+    assert!(malformed.stdout.contains("Diagnostics:"));
+    assert!(malformed.stdout.contains("Code: SYSTEM"));
     assert!(malformed.stderr.is_empty());
 
     assert_eq!(artifacts(&root), before);
@@ -684,7 +684,7 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let active_before = complete_snapshot(&home, &active_root);
     let active = run_cli(&args("validate", &active_root));
     assert_eq!(active.code, 3);
-    assert!(active.stdout.contains("text: active policy violation"));
+    assert!(active.stdout.contains("Text: active policy violation"));
     assert!(active.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &active_root), active_before);
 
@@ -710,7 +710,7 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let archived_before = complete_snapshot(&home, &archived_root);
     let archived = run_cli(&args("validate", &archived_root));
     assert_eq!(archived.code, 3);
-    assert!(archived.stdout.contains("text: archived policy violation"));
+    assert!(archived.stdout.contains("Text: archived policy violation"));
     assert!(archived.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &archived_root), archived_before);
 }
@@ -847,7 +847,7 @@ fn validate_refuses_transaction_and_cleanup_recovery_without_changes() {
     let transaction_before = complete_snapshot(&home, &transaction_root);
     let transaction_result = run_cli(&args("validate", &transaction_root));
     assert_eq!(transaction_result.code, 1);
-    assert!(transaction_result.stdout.contains("code: SYSTEM"));
+    assert!(transaction_result.stdout.contains("Code: SYSTEM"));
     assert!(transaction_result.stderr.is_empty());
     assert_eq!(
         complete_snapshot(&home, &transaction_root),
@@ -860,7 +860,7 @@ fn validate_refuses_transaction_and_cleanup_recovery_without_changes() {
     let cleanup_before = complete_snapshot(&home, &cleanup_root);
     let cleanup_result = run_cli(&args("validate", &cleanup_root));
     assert_eq!(cleanup_result.code, 1);
-    assert!(cleanup_result.stdout.contains("code: SYSTEM"));
+    assert!(cleanup_result.stdout.contains("Code: SYSTEM"));
     assert!(cleanup_result.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &cleanup_root), cleanup_before);
 }

@@ -1194,7 +1194,7 @@ mod tests {
         };
         assert_eq!(
             text,
-            "partial: output\ndiagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: guard failed\n"
+            "Partial: output\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: guard failed\n"
         );
     }
 }

@@ -385,11 +385,11 @@ fn diagnostic_and_usage_error_paths() {
 fn empty_state_outputs_match_julia_ground_truth() {
     let ctx = empty_ctx("empty");
     let r = complete_op_result("triage", false, cmd_triage(&ctx, &[], &[]));
-    assert_eq!(r.out, "rows: []\n");
+    assert_eq!(r.out, "Rows: []\n");
     let r = complete_op_result("list", false, cmd_list(&ctx, &["z".to_string()], &[]));
-    assert_eq!((r.code, r.out.as_str()), (0, "kind: z\nrows: []\n"));
+    assert_eq!((r.code, r.out.as_str()), (0, "Kind: z\nRows: []\n"));
     let r = complete_op_result("list", false, cmd_list(&ctx, &["k".to_string()], &[]));
-    assert_eq!((r.code, r.out.as_str()), (0, "kind: k\nrows: []\n"));
+    assert_eq!((r.code, r.out.as_str()), (0, "Kind: k\nRows: []\n"));
     let mut ctxj = ctx.clone();
     ctxj.json = true;
     let r = complete_op_result("list", true, cmd_list(&ctxj, &["z".to_string()], &[]));

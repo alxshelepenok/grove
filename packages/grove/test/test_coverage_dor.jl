@@ -298,13 +298,13 @@ end
         @test rc == 0
         @test occursin("coverage(w) ≥ θ", txt)
         @test occursin("(coverage not required)", txt)
-        @test occursin("dor: true", txt)
+        @test occursin("Ready: ⊤ (true)", txt)
 
         @test M.main(["set", "G-01", "requires_coverage=true", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("label: coverage(w) ≥ θ\n        ok: false\n        detail: 0.00 < 0.50; uncovered: src/a.jl, src/b.jl", txt)
-        @test occursin("dor: false", txt)
+        @test occursin("⊥, coverage(w) ≥ θ (0.00 < 0.50; uncovered: src/a.jl, src/b.jl)", txt)
+        @test occursin("Ready: ⊥ (false)", txt)
         @test M.main(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"]) != 0
 
         @test M.main(["add", "y", "--title=Discovery", "--tags=auth", "--surface=src/a.jl,src/b.jl",
@@ -312,14 +312,14 @@ end
         @test M.main(["set", "Y-01", "status=active", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("label: coverage(w) ≥ θ\n        ok: true\n        detail: 1.00 ≥ 0.50", txt)
-        @test occursin("dor: true", txt)
+        @test occursin("⊤, coverage(w) ≥ θ (1.00 ≥ 0.50)", txt)
+        @test occursin("Ready: ⊤ (true)", txt)
         @test M.main(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"]) == 0
 
         @test M.main(["set", "Y-01", "status=stale", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("label: coverage(w) ≥ θ\n        ok: false", txt)
+        @test occursin("⊥, coverage(w) ≥ θ", txt)
         @test M.read_lock(lock).nodes["W-01"].status === :progress
     finally
         rm(tmp; recursive=true, force=true)

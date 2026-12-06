@@ -163,7 +163,7 @@ end
                 projects_capture(["projects"])
             end
             @test rc == 0
-            @test occursin("severity: warning", err)
+            @test occursin("Severity: warning", err)
             rc, err = projects_capture(["list", "y", "--root=$tmp"]; stderr_too=true)
             @test rc == 0
             @test occursin("warning", err)

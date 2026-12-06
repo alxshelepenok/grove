@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:26ce1b3f7fdf673e6d66262953b583f27716990f9fb87aadc751c2f0f57819c6
+# checksum: sha256:72c1e56f3931c445e6b739634ad9fd518908db322f41c80d6e275b070358da30
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1027,7 +1027,7 @@ w W-251 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-252 type=feature status=ready cynefin=complicated t_created=2026-12-06T15:46:51Z t_updated=2026-12-06T15:47:16Z "Render human labels and compact readiness in NestedText"
+w W-252 type=feature status=done cynefin=complicated t_created=2026-12-06T15:46:51Z t_updated=2026-12-06T17:00:40Z "Render human labels and compact readiness in NestedText"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/command_result.rs, packages/core/src/packet.rs, packages/core/tests, packages/grove/src/command_result.jl, packages/grove/src/algebra.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -1041,6 +1041,11 @@ w W-252 type=feature status=ready cynefin=complicated t_created=2026-12-06T15:46
   evidence_strategy:
     | Add shared Rust and Julia renderer fixtures for explicit aliases, fallback labels, nested dictionaries, diagnostics, and unchanged canonical JSON bytes.
     | Exercise packet, next, and dor for ready and not-ready work with empty and nonempty detail, compare CLI and MCP text bytes, scan for exposed machine keys in NestedText, and run all project-wide suites.
+  evidence:
+    | AC 1: Rust and Julia shared renderer fixtures passed, existing canonical JSON fixture and JSON-mode corpus bytes showed no drift, and CLI/MCP renderer inspection confirmed preserved structured machine output.
+    | AC 2: Explicit aliases, deterministic fallback labels, nested dictionaries, and diagnostics passed shared fixtures; no exposed lowercase or snake-case keys were found in canonical corpus text.
+    | AC 3: Packet, next, and dor tests rendered compact true/false readiness, omitted empty detail, included nonempty detail, and retained the typed readiness JSON structure.
+    | AC 4: Full Rust and Julia suites passed, all 38 shared conformance scenarios were green, and formatting, lint, coupling, test-layout, Markdown, specification, and Grove integrity checks passed.
   plan:
     | Add a context-aware display-label strategy to both NestedText renderers, add the readiness presentation projection for packet, next, and dor, preserve typed data and JSON, then update specification and shared fixtures.
   why:

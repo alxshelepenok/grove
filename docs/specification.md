@@ -852,7 +852,11 @@ empty-value removal.
 fields, `acceptance`, `evidence_strategy`, `plan`, `evidence`,
 `linked_decisions`, `dependencies`, and `readiness`. Dependencies contain the
 BChain assumptions and outcomes of questions linked by `asks`. Readiness
-contains the conjunct breakdown and aggregate result.
+contains the conjunct breakdown and aggregate result. The canonical human
+projection renders this value as `Definition of Ready`, with one list item per
+conjunct in the form `<⊤|⊥>, <label> [(<detail>)]`. Empty detail is omitted. The
+final list item is `Ready: <⊤|⊥> (<true|false>)`. `dor` uses the same
+projection.
 
 `packet --cone` adds a `cone` dictionary with backward and forward `blocks` node
 lists, contraction-order IDs, depth, maximum, truncation, per-goal
@@ -945,15 +949,20 @@ policy denial, guard rejection, interface failure, and system failure.
 
 The canonical human renderer is the Grove profile of NestedText v3.8. It omits
 `version`, `command`, and `exitCode`, renders only the entries in `data`, and
-appends a `diagnostics` list when diagnostics are nonempty. When `data` is null,
+appends a `Diagnostics` list when diagnostics are nonempty. When `data` is null,
 only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
 emits no data lines. Output is UTF-8 with LF line endings and a final LF when
 nonempty. Each nesting level is four spaces. Dictionary keys retain insertion
-order. Keys that cannot use NestedText's inline-key form use `:` key-item lines.
-List items use `-`, and multiline or empty strings use `>` lines. Only empty
-lists and empty dictionaries use inline collection syntax, as `[]` and `{}`
-respectively. Null, booleans, integers, and finite floating-point values have
-the same lowercase textual projection used by canonical JSON.
+order. Display labels do not change the command tree or its machine keys.
+`acceptance`, `fitness`, `linked_decisions`, and `readiness` render as
+`Acceptance criteria`, `Fitness contribution`, `Linked decisions`, and
+`Definition of Ready`. Every other key replaces underscores with spaces and
+uppercases its first character. Keys that cannot use NestedText's inline-key
+form use `:` key-item lines. List items use `-`, and multiline or empty strings
+use `>` lines. Only empty lists and empty dictionaries use inline collection
+syntax, as `[]` and `{}` respectively. Null, booleans, integers, and finite
+floating-point values have the same lowercase textual projection used by
+canonical JSON.
 
 `check` failure returns exit 3 with `ok:false` and an `errors` array without
 duplicate diagnostics. Command-specific data has the following principal keys.
@@ -962,10 +971,11 @@ A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
 optional `details`. No other fields are permitted. Severity is `error`,
 `warning`, or `info` and remains independent of the diagnostic category.
 `details` is an object whose values are strings and whose keys retain insertion
-order. JSON diagnostics and NestedText diagnostic list entries use the same
-field names in the order `severity`, `code`, `text`, and optional `details`. The
-`errors` array from `check` contains diagnostic objects rather than untyped
-strings.
+order. JSON diagnostics use the machine field names in the order `severity`,
+`code`, `text`, and optional `details`. NestedText applies the canonical display
+labels `Severity`, `Code`, `Text`, and `Details` without changing those machine
+fields. The `errors` array from `check` contains diagnostic objects rather than
+untyped strings.
 
 The diagnostic code set is closed and contains exactly these serialized values.
 

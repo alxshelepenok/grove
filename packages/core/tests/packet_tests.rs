@@ -222,9 +222,27 @@ fn packet_and_next_render_canonical_json_envelopes_and_nested_text() {
         &["W-01".to_string()],
         &[("cone".to_string(), "true".to_string())],
     );
-    assert!(result.out.starts_with("work:\n    id: W-01\n"));
-    assert!(result.out.contains("cone:\n    backward: []\n"));
+    assert!(result.out.starts_with("Work:\n    Id: W-01\n"));
+    assert!(result
+        .out
+        .contains("Acceptance criteria:\n    - accepted\n"));
+    assert!(result.out.contains("Evidence strategy:\n    - verify\n"));
+    assert!(result.out.contains("Fitness contribution:"));
+    assert!(result.out.contains("Linked decisions: []\n"));
+    assert!(result
+        .out
+        .contains("Definition of Ready:\n    - ⊤, goals(w) ≠ ∅ (G-01)\n"));
+    assert!(result.out.contains("    - ⊤, BChain validated\n"));
+    assert!(result.out.contains("    - Ready: ⊤ (true)\n"));
+    assert!(!result.out.contains("\nevidence_strategy:"));
+    assert!(!result.out.contains("\nlinked_decisions:"));
+    assert!(!result.out.contains("\nconjuncts:"));
+    assert!(result.out.contains("Cone:\n    Backward: []\n"));
     assert!(!result.out.contains('#'));
+
+    let result = cmd_next(&text_context, &[], &[]);
+    assert!(result.out.contains("Definition of Ready:\n"));
+    assert!(result.out.contains("    - Ready: ⊤ (true)\n"));
 
     let result = cmd_next(&json_context, &[], &[]);
     let json: Value = serde_json::from_str(&result.out).unwrap();

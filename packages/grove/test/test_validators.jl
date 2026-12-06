@@ -20,7 +20,7 @@ function validator_artifacts(root::AbstractString)
      for name in M.VALIDATOR_ARTIFACTS]
 end
 
-@testset "validators: candidate allow deny and canonical request" begin
+@testset "Validators: candidate allow deny and canonical request" begin
     saved = get(ENV, "GROVE_HOME", nothing)
     home = mktempdir()
     root = mktempdir()
@@ -52,7 +52,7 @@ end
     end
 end
 
-@testset "validators: result version is exact and supported" begin
+@testset "Validators: result version is exact and supported" begin
     config = M.ValidatorConfig("version", ["validator"], 1_000, 1_000, 1_000, 1_000)
     allow = Vector{UInt8}(codeunits("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}"))
     @test M.validator_result(config, allow) === nothing
@@ -70,7 +70,7 @@ end
     end
 end
 
-@testset "validators: findings are structured and unbounded by count" begin
+@testset "Validators: findings are structured and unbounded by count" begin
     config = M.ValidatorConfig("findings", ["validator"], 1_000, 262_144, 1_000, 1_000)
     findings = join(["{\"text\":\"finding-$index\"}" for index in 1:1_001], ",")
     bytes = Vector{UInt8}(codeunits(
@@ -88,7 +88,7 @@ end
     @test_throws M.CliFailure M.parse_validator_config(invalid)
 end
 
-@testset "validators: mutation findings are a positive multiset difference" begin
+@testset "Validators: mutation findings are a positive multiset difference" begin
     saved = get(ENV, "GROVE_HOME", nothing)
     home = mktempdir()
     root = mktempdir()
@@ -137,7 +137,7 @@ end
     end
 end
 
-@testset "validators: full state ordering and failures" begin
+@testset "Validators: full state ordering and failures" begin
     saved = get(ENV, "GROVE_HOME", nothing)
     home = mktempdir()
     root = mktempdir()
@@ -187,7 +187,7 @@ end
     end
 end
 
-@testset "validators: canonical shared request fixture" begin
+@testset "Validators: canonical shared request fixture" begin
     fixture_path = joinpath(@__DIR__, "..", "conformance", "fixtures",
         "canonical-validator-request.json")
     expected = read(fixture_path, String)

@@ -119,7 +119,7 @@ end
         end
         r, txt = capture(["add", "a", "--title=Area", "--root=$tmp", "--quiet"])
         @test r == 0
-        @test txt == "id: A-01\nkind: a\n"
+        @test txt == "Id: A-01\nKind: a\n"
         r, txt = capture(["add", "g", "--title=G", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet", "--json"])
         @test r == 0
         d = JSON.parse(txt)
@@ -323,8 +323,8 @@ end
                      ["fitness", "W-01", "G-01", "+1"])
             rc, err = capture_stderr_core([args..., "--root=$tmp"])
             @test rc == M.EXIT_GUARD
-            @test occursin("code: INVARIANT", err)
-            @test occursin("text: W-01 is terminal (done)", err)
+            @test occursin("Code: INVARIANT", err)
+            @test occursin("Text: W-01 is terminal (done)", err)
         end
 
         @test M.main(["undo", "--root=$tmp", "--quiet"]) == 0
@@ -344,8 +344,8 @@ end
         @test M.main(["set", "D-02", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         rc, err = capture_stderr_core(["set", "D-02", "title=X", "--root=$tmp"])
         @test rc == M.EXIT_GUARD
-        @test occursin("code: INVARIANT", err)
-        @test occursin("text: decision D-02 is accepted, create a successor D with --supersedes", err)
+        @test occursin("Code: INVARIANT", err)
+        @test occursin("Text: decision D-02 is accepted, create a successor D with --supersedes", err)
         @test M.main(["add", "d", "--title=Newer", "--supersedes=D-02", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-03", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-02", "status=superseded", "--root=$tmp", "--quiet"]) == 0

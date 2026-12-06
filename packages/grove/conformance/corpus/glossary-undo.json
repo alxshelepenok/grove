@@ -60,7 +60,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n",
       "stderr": "",
-      "stdout": "id: W-01\nkind: w\n"
+      "stdout": "Id: W-01\nKind: w\n"
     },
     {
       "args": [
@@ -76,7 +76,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: auth, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "id: Y-01\nkind: y\n"
+      "stdout": "Id: Y-01\nKind: y\n"
     },
     {
       "args": [
@@ -90,7 +90,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"glossary\",\"ts\":\"<ts>\",\"inv\":{\"new\":\"identity\",\"glossary_changed\":true,\"old\":\"auth\",\"tags\":{\"Y-01\":[\"auth\",\"seam\"]},\"op\":\"glossary_rename_restore\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: identity, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "old: auth\nnew: identity\n"
+      "stdout": "Old: auth\nNew: identity\n"
     },
     {
       "args": [
@@ -112,7 +112,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"glossary\",\"ts\":\"<ts>\",\"inv\":{\"new\":\"identity\",\"glossary_changed\":true,\"old\":\"auth\",\"tags\":{\"Y-01\":[\"auth\",\"seam\"]},\"op\":\"glossary_rename_restore\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: identity, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "record:\n    kind: y\n    fields:\n        tags:\n            - identity\n            - seam\n        surface:\n            - src/a.jl\n    status: proposed\n    archived: false\n    attrs:\n        t_created: <ts>\n        t_updated: <ts>\n    id: Y-01\n    title: Note\n"
+      "stdout": "Record:\n    Kind: y\n    Fields:\n        Tags:\n            - identity\n            - seam\n        Surface:\n            - src/a.jl\n    Status: proposed\n    Archived: false\n    Attrs:\n        T created: <ts>\n        T updated: <ts>\n    Id: Y-01\n    Title: Note\n"
     },
     {
       "args": [
@@ -123,7 +123,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: auth, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "steps: 1\n"
+      "stdout": "Steps: 1\n"
     },
     {
       "args": [
@@ -145,7 +145,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: auth, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "record:\n    kind: y\n    fields:\n        tags:\n            - auth\n            - seam\n        surface:\n            - src/a.jl\n    status: proposed\n    archived: false\n    attrs:\n        t_created: <ts>\n        t_updated: <ts>\n    id: Y-01\n    title: Note\n"
+      "stdout": "Record:\n    Kind: y\n    Fields:\n        Tags:\n            - auth\n            - seam\n        Surface:\n            - src/a.jl\n    Status: proposed\n    Archived: false\n    Attrs:\n        T created: <ts>\n        T updated: <ts>\n    Id: Y-01\n    Title: Note\n"
     },
     {
       "args": [
@@ -156,7 +156,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=spike status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Spike\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"Note\"\n  tags: auth, seam\n  surface: src/a.jl\n\ne W-01 produces Y-01 t_created=<ts>\n",
       "stderr": "",
-      "stdout": "ok: true\nerrors: []\n"
+      "stdout": "Ok: true\nErrors: []\n"
     }
   ]
 }

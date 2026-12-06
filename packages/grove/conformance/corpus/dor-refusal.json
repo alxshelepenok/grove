@@ -23,7 +23,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: A-01\nkind: a\n"
+      "stdout": "Id: A-01\nKind: a\n"
     },
     {
       "args": [
@@ -38,7 +38,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: G-01\nkind: g\n"
+      "stdout": "Id: G-01\nKind: g\n"
     },
     {
       "args": [
@@ -54,7 +54,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: W-01\nkind: w\n"
+      "stdout": "Id: W-01\nKind: w\n"
     },
     {
       "args": [
@@ -67,7 +67,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "id: W-01\nkey: status\nvalue: ready\n"
+      "stdout": "Id: W-01\nKey: status\nValue: ready\n"
     },
     {
       "args": [
@@ -80,7 +80,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INVARIANT\n        text: DoR is not satisfied for W-01, inspect readiness for the failing conjuncts\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: DoR is not satisfied for W-01, inspect readiness for the failing conjuncts\n"
     },
     {
       "args": [
@@ -91,7 +91,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "stderr": "",
-      "stdout": "work: W-01\nconjuncts:\n    -\n        label: goals(w) ≠ ∅\n        ok: true\n        detail: G-01\n    -\n        label: AC(w) ≠ ∅\n        ok: false\n        detail: 0 entries\n    -\n        label: ∀ q ∈ asks(w), q terminal\n        ok: true\n        detail:\n            >\n    -\n        label: BChain validated\n        ok: true\n        detail:\n            >\n    -\n        label: fitness deltas set ∀ g\n        ok: false\n        detail:\n            >\n    -\n        label: evidence_strategy ≠ ∅\n        ok: false\n        detail: 0 entries\n    -\n        label: hypothesis ≠ ⊥\n        ok: false\n        detail:\n            >\n    -\n        label: repro(w) ≠ ∅\n        ok: true\n        detail: (non-bug)\n    -\n        label: exit(w) ≠ ∅\n        ok: true\n        detail: (non-spike)\n    -\n        label: (A, causes, w) via materialised A\n        ok: true\n        detail: (non-refactor)\n    -\n        label: cynefin ≠ chaotic\n        ok: true\n        detail: clear\n    -\n        label: coverage(w) ≥ θ\n        ok: true\n        detail: (coverage not required)\ndor: false\n"
+      "stdout": "Work: W-01\nDefinition of Ready:\n    - ⊤, goals(w) ≠ ∅ (G-01)\n    - ⊥, AC(w) ≠ ∅ (0 entries)\n    - ⊤, ∀ q ∈ asks(w), q terminal\n    - ⊤, BChain validated\n    - ⊥, fitness deltas set ∀ g\n    - ⊥, evidence_strategy ≠ ∅ (0 entries)\n    - ⊥, hypothesis ≠ ⊥\n    - ⊤, repro(w) ≠ ∅ ((non-bug))\n    - ⊤, exit(w) ≠ ∅ ((non-spike))\n    - ⊤, (A, causes, w) via materialised A ((non-refactor))\n    - ⊤, cynefin ≠ chaotic (clear)\n    - ⊤, coverage(w) ≥ θ ((coverage not required))\n    - Ready: ⊥ (false)\n"
     }
   ]
 }

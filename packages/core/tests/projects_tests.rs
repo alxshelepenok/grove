@@ -488,8 +488,8 @@ fn malformed_registry_warning() {
     let ctx = CliCtx::new(dir.to_string_lossy().into_owned());
     let r = cmd_projects(&ctx, &[], &[]);
     assert_eq!(r.code, 0);
-    assert!(r.out.contains("projects: []\n"));
-    assert!(r.out.contains(&format!("text: {}", want_diag.text)));
+    assert!(r.out.contains("Projects: []\n"));
+    assert!(r.out.contains(&format!("Text: {}", want_diag.text)));
     assert_eq!(r.err_rendered(false), "");
     let jctx = CliCtx {
         root: ctx.root.clone(),

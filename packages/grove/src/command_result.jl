@@ -169,7 +169,13 @@ end
 
 function render_result(::NestedTextResultRenderer, result::CommandResult)::String
     io = IOBuffer()
-    result.data isa CommandDictionary && write_nested_dictionary(io, result.data.entries, 0)
+    if result.data isa CommandDictionary
+        if result.command == "dor"
+            write_dor_dictionary(io, result.data.entries)
+        else
+            write_nested_dictionary(io, result.data.entries, 0)
+        end
+    end
     if !isempty(result.diagnostics)
         values = CommandValue[diagnostic_command_value(d) for d in result.diagnostics]
         write_nested_entry(io, "diagnostics", CommandList(values), 0)
@@ -200,14 +206,40 @@ function write_nested_dictionary(io::IO, entries::Vector{Pair{String,CommandValu
     nothing
 end
 
+function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}})::Nothing
+    conjuncts = dictionary_value(entries, "conjuncts")
+    ready = dictionary_value(entries, "dor")
+    readiness = conjuncts isa CommandList && ready isa CommandBool &&
+        all(value -> readiness_line(value) !== nothing, conjuncts.values) ?
+        (conjuncts.values, ready.value) : nothing
+
+    for (key, value) in entries
+        if key == "conjuncts" && readiness !== nothing
+            write_readiness(io, "readiness", readiness[1], readiness[2], 0)
+        elseif key != "dor" || readiness === nothing
+            write_nested_entry(io, key, value, 0)
+        end
+    end
+    nothing
+end
+
 function write_nested_entry(io::IO, key::String, value::CommandValue, depth::Int)::Nothing
-    if !is_inline_key(key)
-        write_multiline_key(io, key, depth)
+    if key == "readiness"
+        parts = readiness_parts(value)
+        if parts !== nothing
+            write_readiness(io, key, parts[1], parts[2], depth)
+            return nothing
+        end
+    end
+
+    label = display_label(key)
+    if !is_inline_key(label)
+        write_multiline_key(io, label, depth)
         write_nested_key_value(io, value, depth + 1)
         return nothing
     end
     write_indent(io, depth)
-    print(io, key, ':')
+    print(io, label, ':')
     inline = inline_command_value(value)
     if inline === nothing
         write(io, '\n')
@@ -216,6 +248,57 @@ function write_nested_entry(io::IO, key::String, value::CommandValue, depth::Int
         print(io, ' ', inline, '\n')
     end
     nothing
+end
+
+function readiness_parts(value::CommandValue)
+    value isa CommandDictionary || return nothing
+    conjuncts = dictionary_value(value.entries, "conjuncts")
+    ready = dictionary_value(value.entries, "ready")
+    conjuncts isa CommandList && ready isa CommandBool || return nothing
+    all(entry -> readiness_line(entry) !== nothing, conjuncts.values) || return nothing
+    (conjuncts.values, ready.value)
+end
+
+function dictionary_value(entries::Vector{Pair{String,CommandValue}}, key::String)
+    index = findfirst(entry -> first(entry) == key, entries)
+    index === nothing ? nothing : last(entries[index])
+end
+
+function write_readiness(io::IO, key::String, conjuncts::Vector{CommandValue}, ready::Bool,
+                         depth::Int)::Nothing
+    lines = String[readiness_line(value)::String for value in conjuncts]
+
+    write_indent(io, depth)
+    print(io, display_label(key), ":\n")
+    for line in lines
+        write_indent(io, depth + 1)
+        print(io, "- ", line, '\n')
+    end
+    write_indent(io, depth + 1)
+    print(io, "- Ready: ", ready ? "⊤ (true)\n" : "⊥ (false)\n")
+    nothing
+end
+
+function readiness_line(value::CommandValue)::Union{Nothing,String}
+    value isa CommandDictionary || return nothing
+    label = dictionary_value(value.entries, "label")
+    ok = dictionary_value(value.entries, "ok")
+    detail = dictionary_value(value.entries, "detail")
+    label isa CommandString && ok isa CommandBool && detail isa CommandString || return nothing
+    suffix = isempty(detail.value) ? "" : " ($(detail.value))"
+    "$(ok.value ? "⊤" : "⊥"), $(label.value)$suffix"
+end
+
+function display_label(key::String)::String
+    aliases = (
+        "acceptance" => "Acceptance criteria",
+        "fitness" => "Fitness contribution",
+        "linked_decisions" => "Linked decisions",
+        "readiness" => "Definition of Ready",
+    )
+    alias = findfirst(entry -> first(entry) == key, aliases)
+    alias === nothing || return last(aliases[alias])
+    uppercasefirst(replace(key, '_' => ' '))
 end
 
 function write_multiline_key(io::IO, key::String, depth::Int)::Nothing

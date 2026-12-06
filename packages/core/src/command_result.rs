@@ -181,7 +181,11 @@ impl ResultRenderer for NestedTextResultRenderer {
     fn render(&self, result: &CommandResult) -> String {
         let mut output = String::new();
         if let CommandValue::Dictionary(entries) = &result.data {
-            write_dictionary(&mut output, entries, 0);
+            if result.command == "dor" {
+                write_dor_dictionary(&mut output, entries);
+            } else {
+                write_dictionary(&mut output, entries, 0);
+            }
         }
         if !result.diagnostics.is_empty() {
             write_nested_entry(
@@ -231,14 +235,50 @@ fn write_dictionary(output: &mut String, entries: &[(String, CommandValue)], dep
     }
 }
 
+fn write_dor_dictionary(output: &mut String, entries: &[(String, CommandValue)]) {
+    let conjuncts = dictionary_value(entries, "conjuncts");
+    let ready = dictionary_value(entries, "dor");
+    let readiness = match (conjuncts, ready) {
+        (Some(CommandValue::List(conjuncts)), Some(CommandValue::Bool(ready)))
+            if conjuncts
+                .iter()
+                .all(|value| readiness_line(value).is_some()) =>
+        {
+            Some((conjuncts.as_slice(), *ready))
+        }
+        _ => None,
+    };
+
+    for (key, value) in entries {
+        if key == "conjuncts" {
+            if let Some((conjuncts, ready)) = readiness {
+                write_readiness(output, "readiness", conjuncts, ready, 0);
+                continue;
+            }
+        }
+        if key == "dor" && readiness.is_some() {
+            continue;
+        }
+        write_nested_entry(output, key, value, 0);
+    }
+}
+
 fn write_nested_entry(output: &mut String, key: &str, value: &CommandValue, depth: usize) {
-    if !is_inline_key(key) {
-        write_multiline_key(output, key, depth);
+    if key == "readiness" {
+        if let Some((conjuncts, ready)) = readiness_parts(value) {
+            write_readiness(output, key, conjuncts, ready, depth);
+            return;
+        }
+    }
+
+    let label = display_label(key);
+    if !is_inline_key(&label) {
+        write_multiline_key(output, &label, depth);
         write_nested_key_value(output, value, depth + 1);
         return;
     }
     write_indent(output, depth);
-    output.push_str(key);
+    output.push_str(&label);
     output.push(':');
     if let Some(inline) = inline_value(value) {
         output.push(' ');
@@ -248,6 +288,99 @@ fn write_nested_entry(output: &mut String, key: &str, value: &CommandValue, dept
     }
     output.push('\n');
     write_nested_value(output, value, depth + 1);
+}
+
+fn readiness_parts(value: &CommandValue) -> Option<(&[CommandValue], bool)> {
+    let CommandValue::Dictionary(entries) = value else {
+        return None;
+    };
+    match (
+        dictionary_value(entries, "conjuncts"),
+        dictionary_value(entries, "ready"),
+    ) {
+        (Some(CommandValue::List(conjuncts)), Some(CommandValue::Bool(ready))) => conjuncts
+            .iter()
+            .all(|value| readiness_line(value).is_some())
+            .then_some((conjuncts, *ready)),
+        _ => None,
+    }
+}
+
+fn dictionary_value<'a>(
+    entries: &'a [(String, CommandValue)],
+    key: &str,
+) -> Option<&'a CommandValue> {
+    entries
+        .iter()
+        .find_map(|(entry_key, value)| (entry_key == key).then_some(value))
+}
+
+fn write_readiness(
+    output: &mut String,
+    key: &str,
+    conjuncts: &[CommandValue],
+    ready: bool,
+    depth: usize,
+) {
+    write_indent(output, depth);
+    output.push_str(&display_label(key));
+    output.push_str(":\n");
+    for line in conjuncts.iter().filter_map(readiness_line) {
+        write_indent(output, depth + 1);
+        output.push_str("- ");
+        output.push_str(&line);
+        output.push('\n');
+    }
+    write_indent(output, depth + 1);
+    output.push_str("- Ready: ");
+    output.push_str(if ready {
+        "⊤ (true)\n"
+    } else {
+        "⊥ (false)\n"
+    });
+}
+
+fn readiness_line(value: &CommandValue) -> Option<String> {
+    let CommandValue::Dictionary(entries) = value else {
+        return None;
+    };
+    let (
+        Some(CommandValue::String(label)),
+        Some(CommandValue::Bool(ok)),
+        Some(CommandValue::String(detail)),
+    ) = (
+        dictionary_value(entries, "label"),
+        dictionary_value(entries, "ok"),
+        dictionary_value(entries, "detail"),
+    )
+    else {
+        return None;
+    };
+
+    let mut line = format!("{}, {label}", if *ok { "⊤" } else { "⊥" });
+    if !detail.is_empty() {
+        line.push_str(" (");
+        line.push_str(detail);
+        line.push(')');
+    }
+    Some(line)
+}
+
+fn display_label(key: &str) -> String {
+    match key {
+        "acceptance" => return "Acceptance criteria".to_string(),
+        "fitness" => return "Fitness contribution".to_string(),
+        "linked_decisions" => return "Linked decisions".to_string(),
+        "readiness" => return "Definition of Ready".to_string(),
+        _ => {}
+    }
+
+    let fallback = key.replace('_', " ");
+    let mut characters = fallback.chars();
+    let Some(first) = characters.next() else {
+        return fallback;
+    };
+    first.to_uppercase().chain(characters).collect()
 }
 
 fn write_multiline_key(output: &mut String, key: &str, depth: usize) {

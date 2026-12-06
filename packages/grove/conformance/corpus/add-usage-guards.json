@@ -22,7 +22,7 @@
       "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: add received unexpected positional argument Positional title\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add received unexpected positional argument Positional title\n"
     },
     {
       "args": [
@@ -33,7 +33,7 @@
       "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: invalid arguments for add\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: invalid arguments for add\n"
     },
     {
       "args": [
@@ -45,7 +45,7 @@
       "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
-      "stdout": "id: usage: grove add <kind> --title=\"…\" [...]\nkind: w\n"
+      "stdout": "Id: usage: grove add <kind> --title=\"…\" [...]\nKind: w\n"
     },
     {
       "args": [
@@ -55,7 +55,7 @@
       "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: invalid arguments for add\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: invalid arguments for add\n"
     },
     {
       "args": [
@@ -70,7 +70,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Real\"\n",
       "stderr": "",
-      "stdout": "id: W-01\nkind: w\n"
+      "stdout": "Id: W-01\nKind: w\n"
     },
     {
       "args": [
@@ -81,7 +81,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Real\"\n",
       "stderr": "",
-      "stdout": "kind: w\nrows:\n    -\n        id: W-01\n        status: proposed\n        title: Real\n        cynefin: clear\n"
+      "stdout": "Kind: w\nRows:\n    -\n        Id: W-01\n        Status: proposed\n        Title: Real\n        Cynefin: clear\n"
     },
     {
       "args": [
@@ -92,7 +92,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Real\"\n",
       "stderr": "",
-      "stdout": "ok: true\nerrors: []\n"
+      "stdout": "Ok: true\nErrors: []\n"
     }
   ]
 }

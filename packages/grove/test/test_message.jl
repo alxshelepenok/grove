@@ -93,35 +93,35 @@ end
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
-        @test startswith(out, "diagnostics:\n")
-        @test occursin("text: lock file is absent, initialize the project first\n", out)
+        @test startswith(out, "Diagnostics:\n")
+        @test occursin("Text: lock file is absent, initialize the project first\n", out)
 
         @test capture_cli(() -> M.main(["init", "--root=$tmp", "--quiet"])) == (0, "", "")
         rc, out, err = capture_cli(() -> M.main(["init", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
-        @test startswith(out, "diagnostics:\n")
-        @test occursin("code: SYSTEM\n", out)
-        @test occursin("text: lock already exists\n", out)
+        @test startswith(out, "Diagnostics:\n")
+        @test occursin("Code: SYSTEM\n", out)
+        @test occursin("Text: lock already exists\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["add", "w", "Positional", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
-        @test occursin("code: INTERFACE\n", out)
-        @test occursin("text: add received unexpected positional argument Positional\n", out)
+        @test occursin("Code: INTERFACE\n", out)
+        @test occursin("Text: add received unexpected positional argument Positional\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["show", "W-99", "--root=$tmp"]))
         @test rc == 5
         @test isempty(err)
-        @test occursin("text: not found W-99\n", out)
+        @test occursin("Text: not found W-99\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["deps", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
-        @test occursin("text: deps requires a node id\n", out)
+        @test occursin("Text: deps requires a node id\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
-        @test (rc, out, err) == (0, "ok: true\nerrors: []\n", "")
+        @test (rc, out, err) == (0, "Ok: true\nErrors: []\n", "")
     finally
         rm(tmp; recursive=true, force=true)
     end

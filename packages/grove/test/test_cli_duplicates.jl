@@ -28,8 +28,8 @@ end
         rc, err = capture_mutation_error(["field", "W-01", "tags", "add", "thin adapter",
                                           "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_GUARD
-        @test occursin("code: INVARIANT", err)
-        @test occursin("text: W-01 tags already contains", err)
+        @test occursin("Code: INVARIANT", err)
+        @test occursin("Text: W-01 tags already contains", err)
         @test occursin("thin adapter", err)
         @test read(joinpath(tmp, ".grove", "state.lock"), String) == lock_before
         @test journal_line_count(tmp) == jlines

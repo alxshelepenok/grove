@@ -47,15 +47,15 @@ distill_jlines(jp::AbstractString) = [JSON.parse(l) for l in readlines(jp) if !i
         @test M.main(["set", "D-01", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         rc, out = distill_capture(["distill", "G-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("goal: G-01", out)
-        @test occursin("precondition_met: false", out)
-        @test occursin("id: B-01", out)
-        @test occursin("id: Q-01", out)
-        @test occursin("id: D-01", out)
+        @test occursin("Goal: G-01", out)
+        @test occursin("Precondition met: false", out)
+        @test occursin("Id: B-01", out)
+        @test occursin("Id: Q-01", out)
+        @test occursin("Id: D-01", out)
         @test occursin("create a discovery from B-01", out)
         @test occursin("create a discovery from Q-01", out)
         @test occursin("create a discovery from D-01", out)
-        @test occursin("null_attested: false", out)
+        @test occursin("Null attested: false", out)
         rcj, outj = distill_capture(["distill", "G-01", "--root=$tmp", "--json"])
         @test rcj == 0
         d = JSON.parse(outj)
@@ -126,8 +126,8 @@ end
         distill_drive_verified(tmp)
         rc, etxt = distill_capture(["archive", "G-01", "--root=$tmp"])
         @test rc == M.EXIT_GUARD
-        @test occursin("code: INVARIANT", etxt)
-        @test occursin("text: archive G-01 requires distillation first, distill the goal or attest a null distillation",
+        @test occursin("Code: INVARIANT", etxt)
+        @test occursin("Text: archive G-01 requires distillation first, distill the goal or attest a null distillation",
                        etxt)
         st0 = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
         @test !st0.nodes["G-01"].archived
@@ -150,7 +150,7 @@ end
         @test M.main(["set", "Y-01", "status=active", "--root=$tmp", "--quiet"]) == 0
         rc, out = distill_capture(["distill", "G-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("precondition_met: true", out)
+        @test occursin("Precondition met: true", out)
         @test occursin("Y-01", out)
         @test M.main(["archive", "G-01", "--root=$tmp"]) == 0
         st = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
@@ -215,8 +215,8 @@ end
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
         rc, etxt = distill_capture(["add", "r", "--title=Retro", "--root=$tmp"])
         @test rc != 0
-        @test occursin("code: INTERFACE", etxt)
-        @test occursin("text: unknown kind r", etxt)
+        @test occursin("Code: INTERFACE", etxt)
+        @test occursin("Text: unknown kind r", etxt)
     finally
         rm(tmp; recursive=true, force=true)
     end

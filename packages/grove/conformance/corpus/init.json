@@ -21,7 +21,7 @@
       "journal": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
-      "stdout": "diagnostics:\n    -\n        severity: error\n        code: SYSTEM\n        text: lock already exists\n        details:\n            path: <root>/.grove/state.lock\n"
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: lock already exists\n        Details:\n            Path: <root>/.grove/state.lock\n"
     },
     {
       "args": [
@@ -51,7 +51,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-001\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n# @grove-id stride=4 offset=1 pad=3\n\nw W-001 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"First\"\n",
       "stderr": "",
-      "stdout": "id: W-001\nkind: w\n"
+      "stdout": "Id: W-001\nKind: w\n"
     },
     {
       "args": [
@@ -67,7 +67,7 @@
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-001\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-005\",\"op\":\"rm_node\"}}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n# @grove-id stride=4 offset=1 pad=3\n\nw W-001 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"First\"\n\nw W-005 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Second\"\n",
       "stderr": "",
-      "stdout": "id: W-005\nkind: w\n"
+      "stdout": "Id: W-005\nKind: w\n"
     }
   ]
 }

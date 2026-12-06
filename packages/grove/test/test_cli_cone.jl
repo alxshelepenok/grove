@@ -27,23 +27,23 @@ function cone_fixture(tmp)
     end
 end
 
-@testset "cli cone: contraction order renders topological backward cone" begin
+@testset "cli Cone: contraction order renders topological backward cone" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
         rc, text = cone_run_cli(["packet", "W-04", "--cone", "--root=$tmp"])
         @test rc == 0
-        @test startswith(text, "work:\n    id: W-04\n")
-        @test occursin("    order:\n        - G-01\n        - W-01\n        - W-02\n        - W-03\n", text)
-        @test occursin("    forward: []\n", text)
-        @test occursin("    truncated: false\n", text)
-        @test occursin("    relevant_discoveries: []\n", text)
+        @test startswith(text, "Work:\n    Id: W-04\n")
+        @test occursin("    Order:\n        - G-01\n        - W-01\n        - W-02\n        - W-03\n", text)
+        @test occursin("    Forward: []\n", text)
+        @test occursin("    Truncated: false\n", text)
+        @test occursin("    Relevant discoveries: []\n", text)
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: forward cone lists downstream impact" begin
+@testset "cli Cone: forward cone lists downstream impact" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
@@ -56,7 +56,7 @@ end
     end
 end
 
-@testset "cli cone: fragility counts vertex-disjoint goal paths" begin
+@testset "cli Cone: fragility counts vertex-disjoint goal paths" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
@@ -71,7 +71,7 @@ end
     end
 end
 
-@testset "cli cone: depth horizon truncates backward cone with note" begin
+@testset "cli Cone: depth horizon truncates backward cone with note" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
@@ -85,7 +85,7 @@ end
     end
 end
 
-@testset "cli cone: json mode exposes structured cone object" begin
+@testset "cli Cone: json mode exposes structured cone object" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
@@ -109,7 +109,7 @@ end
     end
 end
 
-@testset "cli cone: isolated work item reports no blocks-path and exits zero" begin
+@testset "cli Cone: isolated work item reports no blocks-path and exits zero" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -148,7 +148,7 @@ end
     @test M.relevant_discoveries(st, w, ["W-01"]) == String[]
 end
 
-@testset "cli cone: relevant discoveries lists only active Discoveries and truncates to cone max" begin
+@testset "cli Cone: relevant discoveries lists only active Discoveries and truncates to cone max" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -205,7 +205,7 @@ end
     @test M.node_connectivity(st, "W-01", "W-02") == 0
 end
 
-@testset "cli cone: packet rejects non-positive cone depth and max" begin
+@testset "cli Cone: packet rejects non-positive cone depth and max" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0

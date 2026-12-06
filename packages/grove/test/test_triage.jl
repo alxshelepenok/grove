@@ -65,13 +65,13 @@ end
         triage_fixture(tmp)
         rc, txt = triage_run_cli(["triage", "--root=$tmp"])
         @test rc == 0
-        @test startswith(txt, "rows:\n")
-        @test occursin("work: W-02", txt)
-        @test occursin("suggestion: spike to create coverage", txt)
-        @test occursin("work: W-01", txt)
-        @test occursin("work: W-03", txt)
-        @test occursin("work: W-04", txt)
-        @test occursin("work: W-05", txt)
+        @test startswith(txt, "Rows:\n")
+        @test occursin("Work: W-02", txt)
+        @test occursin("Suggestion: spike to create coverage", txt)
+        @test occursin("Work: W-01", txt)
+        @test occursin("Work: W-03", txt)
+        @test occursin("Work: W-04", txt)
+        @test occursin("Work: W-05", txt)
         @test !occursin("W-06", txt)
         @test !occursin("W-07", txt)
     finally
@@ -150,7 +150,7 @@ end
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
         rc, txt = triage_run_cli(["triage", "--root=$tmp"])
         @test rc == 0
-        @test strip(txt) == "rows: []"
+        @test strip(txt) == "Rows: []"
         rcj, txtj = triage_run_cli(["triage", "--json", "--root=$tmp"])
         @test rcj == 0
         d = JSON.parse(txtj)

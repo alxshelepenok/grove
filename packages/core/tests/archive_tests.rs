@@ -673,7 +673,7 @@ fn cmd_check_ok_text_and_json() {
     let r = cmd_check(&ctx, &[], &[]);
     assert_eq!(
         (r.code, r.out.as_str(), r.err_rendered(false).as_str()),
-        (EXIT_OK, "ok: true\nerrors: []\n", "")
+        (EXIT_OK, "Ok: true\nErrors: []\n", "")
     );
     let mut ctxj = CliCtx::new(ctx.root.clone());
     ctxj.json = true;

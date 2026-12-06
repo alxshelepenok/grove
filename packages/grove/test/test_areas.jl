@@ -202,7 +202,7 @@ end
 
         rc2, etxt2 = areas_capture_mutation(["add", "w", "--title=W", "--root=$tmp", "--quiet"])
         @test rc2 == 0
-        @test !occursin("migrated:", etxt2)
+        @test !occursin("Migrated:", etxt2)
         st = M.read_lock(lock)
         @test !haskey(st.nodes, "A-01")
         @test !haskey(st.nodes["G-01"].fields, :area)

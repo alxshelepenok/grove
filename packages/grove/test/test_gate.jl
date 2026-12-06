@@ -74,9 +74,9 @@ end
         nlines = length(readlines(jp))
         rc1, out1 = gate_test_capture(["gate", "--root=$tmp", "--n=1"])
         @test rc1 == 0
-        @test occursin("baseline: null", out1)
-        @test occursin("dones: 1", out1)
-        @test occursin("due: true", out1)
+        @test occursin("Baseline: null", out1)
+        @test occursin("Dones: 1", out1)
+        @test occursin("Due: true", out1)
         @test read(lk, String) == lock_before
         @test length(readlines(jp)) == nlines + 1
         rec1 = gate_test_jlines(jp)[end]
@@ -86,10 +86,10 @@ end
         @test haskey(rec1["inv"], "tw") && haskey(rec1["inv"], "empty")
         rc2, out2 = gate_test_capture(["gate", "--root=$tmp"])
         @test rc2 == 0
-        @test !occursin("baseline: null", out2)
-        @test occursin("baseline:\n", out2)
-        @test occursin("tw_now: ", out2)
-        @test occursin("due: false", out2)
+        @test !occursin("Baseline: null", out2)
+        @test occursin("Baseline:\n", out2)
+        @test occursin("Tw now: ", out2)
+        @test occursin("Due: false", out2)
         @test length(readlines(jp)) == nlines + 2
         rec2 = gate_test_jlines(jp)[end]
         @test rec2["inv"]["op"] == "gate"
@@ -110,8 +110,8 @@ end
         @test M.main(["set", "D-01", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         rc, out = gate_test_capture(["gate", "--root=$tmp"])
         @test rc == 0
-        @test occursin("id: B-01", out)
-        @test occursin("id: D-01", out)
+        @test occursin("Id: B-01", out)
+        @test occursin("Id: D-01", out)
         rcj, outj = gate_test_capture(["gate", "--root=$tmp", "--json"])
         @test rcj == 0
         d = JSON.parse(outj)
@@ -136,8 +136,8 @@ end
         end
         rc1, out1 = gate_test_capture(["gate", "--root=$tmp"])
         @test rc1 == 0
-        @test occursin("dones: 0", out1)
-        @test occursin("empty: true", out1)
+        @test occursin("Dones: 0", out1)
+        @test occursin("Empty: true", out1)
         open(jp, "a") do io
             println(io, JSON.json(Dict{String,Any}(
                 "v" => 1, "ts" => "2000-01-01T00:00:00Z", "cmd" => "gate",
@@ -145,7 +145,7 @@ end
         end
         rc2, out2 = gate_test_capture(["gate", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("dones: 1", out2)
+        @test occursin("Dones: 1", out2)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -216,7 +216,7 @@ if Sys.which("git") !== nothing
             rm(jp)
             rc0, out0 = gate_test_capture(["gate", "--root=$tmp", "--theta=0"])
             @test rc0 == 0
-            @test occursin("w: W-01", out0)
+            @test occursin("W: W-01", out0)
             @test occursin("- b.txt", out0)
             @test !occursin("a.txt", out0)
         finally
