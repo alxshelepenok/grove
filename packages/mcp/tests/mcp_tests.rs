@@ -176,7 +176,7 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     assert_eq!(pass["result"]["structuredContent"]["exitCode"], 0);
     assert_eq!(
         pass["result"]["structuredContent"]["output"],
-        serde_json::Value::Null
+        "validators: []"
     );
     assert_eq!(
         pass["result"]["structuredContent"]["diagnostics"],
@@ -195,8 +195,10 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
             .unwrap(),
     )
     .unwrap();
+    assert_eq!(pass_output["version"], 1);
     assert_eq!(pass_output["command"], "validate");
-    assert_eq!(pass_output["validators"], serde_json::json!([]));
+    assert_eq!(pass_output["exitCode"], 0);
+    assert_eq!(pass_output["data"]["validators"], serde_json::json!([]));
     assert_eq!(
         pass_json["result"]["structuredContent"]["diagnostics"],
         serde_json::json!([])
@@ -209,10 +211,15 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     .unwrap();
     let deny = call(&mut server, 31, "validate", serde_json::json!({}));
     assert_eq!(deny["result"]["structuredContent"]["exitCode"], 3);
-    assert_eq!(deny["result"]["structuredContent"]["output"], "deny\tdeny");
+    let deny_text = deny["result"]["structuredContent"]["output"]
+        .as_str()
+        .unwrap();
+    assert!(deny_text.contains("name: deny"));
+    assert!(deny_text.contains("status: deny"));
+    assert!(deny_text.contains("text: fixture denied"));
     assert_eq!(
-        deny["result"]["structuredContent"]["diagnostics"][0]["code"],
-        "INVARIANT"
+        deny["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
     );
     let deny_json = call(
         &mut server,
@@ -227,8 +234,15 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
             .unwrap(),
     )
     .unwrap();
-    assert_eq!(deny_output["validators"][0]["status"], "deny");
-    assert_eq!(deny_output["diagnostics"][0]["code"], "INVARIANT");
+    assert_eq!(deny_output["version"], 1);
+    assert_eq!(deny_output["command"], "validate");
+    assert_eq!(deny_output["exitCode"], 3);
+    assert_eq!(deny_output["data"]["validators"][0]["status"], "deny");
+    assert_eq!(
+        deny_output["data"]["validators"][0]["details"][0]["text"],
+        "fixture denied"
+    );
+    assert_eq!(deny_output["diagnostics"], serde_json::json!([]));
     assert_eq!(
         deny_json["result"]["structuredContent"]["diagnostics"],
         serde_json::json!([])
@@ -241,13 +255,16 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     .unwrap();
     let failure = call(&mut server, 32, "validate", serde_json::json!({}));
     assert_eq!(failure["result"]["structuredContent"]["exitCode"], 1);
+    let failure_text = failure["result"]["structuredContent"]["output"]
+        .as_str()
+        .unwrap();
+    assert!(failure_text.contains("name: missing"));
+    assert!(failure_text.contains("status: error"));
+    assert!(failure_text.contains("code: SYSTEM"));
+    assert!(failure_text.contains("external validator execution failed"));
     assert_eq!(
-        failure["result"]["structuredContent"]["output"],
-        "missing\terror"
-    );
-    assert_eq!(
-        failure["result"]["structuredContent"]["diagnostics"][0]["code"],
-        "SYSTEM"
+        failure["result"]["structuredContent"]["diagnostics"],
+        serde_json::json!([])
     );
     let failure_json = call(
         &mut server,
@@ -262,7 +279,10 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
             .unwrap(),
     )
     .unwrap();
-    assert_eq!(failure_output["validators"][0]["status"], "error");
+    assert_eq!(failure_output["version"], 1);
+    assert_eq!(failure_output["command"], "validate");
+    assert_eq!(failure_output["exitCode"], 1);
+    assert_eq!(failure_output["data"]["validators"][0]["status"], "error");
     assert_eq!(failure_output["diagnostics"][0]["code"], "SYSTEM");
     assert_eq!(
         failure_json["result"]["structuredContent"]["diagnostics"],

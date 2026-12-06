@@ -945,8 +945,13 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
             match locked {
                 Ok((mut r, warnings)) => {
                     pre.extend(warnings);
-                    if cmd == "validate" && ctx.json() {
-                        r = crate::validate::finalize_json_result(r, pre);
+                    if cmd == "validate" {
+                        pre.append(&mut r.diags);
+                        r = if ctx.json() {
+                            crate::validate::finalize_json_result(r, pre)
+                        } else {
+                            crate::validate::finalize_text_result(r, pre)
+                        };
                     } else {
                         pre.append(&mut r.diags);
                         r.diags = pre;
@@ -956,8 +961,20 @@ pub fn run_cli_session_locked(args: &[String]) -> OpResult {
                 Err(t) => {
                     pre.extend(t.warnings);
                     pre.push(t.diag);
-                    if cmd == "validate" && ctx.json() {
-                        crate::validate::json_diagnostics_result(EXIT_GUARD, pre)
+                    if cmd == "validate" {
+                        if ctx.json() {
+                            crate::validate::json_diagnostics_result(EXIT_GUARD, pre)
+                        } else {
+                            let mut result = OpResult {
+                                code: EXIT_GUARD,
+                                out: String::new(),
+                                diags: Vec::new(),
+                                raw_err: String::new(),
+                                journal: Vec::new(),
+                            };
+                            result = crate::validate::finalize_text_result(result, pre);
+                            result
+                        }
                     } else {
                         OpResult {
                             code: EXIT_GUARD,

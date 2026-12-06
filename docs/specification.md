@@ -874,6 +874,9 @@ counted where applicable.
 
 `validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
 blank configuration succeeds empty; invalid configuration fails closed.
+Validator configuration accepts process timeout, stdout, stderr, and individual
+finding byte limits. It has no finding-count limit; `max_diagnostics` is an
+unsupported field.
 
 ```toml
 [[validators]]
@@ -898,6 +901,12 @@ The executable stdin/stdout exchange is the validator protocol; numeric
 ```json
 { "version": 1, "decision": "allow", "diagnostics": [] }
 ```
+
+The `validate` command returns `data.validators` in configuration order. Each
+entry has `name`, `status`, and an ordered `details` list containing the
+validator findings as `text` plus optional string-valued `details`. Policy
+findings occur only in this command data. Grove configuration, runner, lock, and
+other infrastructure diagnostics occur only in the envelope diagnostics list.
 
 ### 8.6 Command results
 

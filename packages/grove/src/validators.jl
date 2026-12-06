@@ -3,9 +3,9 @@ const VALIDATOR_ARTIFACTS = ("state.lock", "index.md", "journal.log", "glossary.
 const VALIDATOR_DEFAULT_TIMEOUT_MS = 10_000
 const VALIDATOR_DEFAULT_STDOUT_BYTES = 262_144
 const VALIDATOR_DEFAULT_STDERR_BYTES = 65_536
-const VALIDATOR_DEFAULT_DIAGNOSTICS = 64
 const VALIDATOR_DEFAULT_DIAGNOSTIC_BYTES = 16_384
 const VALIDATOR_CURRENT_COMMAND = Ref("")
+const VALIDATOR_COMMAND_DIAGNOSTICS = Ref(Diagnostic[])
 
 struct ValidatorConfig
     name::String
@@ -13,14 +13,18 @@ struct ValidatorConfig
     timeout_ms::Int
     max_stdout_bytes::Int
     max_stderr_bytes::Int
-    max_diagnostics::Int
     max_diagnostic_bytes::Int
+end
+
+struct ValidatorFinding
+    text::String
+    details::Vector{Pair{String,String}}
 end
 
 struct ValidatorResult
     name::String
     status::String
-    diagnostics::Vector{Diagnostic}
+    details::Vector{ValidatorFinding}
 end
 
 abstract type ValidatorRunner end
@@ -49,7 +53,7 @@ end
 
 function parse_validator_config(entry::AbstractDict)::ValidatorConfig
     allowed = Set(["name", "command", "timeout_ms", "max_stdout_bytes",
-        "max_stderr_bytes", "max_diagnostics", "max_diagnostic_bytes"])
+        "max_stderr_bytes", "max_diagnostic_bytes"])
     unknown = setdiff(Set(String.(keys(entry))), allowed)
     isempty(unknown) || throw(CliFailure(EXIT_ERR,
         validator_config_error("validator contains unsupported field '$(first(sort!(collect(unknown))))'")))
@@ -73,7 +77,6 @@ function parse_validator_config(entry::AbstractDict)::ValidatorConfig
     timeout_ms = validator_integer(entry, "timeout_ms", VALIDATOR_DEFAULT_TIMEOUT_MS)
     stdout_bytes = validator_integer(entry, "max_stdout_bytes", VALIDATOR_DEFAULT_STDOUT_BYTES)
     stderr_bytes = validator_integer(entry, "max_stderr_bytes", VALIDATOR_DEFAULT_STDERR_BYTES)
-    diagnostics = validator_integer(entry, "max_diagnostics", VALIDATOR_DEFAULT_DIAGNOSTICS)
     diagnostic_bytes = validator_integer(entry, "max_diagnostic_bytes",
         VALIDATOR_DEFAULT_DIAGNOSTIC_BYTES)
     1 <= timeout_ms <= 300_000 || throw(CliFailure(EXIT_ERR,
@@ -83,12 +86,9 @@ function parse_validator_config(entry::AbstractDict)::ValidatorConfig
         1 <= value <= 1_048_576 || throw(CliFailure(EXIT_ERR,
             validator_config_error("validator '$n' $field is outside 1..=1048576")))
     end
-    1 <= diagnostics <= 1_000 || throw(CliFailure(EXIT_ERR,
-        validator_config_error("validator '$n' max_diagnostics is outside 1..=1000")))
     1 <= diagnostic_bytes <= 65_536 || throw(CliFailure(EXIT_ERR,
         validator_config_error("validator '$n' max_diagnostic_bytes is outside 1..=65536")))
-    ValidatorConfig(n, parts, timeout_ms, stdout_bytes, stderr_bytes, diagnostics,
-        diagnostic_bytes)
+    ValidatorConfig(n, parts, timeout_ms, stdout_bytes, stderr_bytes, diagnostic_bytes)
 end
 
 function validator_home()::String
@@ -250,14 +250,16 @@ function execute_validator(::NativeValidatorRunner, config::ValidatorConfig,
     end
 end
 
-function denial_text(value::AbstractDict, max_bytes::Int)::String
+function denial_finding(value::AbstractDict, max_bytes::Int)::ValidatorFinding
     Set(String.(keys(value))) ⊆ Set(["text", "details"]) ||
         throw(ArgumentError("diagnostic contains unsupported field"))
     text = get(value, "text", nothing)
     text isa AbstractString || throw(ArgumentError("diagnostic text is invalid or too large"))
-    rendered = String(text)
-    (isempty(rendered) || ncodeunits(rendered) > max_bytes || any(iscntrl, rendered)) &&
+    finding_text = String(text)
+    (isempty(finding_text) || ncodeunits(finding_text) > max_bytes || any(iscntrl, finding_text)) &&
         throw(ArgumentError("diagnostic text is invalid or too large"))
+    parsed_details = Pair{String,String}[]
+    rendered_bytes = ncodeunits(finding_text)
     if haskey(value, "details")
         details = value["details"]
         details isa AbstractDict || throw(ArgumentError("diagnostic details must be an object"))
@@ -267,11 +269,12 @@ function denial_text(value::AbstractDict, max_bytes::Int)::String
                 throw(ArgumentError("diagnostic detail key is invalid"))
             detail isa AbstractString ||
                 throw(ArgumentError("diagnostic detail values must be strings"))
-            rendered *= "\n  $k=$(String(detail))"
-            ncodeunits(rendered) <= max_bytes || throw(ArgumentError("diagnostic is too large"))
+            rendered_bytes += 4 + ncodeunits(k) + ncodeunits(String(detail))
+            rendered_bytes <= max_bytes || throw(ArgumentError("diagnostic is too large"))
+            push!(parsed_details, k => String(detail))
         end
     end
-    rendered
+    ValidatorFinding(finding_text, parsed_details)
 end
 
 function json_skip_space(bytes, index::Int)::Int
@@ -346,7 +349,8 @@ function reject_duplicate_json_keys(text::String)::Nothing
     nothing
 end
 
-function validator_result(config::ValidatorConfig, bytes::Vector{UInt8})::Union{Nothing,Diagnostic}
+function validator_result(config::ValidatorConfig,
+                          bytes::Vector{UInt8})::Union{Nothing,Vector{ValidatorFinding}}
     isvalid(String, bytes) || throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "stdout is not valid UTF-8")))
     text = String(bytes)
@@ -378,10 +382,8 @@ function validator_result(config::ValidatorConfig, bytes::Vector{UInt8})::Union{
     diagnostics = value["diagnostics"]
     diagnostics isa AbstractVector || throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "result field 'diagnostics' must be an array")))
-    length(diagnostics) <= config.max_diagnostics || throw(CliFailure(EXIT_ERR,
-        validator_runner_error(config.name, "result contains too many diagnostics")))
     parsed = try
-        String[denial_text(d, config.max_diagnostic_bytes) for d in diagnostics]
+        ValidatorFinding[denial_finding(d, config.max_diagnostic_bytes) for d in diagnostics]
     catch e
         throw(CliFailure(EXIT_ERR,
             validator_runner_error(config.name, sprint(showerror, e))))
@@ -395,17 +397,26 @@ function validator_result(config::ValidatorConfig, bytes::Vector{UInt8})::Union{
         validator_runner_error(config.name, "result decision is unsupported")))
     isempty(parsed) && throw(CliFailure(EXIT_ERR,
         validator_runner_error(config.name, "deny result must contain a diagnostic")))
-    details = Pair{String,String}["validator" => config.name]
-    for (index, diagnostic) in enumerate(parsed)
-        push!(details, "diagnostic_$(lpad(index - 1, 3, '0'))" => diagnostic)
-    end
-    invariant_error("external validator denied candidate", details)
+    parsed
 end
 
 function run_validator(config::ValidatorConfig, config_dir::AbstractString,
                        request::AbstractString;
-                       runner::ValidatorRunner=NativeValidatorRunner())::Union{Nothing,Diagnostic}
+                       runner::ValidatorRunner=NativeValidatorRunner())::Union{Nothing,Vector{ValidatorFinding}}
     validator_result(config, execute_validator(runner, config, config_dir, request))
+end
+
+function denial_diagnostic(config::ValidatorConfig, text::String,
+                           findings::Vector{ValidatorFinding})::Diagnostic
+    details = Pair{String,String}["validator" => config.name]
+    for (index, finding) in enumerate(findings)
+        rendered = finding.text
+        for (key, value) in finding.details
+            rendered *= "\n  $key=$value"
+        end
+        push!(details, "diagnostic_$(lpad(index - 1, 3, '0'))" => rendered)
+    end
+    invariant_error(text, details)
 end
 
 function enforce_validators(command::AbstractString, root::AbstractString, before,
@@ -414,70 +425,92 @@ function enforce_validators(command::AbstractString, root::AbstractString, befor
     isempty(validators) && return nothing
     request = validator_request(command, root, before, candidate)
     for validator in validators
-        denial = run_validator(validator, config_dir, request)
-        denial === nothing || throw(CliFailure(EXIT_ERR, denial))
+        findings = run_validator(validator, config_dir, request)
+        findings === nothing || throw(CliFailure(EXIT_ERR,
+            denial_diagnostic(validator, "external validator denied candidate", findings)))
     end
     nothing
 end
 
-function validator_result_object(result::ValidatorResult)::StrMap
-    StrMap{Any}(Pair{String,Any}[
-        "name" => result.name,
-        "status" => result.status,
-        "diagnostics" => Any[diag_json_obj(d) for d in result.diagnostics],
+function validator_finding_value(finding::ValidatorFinding)::CommandDictionary
+    entries = Pair{String,CommandValue}["text" => CommandString(finding.text)]
+    if !isempty(finding.details)
+        details = Pair{String,CommandValue}[
+            key => CommandString(value) for (key, value) in finding.details
+        ]
+        push!(entries, "details" => CommandDictionary(details))
+    end
+    CommandDictionary(entries)
+end
+
+function validator_result_value(result::ValidatorResult)::CommandDictionary
+    CommandDictionary(Pair{String,CommandValue}[
+        "name" => CommandString(result.name),
+        "status" => CommandString(result.status),
+        "details" => CommandList(CommandValue[
+            validator_finding_value(finding) for finding in result.details
+        ]),
     ])
+end
+
+function emit_validation_result(ctx::CliCtx, code::Int, results::Vector{ValidatorResult},
+                                diagnostics::Vector{Diagnostic})::Int
+    data = CommandDictionary(Pair{String,CommandValue}[
+        "validators" => CommandList(CommandValue[
+            validator_result_value(result) for result in results
+        ]),
+    ])
+    result = CommandResult("validate", code, data, diagnostics)
+    renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+    print(render_result(result, renderer))
+    code
+end
+
+function emit_validation_failure(ctx::CliCtx, code::Int, diagnostic::Diagnostic)::Int
+    diagnostics = take_validation_diagnostics()
+    push!(diagnostics, diagnostic)
+    result = CommandResult("validate", code, CommandNull(), diagnostics)
+    renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+    print(render_result(result, renderer))
+    code
+end
+
+function take_validation_diagnostics()::Vector{Diagnostic}
+    diagnostics = VALIDATOR_COMMAND_DIAGNOSTICS[]
+    VALIDATOR_COMMAND_DIAGNOSTICS[] = Diagnostic[]
+    diagnostics
 end
 
 function cmd_validate(ctx::CliCtx, pos, kw)::Int
     isempty(pos) && isempty(kw) || return fusage(ctx, "validate", "usage: grove validate")
     current = managed_artifacts(ctx.root)
-    current["state.lock"] === nothing && return fail_diag(ctx, EXIT_ERR,
+    current["state.lock"] === nothing && return emit_validation_failure(ctx, EXIT_ERR,
         system_error("lock file is absent, initialize the project first",
             Pair{String,String}["path" => lockpath(ctx)]))
     validators, config_dir = try
         load_validator_set()
     catch e
         e isa CliFailure || rethrow()
-        if ctx.json
-            json_cli_out(StrMap{Any}(Pair{String,Any}[
-                "command" => "validate", "ok" => false, "validators" => Any[],
-                "diagnostics" => Any[diag_json_obj(e.diag)],
-            ]))
-            return e.code
-        end
-        return fail_diag(ctx, e.code, e.diag)
+        return emit_validation_failure(ctx, e.code, e.diag)
     end
     request = validator_request("validate", ctx.root, current, current; full_state=true)
     results = ValidatorResult[]
+    diagnostics = take_validation_diagnostics()
     for validator in validators
         try
             denial = run_validator(validator, config_dir, request)
             if denial === nothing
-                push!(results, ValidatorResult(validator.name, "allow", Diagnostic[]))
+                push!(results, ValidatorResult(validator.name, "allow", ValidatorFinding[]))
             else
-                denial = invariant_error("external validator denied current state", denial.details)
-                push!(results, ValidatorResult(validator.name, "deny", [denial]))
+                push!(results, ValidatorResult(validator.name, "deny", denial))
             end
         catch e
             e isa CliFailure || rethrow()
-            push!(results, ValidatorResult(validator.name, "error", [e.diag]))
+            push!(results, ValidatorResult(validator.name, "error", ValidatorFinding[]))
+            push!(diagnostics, e.diag)
         end
     end
-    diagnostics = Diagnostic[d for result in results for d in result.diagnostics]
     code = any(r -> r.status == "error", results) ? EXIT_ERR :
         any(r -> r.status == "deny", results) ? EXIT_INVARIANT : EXIT_OK
-    if ctx.json
-        json_cli_out(StrMap{Any}(Pair{String,Any}[
-            "command" => "validate",
-            "ok" => code == EXIT_OK,
-            "validators" => Any[validator_result_object(r) for r in results],
-            "diagnostics" => Any[diag_json_obj(d) for d in diagnostics],
-        ]))
-    else
-        for result in results
-            println(result.name, '\t', result.status)
-        end
-        foreach(d -> emit_diag(ctx, d), diagnostics)
-    end
-    code
+    emit_validation_result(ctx, code, results, diagnostics)
 end

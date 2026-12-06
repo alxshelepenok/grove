@@ -195,7 +195,7 @@ fn quoted(value: &Path) -> String {
 
 fn config(mode: &str, extra: &str) -> String {
     format!(
-        "[[validators]]\nname = \"fixture\"\ncommand = [\"{}\", \"{mode}\"]\ntimeout_ms = 200\nmax_stdout_bytes = 4096\nmax_stderr_bytes = 4096\nmax_diagnostics = 2\nmax_diagnostic_bytes = 32\n{extra}",
+        "[[validators]]\nname = \"fixture\"\ncommand = [\"{}\", \"{mode}\"]\ntimeout_ms = 200\nmax_stdout_bytes = 4096\nmax_stderr_bytes = 4096\nmax_diagnostic_bytes = 32\n{extra}",
         quoted(&helper())
     )
 }
@@ -429,13 +429,18 @@ fn validate_runs_all_validators_in_order_with_system_precedence() {
     assert!(!root.join(".grove/transaction").exists());
     assert!(!root.join(".grove/transaction-cleanup").exists());
     let output: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+    assert_eq!(output["version"], 1);
     assert_eq!(output["command"], "validate");
-    assert_eq!(output["ok"], false);
-    assert_eq!(output["validators"][0]["status"], "deny");
-    assert_eq!(output["validators"][1]["status"], "error");
-    assert_eq!(output["validators"][2]["status"], "allow");
-    assert_eq!(output["diagnostics"][0]["code"], "INVARIANT");
-    assert_eq!(output["diagnostics"][1]["code"], "SYSTEM");
+    assert_eq!(output["exitCode"], 1);
+    assert_eq!(output["data"]["validators"][0]["status"], "deny");
+    assert_eq!(output["data"]["validators"][1]["status"], "error");
+    assert_eq!(output["data"]["validators"][2]["status"], "allow");
+    assert_eq!(
+        output["data"]["validators"][0]["details"][0]["text"],
+        "ordered denial"
+    );
+    assert_eq!(output["diagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(output["diagnostics"][0]["code"], "SYSTEM");
 }
 
 #[test]
@@ -471,7 +476,10 @@ fn validate_full_state_request_is_deterministic_and_read_only() {
     let second = run_cli(&args("validate", &root));
 
     assert_eq!(first.code, 0);
-    assert_eq!(first.stdout, "capture\tallow\n");
+    assert_eq!(
+        first.stdout,
+        "validators:\n    -\n        name: capture\n        status: allow\n        details: []\n"
+    );
     assert!(first.stderr.is_empty());
     assert_eq!(second.code, 0);
     assert_eq!(second.stdout, first.stdout);
@@ -540,22 +548,63 @@ fn validate_empty_denial_malformed_and_pending_recovery_contracts() {
 
     let empty = run_cli(&args("validate", &root));
     assert_eq!(empty.code, 0);
-    assert!(empty.stdout.is_empty());
+    assert_eq!(empty.stdout, "validators: []\n");
     assert!(empty.stderr.is_empty());
 
     std::fs::write(home.join("validators.toml"), config("deny", "")).unwrap();
     let denied = run_cli(&args("validate", &root));
     assert_eq!(denied.code, 3);
-    assert_eq!(denied.stdout, "fixture\tdeny\n");
-    assert!(denied.stderr.contains("error INVARIANT"));
+    assert!(denied.stdout.contains("status: deny"));
+    assert!(denied.stdout.contains("text: fixture denied"));
+    assert!(denied.stderr.is_empty());
 
     std::fs::write(home.join("validators.toml"), b"[[validators]\n").unwrap();
     let malformed = run_cli(&args("validate", &root));
     assert_eq!(malformed.code, 1);
-    assert!(malformed.stdout.is_empty());
-    assert!(malformed.stderr.contains("error SYSTEM"));
+    assert!(malformed.stdout.contains("diagnostics:"));
+    assert!(malformed.stdout.contains("code: SYSTEM"));
+    assert!(malformed.stderr.is_empty());
 
     assert_eq!(artifacts(&root), before);
+}
+
+#[test]
+fn validate_returns_every_finding_and_rejects_removed_count_configuration() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("validate-many-home");
+    let root = temp_path("validate-many-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+
+    let configuration = config("diagnostic-many", "")
+        .replace("max_stdout_bytes = 4096", "max_stdout_bytes = 65536");
+    std::fs::write(home.join("validators.toml"), configuration).unwrap();
+    let mut arguments = args("validate", &root);
+    arguments.push("--json".to_string());
+    let result = run_cli(&arguments);
+    assert_eq!(result.code, 3);
+    assert!(result.stderr.is_empty());
+    assert!(!result.stdout.ends_with('\n'));
+    let output: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+    let details = output["data"]["validators"][0]["details"]
+        .as_array()
+        .unwrap();
+    assert_eq!(details.len(), 1_001);
+    assert_eq!(details[0]["text"], "finding-0");
+    assert_eq!(details[1_000]["text"], "finding-1000");
+    assert!(output["diagnostics"].as_array().unwrap().is_empty());
+
+    std::fs::write(
+        home.join("validators.toml"),
+        config("allow", "max_diagnostics = 1000\n"),
+    )
+    .unwrap();
+    let rejected = run_cli(&arguments);
+    assert_eq!(rejected.code, 1);
+    let output: serde_json::Value = serde_json::from_str(&rejected.stdout).unwrap();
+    assert!(output["data"].is_null());
+    assert_eq!(output["diagnostics"][0]["code"], "SYSTEM");
 }
 
 #[test]
@@ -579,7 +628,8 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let active_before = complete_snapshot(&home, &active_root);
     let active = run_cli(&args("validate", &active_root));
     assert_eq!(active.code, 3);
-    assert!(active.stderr.contains("error INVARIANT"));
+    assert!(active.stdout.contains("text: active policy violation"));
+    assert!(active.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &active_root), active_before);
 
     let archived_root = temp_path("validate-archived-root");
@@ -604,7 +654,8 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let archived_before = complete_snapshot(&home, &archived_root);
     let archived = run_cli(&args("validate", &archived_root));
     assert_eq!(archived.code, 3);
-    assert!(archived.stderr.contains("error INVARIANT"));
+    assert!(archived.stdout.contains("text: archived policy violation"));
+    assert!(archived.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &archived_root), archived_before);
 }
 
@@ -653,6 +704,7 @@ fn validate_json_is_repeatable_for_pass_deny_system_and_lock_warning() {
     assert_eq!(first.code, 0);
     assert!(first.stderr.is_empty());
     assert_eq!(first.stdout, second.stdout);
+    assert!(!first.stdout.ends_with('\n'));
     let value: serde_json::Value = serde_json::from_str(&first.stdout).unwrap();
     assert_eq!(value["diagnostics"].as_array().unwrap().len(), 1);
     assert_eq!(value["diagnostics"][0]["code"], "SYSTEM");
@@ -671,11 +723,10 @@ fn validate_json_is_repeatable_for_pass_deny_system_and_lock_warning() {
     assert!(combined_first.stderr.is_empty());
     assert_eq!(combined_first.stdout, combined_second.stdout);
     let combined: serde_json::Value = serde_json::from_str(&combined_first.stdout).unwrap();
-    assert_eq!(combined["ok"], false);
-    assert_eq!(combined["diagnostics"].as_array().unwrap().len(), 2);
-    assert_eq!(combined["diagnostics"][0]["code"], "INVARIANT");
-    assert_eq!(combined["diagnostics"][1]["code"], "SYSTEM");
-    assert!(combined["diagnostics"][1]["text"]
+    assert_eq!(combined["exitCode"], 3);
+    assert_eq!(combined["diagnostics"].as_array().unwrap().len(), 1);
+    assert_eq!(combined["diagnostics"][0]["code"], "SYSTEM");
+    assert!(combined["diagnostics"][0]["text"]
         .as_str()
         .unwrap()
         .contains("stale exclusive session lock"));
@@ -740,7 +791,8 @@ fn validate_refuses_transaction_and_cleanup_recovery_without_changes() {
     let transaction_before = complete_snapshot(&home, &transaction_root);
     let transaction_result = run_cli(&args("validate", &transaction_root));
     assert_eq!(transaction_result.code, 1);
-    assert!(transaction_result.stderr.contains("error SYSTEM"));
+    assert!(transaction_result.stdout.contains("code: SYSTEM"));
+    assert!(transaction_result.stderr.is_empty());
     assert_eq!(
         complete_snapshot(&home, &transaction_root),
         transaction_before
@@ -752,7 +804,8 @@ fn validate_refuses_transaction_and_cleanup_recovery_without_changes() {
     let cleanup_before = complete_snapshot(&home, &cleanup_root);
     let cleanup_result = run_cli(&args("validate", &cleanup_root));
     assert_eq!(cleanup_result.code, 1);
-    assert!(cleanup_result.stderr.contains("error SYSTEM"));
+    assert!(cleanup_result.stdout.contains("code: SYSTEM"));
+    assert!(cleanup_result.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &cleanup_root), cleanup_before);
 }
 
@@ -877,7 +930,7 @@ fn validate_shared_ownership_loss_overrides_policy_while_writer_publishes() {
     assert_eq!(validation_output.status.code(), Some(1));
     assert!(validation_output.stderr.is_empty());
     let value: serde_json::Value = serde_json::from_slice(&validation_output.stdout).unwrap();
-    assert_eq!(value["ok"], false);
+    assert_eq!(value["exitCode"], 1);
     let diagnostics = value["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0]["code"], "SYSTEM");
@@ -988,7 +1041,6 @@ fn runner_and_protocol_failures_are_atomic_and_bounded() {
         "descendant-timeout",
         "descendant-stdout",
         "descendant-stderr",
-        "diagnostic-flood",
         "diagnostic-large",
         "diagnostic-unknown",
         "diagnostic-bad-details",

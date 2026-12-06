@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:82b4c51a8bb4e97af507089074dad579f21b7615f4946e31f3958b778e0bab86
+# checksum: sha256:8a040579c61541551829edc1bd37c569f725d25339345ad06c84d7a38ce062a8
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -859,7 +859,7 @@ w W-244 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-245 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Represent validation findings as command data"
+w W-245 type=feature status=done cynefin=clear t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T03:56:22Z "Represent validation findings as command data"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/validate.rs, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -873,6 +873,11 @@ w W-245 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:30Z t
   evidence_strategy:
     | Exercise no validators, allow, deny, malformed configuration, runner error, lock warning, multiple validators, and more than one thousand findings in text and JSON modes.
     | Search for numbered finding keys and `max_diagnostics`, prove each finding occurs once, compare Rust and Julia renderer fixtures, and run full validator and conformance suites.
+  evidence:
+    | AC 1: The 21-test external-validator suite passed and observed configured-order validator entries with `name`, `status`, and ordered `details`, while policy findings were absent from top-level diagnostics.
+    | AC 2: Text validation rendered 1,001 findings as NestedText list data exactly once each, with no TSV, Markdown headings, numbered diagnostic keys, or aggregated finding strings.
+    | AC 3: Allow, deny, configuration failure, runner failure, and shared-lock cases emitted canonical version-1 JSON envelopes; Rust, Julia, and MCP parity checks passed.
+    | AC 4: `max_diagnostics` was rejected as unsupported, and both text and JSON executions returned all 1,001 ordered findings within byte bounds.
   plan:
     | Preserve structured validator findings through parsing, map them into command data, remove the count field and guard, and render through the shared result strategies.
   why:

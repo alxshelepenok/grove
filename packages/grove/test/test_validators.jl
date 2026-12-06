@@ -51,7 +51,7 @@ end
 end
 
 @testset "validators: result version is exact and supported" begin
-    config = M.ValidatorConfig("version", ["validator"], 1_000, 1_000, 1_000, 10, 1_000)
+    config = M.ValidatorConfig("version", ["validator"], 1_000, 1_000, 1_000, 1_000)
     allow = Vector{UInt8}(codeunits("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}"))
     @test M.validator_result(config, allow) === nothing
     for invalid in [
@@ -66,6 +66,24 @@ end
         @test_throws M.CliFailure M.validator_result(config,
             Vector{UInt8}(codeunits(invalid)))
     end
+end
+
+@testset "validators: findings are structured and unbounded by count" begin
+    config = M.ValidatorConfig("findings", ["validator"], 1_000, 262_144, 1_000, 1_000)
+    findings = join(["{\"text\":\"finding-$index\"}" for index in 1:1_001], ",")
+    bytes = Vector{UInt8}(codeunits(
+        "{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[$findings]}"))
+    result = M.validator_result(config, bytes)
+    @test length(result) == 1_001
+    @test first(result).text == "finding-1"
+    @test last(result).text == "finding-1001"
+
+    invalid = Dict{String,Any}(
+        "name" => "removed",
+        "command" => ["validator"],
+        "max_diagnostics" => 1_000,
+    )
+    @test_throws M.CliFailure M.parse_validator_config(invalid)
 end
 
 @testset "validators: full state ordering and failures" begin
@@ -83,7 +101,24 @@ end
             ("second", "fail", ""),
             ("third", "allow", third),
         ])
-        @test M.main(["validate", "--root=$root", "--quiet"]) == M.EXIT_ERR
+        output_path, output_stream = mktemp()
+        close(output_stream)
+        code = open(output_path, "w") do output
+            redirect_stdout(output) do
+                M.main(["validate", "--root=$root", "--json", "--quiet"])
+            end
+        end
+        @test code == M.EXIT_ERR
+        payload = JSON.parse(read(output_path, String))
+        rm(output_path; force=true)
+        @test payload["version"] == 1
+        @test payload["command"] == "validate"
+        @test payload["exitCode"] == M.EXIT_ERR
+        @test [entry["status"] for entry in payload["data"]["validators"]] ==
+            ["deny", "error", "allow"]
+        @test payload["data"]["validators"][1]["details"][1]["text"] == "policy violation"
+        @test length(payload["diagnostics"]) == 1
+        @test payload["diagnostics"][1]["code"] == "SYSTEM"
         @test isfile(first)
         @test isfile(third)
         @test validator_artifacts(root) == before

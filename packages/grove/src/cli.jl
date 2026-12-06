@@ -2128,6 +2128,7 @@ function main(args::Vector{String})::Int
     ctx.root = resolved
     registry_note_open(ctx.root, cmd)
     VALIDATOR_CURRENT_COMMAND[] = cmd
+    VALIDATOR_COMMAND_DIAGNOSTICS[] = Diagnostic[]
     thunk = () -> fn(ctx, pos, kw)
     try
         rc = if cmd in SESSION_READ_COMMANDS
@@ -2143,8 +2144,8 @@ function main(args::Vector{String})::Int
             return fail_diag(ctx, e.code, e.diag)
         end
         if e isa SessionLockTimeoutError
-            emit_diag(ctx, e.diag)
-            return EXIT_GUARD
+            return cmd == "validate" ? emit_validation_failure(ctx, EXIT_GUARD, e.diag) :
+                (emit_diag(ctx, e.diag); EXIT_GUARD)
         end
         if e isa LockParseError
             fail_diag(ctx, EXIT_ERR, system_error("lock file could not be parsed",

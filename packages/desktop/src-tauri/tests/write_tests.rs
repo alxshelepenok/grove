@@ -77,8 +77,10 @@ fn desktop_validate_read_bridge_preserves_state_and_json_contract() {
 
     let pass = run_read(&root, "validate", &[]).unwrap();
     let pass_json: serde_json::Value = serde_json::from_str(&pass).unwrap();
+    assert_eq!(pass_json["version"], 1);
     assert_eq!(pass_json["command"], "validate");
-    assert_eq!(pass_json["ok"], true);
+    assert_eq!(pass_json["exitCode"], 0);
+    assert_eq!(pass_json["data"]["validators"], serde_json::json!([]));
     assert_eq!(pass_json["diagnostics"], serde_json::json!([]));
     assert_eq!(
         managed
@@ -113,7 +115,8 @@ fn desktop_validate_read_bridge_preserves_state_and_json_contract() {
     let denial = run_read(&root, "validate", &[]).unwrap_err();
     assert!(denial.contains("exited 3"));
     assert!(denial.contains("\"status\":\"deny\""));
-    assert!(denial.contains("\"code\":\"INVARIANT\""));
+    assert!(denial.contains("\"text\":\"fixture denied\""));
+    assert!(denial.contains("\"diagnostics\":[]"));
     assert_eq!(
         managed
             .iter()

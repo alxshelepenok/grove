@@ -141,6 +141,17 @@ fn main() {
             "deny",
             "[{\"text\":\"one\"},{\"text\":\"two\"},{\"text\":\"three\"}]",
         ),
+        "diagnostic-many" => {
+            input();
+            print!("{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[");
+            for index in 0..1_001 {
+                if index > 0 {
+                    print!(",");
+                }
+                print!("{{\"text\":\"finding-{index}\"}}");
+            }
+            print!("]}}");
+        }
         "diagnostic-large" => result(
             "deny",
             "[{\"text\":\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\"}]",

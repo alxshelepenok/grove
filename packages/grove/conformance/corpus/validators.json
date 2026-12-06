@@ -29,8 +29,8 @@
         "validate"
       ],
       "exit": 3,
-      "stdout": "validator-1\tallow\nvalidator-2\tdeny\n",
-      "stderr": "error INVARIANT external validator denied current state\n  validator=validator-2\n  diagnostic_000=policy violation\n",
+      "stdout": "validators:\n    -\n        name: validator-1\n        status: allow\n        details: []\n    -\n        name: validator-2\n        status: deny\n        details:\n            -\n                text: policy violation\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
     },
@@ -100,7 +100,7 @@
         "validate"
       ],
       "exit": 0,
-      "stdout": "validator-1\tallow\n",
+      "stdout": "validators:\n    -\n        name: validator-1\n        status: allow\n        details: []\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"

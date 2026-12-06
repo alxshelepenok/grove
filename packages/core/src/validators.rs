@@ -15,11 +15,9 @@ const VERSION: i64 = 1;
 const DEFAULT_TIMEOUT_MS: u64 = 10_000;
 const DEFAULT_STDOUT_BYTES: usize = 262_144;
 const DEFAULT_STDERR_BYTES: usize = 65_536;
-const DEFAULT_DIAGNOSTICS: usize = 64;
 const DEFAULT_DIAGNOSTIC_BYTES: usize = 16_384;
 const MAX_TIMEOUT_MS: u64 = 300_000;
 const MAX_OUTPUT_BYTES: usize = 1_048_576;
-const MAX_DIAGNOSTICS: usize = 1_000;
 const MAX_DIAGNOSTIC_BYTES: usize = 65_536;
 const MAX_COMMAND_PARTS: usize = 128;
 const MAX_COMMAND_PART_BYTES: usize = 32_768;
@@ -42,8 +40,6 @@ pub struct ValidatorConfig {
     max_stdout_bytes: usize,
     #[serde(default = "default_stderr_bytes")]
     max_stderr_bytes: usize,
-    #[serde(default = "default_diagnostics")]
-    max_diagnostics: usize,
     #[serde(default = "default_diagnostic_bytes")]
     max_diagnostic_bytes: usize,
 }
@@ -84,7 +80,13 @@ struct ProcessOutput {
 pub(crate) struct ValidatorResult {
     pub(crate) name: String,
     pub(crate) status: ValidatorStatus,
-    pub(crate) diagnostics: Vec<Diagnostic>,
+    pub(crate) details: Vec<ValidatorFinding>,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) struct ValidatorFinding {
+    pub(crate) text: String,
+    pub(crate) details: Vec<(String, String)>,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -97,6 +99,7 @@ pub(crate) enum ValidatorStatus {
 #[derive(Clone, Debug)]
 pub(crate) struct ValidationReport {
     pub(crate) results: Vec<ValidatorResult>,
+    pub(crate) diagnostics: Vec<Diagnostic>,
 }
 
 struct RunnerFiles {
@@ -116,10 +119,6 @@ fn default_stdout_bytes() -> usize {
 
 fn default_stderr_bytes() -> usize {
     DEFAULT_STDERR_BYTES
-}
-
-fn default_diagnostics() -> usize {
-    DEFAULT_DIAGNOSTICS
 }
 
 fn default_diagnostic_bytes() -> usize {
@@ -182,12 +181,6 @@ fn validate_config(config: &ValidatorConfig) -> Result<(), Diagnostic> {
                 config.name
             )));
         }
-    }
-    if !(1..=MAX_DIAGNOSTICS).contains(&config.max_diagnostics) {
-        return Err(config_error(format!(
-            "validator '{}' max_diagnostics is outside 1..={MAX_DIAGNOSTICS}",
-            config.name
-        )));
     }
     if !(1..=MAX_DIAGNOSTIC_BYTES).contains(&config.max_diagnostic_bytes) {
         return Err(config_error(format!(
@@ -274,7 +267,16 @@ impl CandidateValidationStrategy for ExternalValidatorStrategy {
                     input: request.as_bytes(),
                 })
                 .map_err(|reason| runner_error(&validator.name, reason))?;
-            validate_output(validator, output)?;
+            match validate_output(validator, output)? {
+                ValidatorDecision::Allow => {}
+                ValidatorDecision::Deny(findings) => {
+                    return Err(denial_diagnostic(
+                        validator,
+                        "external validator denied candidate",
+                        findings,
+                    ));
+                }
+            }
         }
         Ok(())
     }
@@ -289,6 +291,7 @@ pub(crate) fn validate_current_state(
     let request = full_state_request(ctx, current);
     crate::session_lock::ensure_shared_ownership(ctx)?;
     let mut results = Vec::with_capacity(set.validators.len());
+    let mut diagnostics = Vec::new();
 
     for validator in &set.validators {
         crate::session_lock::ensure_shared_ownership(ctx)?;
@@ -304,28 +307,31 @@ pub(crate) fn validate_current_state(
         crate::session_lock::ensure_shared_ownership(ctx)?;
 
         match outcome {
-            Ok(()) => results.push(ValidatorResult {
+            Ok(ValidatorDecision::Allow) => results.push(ValidatorResult {
                 name: validator.name.clone(),
                 status: ValidatorStatus::Allow,
-                diagnostics: Vec::new(),
+                details: Vec::new(),
             }),
-            Err(mut diagnostic) => {
-                let status = if diagnostic.code == crate::diagnostic_code::Code::Invariant {
-                    diagnostic.text = "external validator denied current state".to_string();
-                    ValidatorStatus::Deny
-                } else {
-                    ValidatorStatus::Error
-                };
+            Ok(ValidatorDecision::Deny(findings)) => results.push(ValidatorResult {
+                name: validator.name.clone(),
+                status: ValidatorStatus::Deny,
+                details: findings,
+            }),
+            Err(diagnostic) => {
+                diagnostics.push(diagnostic);
                 results.push(ValidatorResult {
                     name: validator.name.clone(),
-                    status,
-                    diagnostics: vec![diagnostic],
+                    status: ValidatorStatus::Error,
+                    details: Vec::new(),
                 });
             }
         }
     }
 
-    Ok(ValidationReport { results })
+    Ok(ValidationReport {
+        results,
+        diagnostics,
+    })
 }
 
 fn resolve_command(validator: &ValidatorConfig, config_dir: &Path) -> Vec<String> {
@@ -1210,7 +1216,16 @@ impl ProcessAdapter for NativeProcessAdapter {
     }
 }
 
-fn validate_output(validator: &ValidatorConfig, output: ProcessOutput) -> Result<(), Diagnostic> {
+#[derive(Debug)]
+enum ValidatorDecision {
+    Allow,
+    Deny(Vec<ValidatorFinding>),
+}
+
+fn validate_output(
+    validator: &ValidatorConfig,
+    output: ProcessOutput,
+) -> Result<ValidatorDecision, Diagnostic> {
     if !output.status.success() {
         return Err(runner_error(
             &validator.name,
@@ -1220,7 +1235,10 @@ fn validate_output(validator: &ValidatorConfig, output: ProcessOutput) -> Result
     validate_result(validator, &output.stdout)
 }
 
-fn validate_result(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Diagnostic> {
+fn validate_result(
+    validator: &ValidatorConfig,
+    stdout: &[u8],
+) -> Result<ValidatorDecision, Diagnostic> {
     let text = std::str::from_utf8(stdout)
         .map_err(|_| runner_error(&validator.name, "stdout is not valid UTF-8"))?;
     let json = parse_json(text)
@@ -1241,19 +1259,13 @@ fn validate_result(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Dia
         .map_err(|error| runner_error(&validator.name, error))?;
     let diagnostics = required_array(fields, "diagnostics")
         .map_err(|error| runner_error(&validator.name, error))?;
-    if diagnostics.len() > validator.max_diagnostics {
-        return Err(runner_error(
-            &validator.name,
-            "result contains too many diagnostics",
-        ));
-    }
     let parsed = diagnostics
         .iter()
         .map(|value| parse_denial_diagnostic(value, validator.max_diagnostic_bytes))
         .collect::<Result<Vec<_>, _>>()
         .map_err(|error| runner_error(&validator.name, error))?;
     match decision {
-        "allow" if parsed.is_empty() => Ok(()),
+        "allow" if parsed.is_empty() => Ok(ValidatorDecision::Allow),
         "allow" => Err(runner_error(
             &validator.name,
             "allow result must have no diagnostics",
@@ -1262,16 +1274,7 @@ fn validate_result(validator: &ValidatorConfig, stdout: &[u8]) -> Result<(), Dia
             &validator.name,
             "deny result must contain a diagnostic",
         )),
-        "deny" => {
-            let mut details = vec![("validator".to_string(), validator.name.clone())];
-            for (index, diagnostic) in parsed.into_iter().enumerate() {
-                details.push((format!("diagnostic_{index:03}"), diagnostic));
-            }
-            Err(Diagnostic::invariant_error_details(
-                "external validator denied candidate",
-                details,
-            ))
-        }
+        "deny" => Ok(ValidatorDecision::Deny(parsed)),
         _ => Err(runner_error(
             &validator.name,
             "result decision is unsupported",
@@ -1341,44 +1344,14 @@ pub(crate) fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
     Ok(())
 }
 
-pub(crate) fn validate_diagnostic_json(value: &Json) -> Result<(), String> {
-    let fields = value
-        .as_obj()
-        .ok_or_else(|| "diagnostic must be an object".to_string())?;
-    let allowed = ["severity", "code", "text", "details"];
-    if fields
-        .iter()
-        .any(|(name, _)| !allowed.contains(&name.as_str()))
-    {
-        return Err("diagnostic contains an unsupported field".to_string());
-    }
-    let severity = required_string(fields, "severity")?;
-    if crate::severity::Severity::parse(severity).is_none() {
-        return Err("diagnostic severity is unsupported".to_string());
-    }
-    let code = required_string(fields, "code")?;
-    if crate::diagnostic_code::Code::parse(code).is_none() {
-        return Err("diagnostic code is unsupported".to_string());
-    }
-    required_string(fields, "text")?;
-    if let Some((_, details)) = fields.iter().find(|(name, _)| name == "details") {
-        let details = details
-            .as_obj()
-            .ok_or_else(|| "diagnostic details must be an object".to_string())?;
-        if details.iter().any(|(_, value)| value.as_str().is_none()) {
-            return Err("diagnostic detail values must be strings".to_string());
-        }
-    }
-    Ok(())
-}
-
-fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<String, String> {
+fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<ValidatorFinding, String> {
     let fields = object_fields(value, &["text", "details"])?;
     let text = required_string(fields, "text")?;
     if text.is_empty() || text.len() > max_bytes || text.chars().any(|value| value.is_control()) {
         return Err("diagnostic text is invalid or too large".to_string());
     }
-    let mut rendered = text.to_string();
+    let mut parsed_details = Vec::new();
+    let mut rendered_bytes = text.len();
     if let Some((_, details)) = fields.iter().find(|(name, _)| name == "details") {
         let pairs = details
             .as_obj()
@@ -1390,16 +1363,36 @@ fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<String, Str
             let value = value
                 .as_str()
                 .ok_or_else(|| "diagnostic detail values must be strings".to_string())?;
-            rendered.push_str("\n  ");
-            rendered.push_str(key);
-            rendered.push('=');
-            rendered.push_str(value);
-            if rendered.len() > max_bytes {
+            rendered_bytes += 4 + key.len() + value.len();
+            if rendered_bytes > max_bytes {
                 return Err("diagnostic is too large".to_string());
             }
+            parsed_details.push((key.clone(), value.to_string()));
         }
     }
-    Ok(rendered)
+    Ok(ValidatorFinding {
+        text: text.to_string(),
+        details: parsed_details,
+    })
+}
+
+fn denial_diagnostic(
+    validator: &ValidatorConfig,
+    text: &str,
+    findings: Vec<ValidatorFinding>,
+) -> Diagnostic {
+    let mut details = vec![("validator".to_string(), validator.name.clone())];
+    for (index, finding) in findings.into_iter().enumerate() {
+        let mut rendered = finding.text;
+        for (key, value) in finding.details {
+            rendered.push_str("\n  ");
+            rendered.push_str(&key);
+            rendered.push('=');
+            rendered.push_str(&value);
+        }
+        details.push((format!("diagnostic_{index:03}"), rendered));
+    }
+    Diagnostic::invariant_error_details(text, details)
 }
 
 fn candidate_request(context: &ValidationContext<'_>) -> String {
@@ -1515,7 +1508,6 @@ mod tests {
             timeout_ms: DEFAULT_TIMEOUT_MS,
             max_stdout_bytes: DEFAULT_STDOUT_BYTES,
             max_stderr_bytes: DEFAULT_STDERR_BYTES,
-            max_diagnostics: DEFAULT_DIAGNOSTICS,
             max_diagnostic_bytes: DEFAULT_DIAGNOSTIC_BYTES,
         }
     }
@@ -1534,7 +1526,6 @@ mod tests {
         assert_eq!(parsed[0].timeout_ms, DEFAULT_TIMEOUT_MS);
         assert_eq!(parsed[0].max_stdout_bytes, DEFAULT_STDOUT_BYTES);
         assert_eq!(parsed[0].max_stderr_bytes, DEFAULT_STDERR_BYTES);
-        assert_eq!(parsed[0].max_diagnostics, DEFAULT_DIAGNOSTICS);
         assert_eq!(parsed[0].max_diagnostic_bytes, DEFAULT_DIAGNOSTIC_BYTES);
     }
 
@@ -1615,16 +1606,6 @@ mod tests {
                 assert_eq!(validate_config(&validator).unwrap_err().code, Code::System);
             }
         }
-        for value in [1, MAX_DIAGNOSTICS] {
-            let mut validator = config();
-            validator.max_diagnostics = value;
-            assert!(validate_config(&validator).is_ok());
-        }
-        for value in [0, MAX_DIAGNOSTICS + 1] {
-            let mut validator = config();
-            validator.max_diagnostics = value;
-            assert_eq!(validate_config(&validator).unwrap_err().code, Code::System);
-        }
         for value in [1, MAX_DIAGNOSTIC_BYTES] {
             let mut validator = config();
             validator.max_diagnostic_bytes = value;
@@ -1683,14 +1664,19 @@ mod tests {
     }
 
     #[test]
-    fn result_schema_accepts_allow_and_maps_denial_to_invariant() {
+    fn result_schema_accepts_allow_and_preserves_denial_findings() {
         let validator = config();
         let allow = br#"{"version":1,"decision":"allow","diagnostics":[]}"#;
         assert!(validate_result(&validator, allow).is_ok());
         let deny = br#"{"version":1,"decision":"deny","diagnostics":[{"text":"policy rejected","details":{"rule":"one"}}]}"#;
+        let ValidatorDecision::Deny(findings) = validate_result(&validator, deny).unwrap() else {
+            panic!("expected denial");
+        };
+        assert_eq!(findings.len(), 1);
+        assert_eq!(findings[0].text, "policy rejected");
         assert_eq!(
-            validate_result(&validator, deny).unwrap_err().code,
-            Code::Invariant
+            findings[0].details,
+            vec![("rule".to_string(), "one".to_string())]
         );
     }
 
