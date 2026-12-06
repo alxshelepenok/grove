@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:8a040579c61541551829edc1bd37c569f725d25339345ad06c84d7a38ce062a8
+# checksum: sha256:ff6e00a729549b1032f67b0571b0a03b4068895d6beced84559ba8ff81315359
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -883,7 +883,7 @@ w W-245 type=feature status=done cynefin=clear t_created=2026-12-06T01:34:30Z t_
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-246 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T01:37:10Z "Validate mutations by comparing before and candidate findings"
+w W-246 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:30Z t_updated=2026-12-06T04:40:55Z "Validate mutations by comparing before and candidate findings"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -897,6 +897,11 @@ w W-246 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Create baseline states with existing findings and run unrelated, improving, newly violating, and worsening mutations through CLI, MCP, and transaction fixtures.
     | Compare all managed artifact bytes after denial, run explicit full-state validation, verify version-1 request parity, and run complete Rust, Julia, and conformance suites.
+  evidence:
+    | AC 1: Complete Rust and Julia suites passed differential fixtures proving complete-snapshot positive multiset comparison and acceptance of unrelated mutations with existing findings.
+    | AC 2: CLI, MCP, Julia, and transaction tests denied introduced or worsened findings without changing managed artifact bytes and accepted removal of findings.
+    | AC 3: Full-state validation tests returned the pre-existing finding even though an unrelated automatic mutation succeeded.
+    | AC 4: The specification documents version-1 differential semantics; canonical parity and atomicity tests passed, with all 39 shared conformance scenarios green.
   plan:
     | Define canonical finding multiset comparison semantics, update reference test validators and Julia behavior, preserve complete snapshots, and pin atomic mutation and full-state regressions.
   why:

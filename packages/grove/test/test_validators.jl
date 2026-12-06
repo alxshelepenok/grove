@@ -1,12 +1,14 @@
 function validator_fixture_config(home::AbstractString, entries)
     helper = joinpath(@__DIR__, "fixtures", "validator_helper.jl")
     julia = joinpath(Sys.BINDIR, Base.julia_exename())
+    project = normpath(joinpath(@__DIR__, ".."))
     io = IOBuffer()
     for (name, mode, capture) in entries
         println(io, "[[validators]]")
         println(io, "name = ", repr(name))
-        command = isempty(capture) ? [julia, "--startup-file=no", helper, mode] :
-            [julia, "--startup-file=no", helper, mode, capture]
+        command = isempty(capture) ?
+            [julia, "--startup-file=no", "--project=$project", helper, mode] :
+            [julia, "--startup-file=no", "--project=$project", helper, mode, capture]
         println(io, "command = ", repr(command))
     end
     write(joinpath(home, "validators.toml"), String(take!(io)))
@@ -84,6 +86,55 @@ end
         "max_diagnostics" => 1_000,
     )
     @test_throws M.CliFailure M.parse_validator_config(invalid)
+end
+
+@testset "validators: mutation findings are a positive multiset difference" begin
+    saved = get(ENV, "GROVE_HOME", nothing)
+    home = mktempdir()
+    root = mktempdir()
+    try
+        ENV["GROVE_HOME"] = home
+        @test M.main(["init", "--root=$root", "--quiet"]) == M.EXIT_OK
+        @test M.main(["add", "q", "--title=POLICY_VIOLATION", "--root=$root", "--quiet"]) ==
+            M.EXIT_OK
+        validator_fixture_config(home, [("differential", "differential", "")])
+
+        @test M.main(["add", "q", "--title=unrelated", "--root=$root", "--quiet"]) ==
+            M.EXIT_OK
+
+        output_path, output_stream = mktemp()
+        close(output_stream)
+        code = open(output_path, "w") do output
+            redirect_stdout(output) do
+                M.main(["validate", "--root=$root", "--json", "--quiet"])
+            end
+        end
+        @test code == M.EXIT_INVARIANT
+        report = JSON.parse(read(output_path, String))
+        rm(output_path; force=true)
+        @test report["data"]["validators"][1]["status"] == "deny"
+        @test report["data"]["validators"][1]["details"] == Any[
+            Dict("text" => "policy violation", "details" => Dict("severity" => "low")),
+        ]
+
+        before_introduced = validator_artifacts(root)
+        @test M.main(["add", "q", "--title=POLICY_VIOLATION", "--root=$root", "--quiet"]) ==
+            M.EXIT_ERR
+        @test validator_artifacts(root) == before_introduced
+
+        before_worsened = validator_artifacts(root)
+        @test M.main(["set", "Q-01", "title=POLICY_WORSENED", "--root=$root", "--quiet"]) ==
+            M.EXIT_ERR
+        @test validator_artifacts(root) == before_worsened
+
+        @test M.main(["set", "Q-01", "title=repaired", "--root=$root", "--quiet"]) ==
+            M.EXIT_OK
+        @test M.main(["validate", "--root=$root", "--quiet"]) == M.EXIT_OK
+    finally
+        saved === nothing ? delete!(ENV, "GROVE_HOME") : (ENV["GROVE_HOME"] = saved)
+        rm(home; recursive=true, force=true)
+        rm(root; recursive=true, force=true)
+    end
 end
 
 @testset "validators: full state ordering and failures" begin

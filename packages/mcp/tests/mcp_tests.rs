@@ -96,6 +96,26 @@ fn call(s: &mut McpServer, id: i64, name: &str, args: serde_json::Value) -> serd
     rpc(s, &msg)
 }
 
+fn compile_validator_helper(home: &Path) -> PathBuf {
+    let helper = home.join(if cfg!(windows) {
+        "validator-helper.exe"
+    } else {
+        "validator-helper"
+    });
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../core/tests/fixtures/external_validator_helper.rs");
+    assert!(std::process::Command::new(
+        std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into())
+    )
+    .arg(source)
+    .arg("-o")
+    .arg(&helper)
+    .status()
+    .unwrap()
+    .success());
+    helper
+}
+
 #[test]
 fn mcp_write_uses_external_validator_transaction_seam() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
@@ -141,6 +161,86 @@ fn mcp_write_uses_external_validator_transaction_seam() {
 }
 
 #[test]
+fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let fixture = fixture("differential-validator");
+    assert_eq!(
+        run_cli(&[
+            "init".to_string(),
+            format!("--root={}", fixture.root.display())
+        ])
+        .code,
+        0
+    );
+    assert_eq!(
+        run_cli(&[
+            "add".to_string(),
+            "q".to_string(),
+            "--title=POLICY_VIOLATION".to_string(),
+            format!("--root={}", fixture.root.display())
+        ])
+        .code,
+        0
+    );
+    let helper = compile_validator_helper(&fixture._home);
+    let escaped = helper.to_string_lossy().replace('\\', "\\\\");
+    std::fs::write(
+        fixture._home.join("validators.toml"),
+        format!(
+            "[[validators]]\nname=\"differential\"\ncommand=[\"{escaped}\",\"differential\"]\n"
+        ),
+    )
+    .unwrap();
+    let mut server = server(&fixture.root);
+    handshake(&mut server);
+
+    let unrelated = call(
+        &mut server,
+        40,
+        "add",
+        serde_json::json!({"kind":"q","title":"unrelated"}),
+    );
+    assert!(!is_error(&unrelated));
+
+    let managed = ["state.lock", "index.md", "journal.log", "glossary.md"];
+    let before: Vec<_> = managed
+        .iter()
+        .map(|name| std::fs::read(fixture.root.join(".grove").join(name)).ok())
+        .collect();
+    let introduced = call(
+        &mut server,
+        41,
+        "add",
+        serde_json::json!({"kind":"q","title":"POLICY_VIOLATION"}),
+    );
+    assert!(is_error(&introduced));
+    let after: Vec<_> = managed
+        .iter()
+        .map(|name| std::fs::read(fixture.root.join(".grove").join(name)).ok())
+        .collect();
+    assert_eq!(after, before);
+
+    let validation = call(
+        &mut server,
+        42,
+        "validate",
+        serde_json::json!({"json":true}),
+    );
+    assert_eq!(validation["result"]["structuredContent"]["exitCode"], 3);
+    let report: serde_json::Value = serde_json::from_str(
+        validation["result"]["structuredContent"]["output"]
+            .as_str()
+            .unwrap(),
+    )
+    .unwrap();
+    assert_eq!(report["data"]["validators"][0]["status"], "deny");
+    assert_eq!(
+        report["data"]["validators"][0]["details"][0]["details"]["severity"],
+        "low"
+    );
+}
+
+#[test]
 fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
     let fixture = fixture("validate-parity");
@@ -152,22 +252,7 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
         .code,
         0
     );
-    let helper = fixture._home.join(if cfg!(windows) {
-        "validator-helper.exe"
-    } else {
-        "validator-helper"
-    });
-    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../core/tests/fixtures/external_validator_helper.rs");
-    assert!(std::process::Command::new(
-        std::env::var_os("RUSTC").unwrap_or_else(|| "rustc".into())
-    )
-    .arg(source)
-    .arg("-o")
-    .arg(&helper)
-    .status()
-    .unwrap()
-    .success());
+    let helper = compile_validator_helper(&fixture._home);
     let escaped = helper.to_string_lossy().replace('\\', "\\\\");
     let mut server = server(&fixture.root);
     handshake(&mut server);

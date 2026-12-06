@@ -729,5 +729,13 @@ const SCENARIOS = Scenario[
         ["!validators", "allow"],
         ["add", "q", "--title=Allowed", "--quiet"],
         ["validate"],
+        ["add", "q", "--title=POLICY_VIOLATION", "--quiet"],
+        ["!validators", "differential"],
+        ["add", "q", "--title=Unrelated", "--quiet"],
+        ["validate"],
+        ["add", "q", "--title=POLICY_VIOLATION", "--quiet"],
+        ["set", "Q-02", "title=POLICY_WORSENED", "--quiet"],
+        ["set", "Q-02", "title=Repaired", "--quiet"],
+        ["validate"],
     ]),
 ]

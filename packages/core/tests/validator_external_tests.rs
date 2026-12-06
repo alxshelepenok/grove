@@ -395,6 +395,60 @@ fn run_ok(root: &Path, command: &[&str]) {
 }
 
 #[test]
+fn differential_validation_allows_existing_findings_and_denies_positive_difference() {
+    let _guard = ENVIRONMENT.lock().unwrap();
+    let _helper_cleanup = HelperCleanup::new();
+    let home = temp_path("differential-home");
+    let root = temp_path("differential-root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    run_ok(&root, &["add", "q", "--title=POLICY_VIOLATION"]);
+    std::fs::write(home.join("validators.toml"), config("differential", "")).unwrap();
+
+    run_ok(&root, &["add", "q", "--title=unrelated"]);
+
+    let mut validate_arguments = args("validate", &root);
+    validate_arguments.push("--json".to_string());
+    let validation = run_cli(&validate_arguments);
+    assert_eq!(validation.code, 3);
+    let report: serde_json::Value = serde_json::from_str(&validation.stdout).unwrap();
+    assert_eq!(report["data"]["validators"][0]["status"], "deny");
+    assert_eq!(
+        report["data"]["validators"][0]["details"],
+        serde_json::json!([{
+            "text": "policy violation",
+            "details": {"severity": "low"}
+        }])
+    );
+
+    let before_introduced = artifacts(&root);
+    let introduced = run_cli(&[
+        "add".to_string(),
+        "q".to_string(),
+        "--title=POLICY_VIOLATION".to_string(),
+        format!("--root={}", root.display()),
+    ]);
+    assert_ne!(introduced.code, 0);
+    assert_eq!(introduced.diags[0].code, Code::Invariant);
+    assert_eq!(artifacts(&root), before_introduced);
+
+    let before_worsened = artifacts(&root);
+    let worsened = run_cli(&[
+        "set".to_string(),
+        "Q-01".to_string(),
+        "title=POLICY_WORSENED".to_string(),
+        format!("--root={}", root.display()),
+    ]);
+    assert_ne!(worsened.code, 0);
+    assert_eq!(worsened.diags[0].code, Code::Invariant);
+    assert_eq!(artifacts(&root), before_worsened);
+
+    run_ok(&root, &["set", "Q-01", "title=repaired"]);
+    let repaired = run_cli(&validate_arguments);
+    assert_eq!(repaired.code, 0, "{}", repaired.err_rendered(false));
+}
+
+#[test]
 fn validate_runs_all_validators_in_order_with_system_precedence() {
     let _guard = ENVIRONMENT.lock().unwrap();
     let _helper_cleanup = HelperCleanup::new();

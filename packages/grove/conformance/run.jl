@@ -185,12 +185,13 @@ function run_pseudo(step::Vector{String}, target::AbstractString)
         home = ENV["GROVE_HOME"]
         helper = joinpath(@__DIR__, "validator_helper.jl")
         julia = joinpath(Sys.BINDIR, Base.julia_exename())
+        project = normpath(joinpath(@__DIR__, ".."))
         io = IOBuffer()
         for (index, mode) in enumerate(step[2:end])
             println(io, "[[validators]]")
             println(io, "name = ", repr("validator-$index"))
             println(io, "command = ",
-                repr([julia, "--startup-file=no", helper, mode]))
+                repr([julia, "--startup-file=no", "--project=$project", helper, mode]))
         end
         write(joinpath(home, "validators.toml"), String(take!(io)))
         return 0, "", ""

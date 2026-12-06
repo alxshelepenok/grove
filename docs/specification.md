@@ -885,7 +885,14 @@ command = ["policy-validator"]
 ```
 
 The executable stdin/stdout exchange is the validator protocol; numeric
-`version` identifies its schema generation.
+`version` identifies its schema generation. Version 1 mutation requests contain
+complete `before` and `candidate` snapshots. A validator evaluates both
+snapshots, treats each complete finding object as its identity, and returns only
+the positive candidate-minus-before multiset difference. Finding multiplicity is
+significant. An unchanged pre-existing finding does not deny a mutation; a new
+occurrence or a changed finding does. A changed finding is one removed old
+occurrence and one introduced new occurrence. Grove denies the candidate before
+publication when this difference is nonempty.
 
 ```json
 {
@@ -901,6 +908,11 @@ The executable stdin/stdout exchange is the validator protocol; numeric
 ```json
 { "version": 1, "decision": "allow", "diagnostics": [] }
 ```
+
+For `intent.mode` equal to `full-state`, the validator evaluates the complete
+current state and returns every finding. The `validate` command therefore
+reports pre-existing findings even when an automatic mutation check would return
+an empty difference.
 
 The `validate` command returns `data.validators` in configuration order. Each
 entry has `name`, `status`, and an ordered `details` list containing the

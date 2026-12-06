@@ -15,19 +15,70 @@ fn result(decision: &str, diagnostics: &str) {
     );
 }
 
-fn state_lock(input: &[u8]) -> String {
+fn state_lock_after(input: &[u8], offset: usize) -> (String, usize) {
     let text = std::str::from_utf8(input).unwrap();
-    let start = text
-        .find("\"name\":\"state.lock\",\"present\":true")
-        .and_then(|index| text[index..].find("\"bytes\":[").map(|next| index + next + 9))
+    let entry = text[offset..]
+        .find("\"name\":\"state.lock\"")
+        .map(|index| offset + index)
         .unwrap();
+    let value = entry + text[entry..].find("\"bytes\":").unwrap() + 8;
+    if text[value..].starts_with("null") {
+        return (String::new(), value + 4);
+    }
+    let start = value + 1;
     let end = start + text[start..].find(']').unwrap();
     let bytes = text[start..end]
         .split(',')
         .filter(|value| !value.is_empty())
         .map(|value| value.parse::<u8>().unwrap())
         .collect::<Vec<_>>();
-    String::from_utf8(bytes).unwrap()
+    (String::from_utf8(bytes).unwrap(), end)
+}
+
+fn state_lock(input: &[u8]) -> String {
+    state_lock_after(input, 0).0
+}
+
+fn policy_findings(state: &str) -> Vec<&'static str> {
+    let mut findings = Vec::new();
+    for _ in 0..state.matches("POLICY_VIOLATION").count() {
+        findings.push(r#"{"text":"policy violation","details":{"severity":"low"}}"#);
+    }
+    for _ in 0..state.matches("POLICY_WORSENED").count() {
+        findings.push(r#"{"text":"policy violation","details":{"severity":"high"}}"#);
+    }
+    findings
+}
+
+fn differential_result(input: &[u8]) {
+    let text = std::str::from_utf8(input).unwrap();
+    let (before, next) = state_lock_after(input, 0);
+    let (candidate, _) = state_lock_after(input, next);
+    let mut before_findings = policy_findings(&before);
+    let candidate_findings = policy_findings(&candidate);
+    let introduced = if text.contains(r#""mode":"full-state""#) {
+        candidate_findings
+    } else {
+        candidate_findings
+            .into_iter()
+            .filter(|finding| {
+                if let Some(index) = before_findings.iter().position(|old| old == finding) {
+                    before_findings.remove(index);
+                    false
+                } else {
+                    true
+                }
+            })
+            .collect()
+    };
+    if introduced.is_empty() {
+        print!("{}", r#"{"version":1,"decision":"allow","diagnostics":[]}"#);
+    } else {
+        print!(
+            r#"{{"version":1,"decision":"deny","diagnostics":[{}]}}"#,
+            introduced.join(",")
+        );
+    }
 }
 
 fn spawn_descendant(mode: &str) {
@@ -137,6 +188,7 @@ fn main() {
             "deny",
             "[{\"text\":\"fixture denied\",\"details\":{\"rule\":\"one\"}}]",
         ),
+        "differential" => differential_result(&input()),
         "diagnostic-flood" => result(
             "deny",
             "[{\"text\":\"one\"},{\"text\":\"two\"},{\"text\":\"three\"}]",
