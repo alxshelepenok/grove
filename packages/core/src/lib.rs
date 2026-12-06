@@ -53,7 +53,6 @@ mod serialize;
 mod session;
 mod session_lock;
 mod severity;
-mod skill;
 mod state;
 mod state_view;
 mod stats;

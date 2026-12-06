@@ -790,7 +790,6 @@ Successful mutations serialize a fresh checksum and regenerate `index.md` unless
 | `revert W-NN`              | Return progress work to ready.                                     |
 | `undo --steps=N`           | Apply journal inverses.                                            |
 | `glossary rename OLD NEW`  | Atomically rename a glossary term and discovery tags.              |
-| `skill`                    | Print the skill or install it with the embedded specification.     |
 | `archive G-NN`             | Apply section 7.3.                                                 |
 | `distill G-NN [--null]`    | Emit a worksheet or null attestation.                              |
 | `revalidate Y-NN`          | Apply section 7.4.                                                 |
@@ -838,7 +837,6 @@ empty-value removal.
 | `dor W-NN`                  | Conjunct-by-conjunct DoR report.                                                      |
 | `show ID`                   | One node record.                                                                      |
 | `list KIND`                 | Nodes with optional status and Cynefin filters.                                       |
-| `graph`                     | Mermaid projection.                                                                   |
 | `check`                     | Checksum and machine-checkable invariants, edge integrity, anchors, and decay.        |
 | `validate`                  | Every configured external validator over the complete current state.                  |
 | `stats`                     | Read-only telemetry from journal and current lock.                                    |
@@ -848,7 +846,6 @@ empty-value removal.
 | `triage`                    | Advisory ranking without lock, journal, or index writes.                              |
 | `gate`                      | Distillation-gate report and an audit-only journal record.                            |
 | `promote Y-NN --to=PROJECT` | Apply section 7.5.                                                                    |
-| `specification`             | Print the embedded normative specification without project-state effects.             |
 
 `packet --cone` adds backward and forward `blocks` cones, contraction order,
 per-goal vertex-disjoint-path fragility, relevant active `Y`, and a truncation
@@ -966,7 +963,6 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `dor`.                                                                  |
 | `show`           | `record` with `kind`, `ID`, `title`, `status`, optional `archive`/type/Cynefin, attrs, fields.                   |
 | `list`           | `kind`, `rows`, optional `filter_*`.                                                                             |
-| `graph`          | `mermaid`.                                                                                                       |
 | `log`            | `limit`, `rows:[{ts,sort,line}]`, optional `id_filter`.                                                          |
 | `gate`           | `baseline`, `tw_now`, `tw_delta`, `dones`, `due`, `overflows`, `invalidated`, `accepted`, `empty`, `theta`, `n`. |
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
@@ -974,7 +970,6 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `check`          | `ok`, `errors`.                                                                                                  |
 | `validate`       | `ok`, `validators:[{name,status,diagnostics}]`, `diagnostics`.                                                   |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
-| `specification`  | `mode`, `markdown`.                                                                                              |
 | `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
 | `projects`       | `projects`.                                                                                                      |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |

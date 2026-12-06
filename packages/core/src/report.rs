@@ -370,26 +370,6 @@ pub fn cmd_list(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String
     r
 }
 
-pub fn cmd_graph(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
-    let st = match load(ctx, true) {
-        Ok(s) => s,
-        Err(e) => return e,
-    };
-    let text = crate::render::render_graph_section(&st);
-    if ctx.json() {
-        let d = JuliaDictStorage::from_pairs(vec![
-            ("command".to_string(), JVal::Str("graph".to_string())),
-            ("mermaid".to_string(), JVal::Str(text)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    r.out = text;
-    r
-}
-
 fn status_line2(node: &impl NodeProjection, tok: &str, eff: &str) -> String {
     let w = node.node_record();
     if tok.is_empty() {

@@ -15,72 +15,6 @@ CliCtx() = CliCtx(pwd(), false, false, false)
 
 devdir(ctx::CliCtx) = joinpath(ctx.root, ".grove")
 lockpath(ctx::CliCtx) = joinpath(devdir(ctx), "state.lock")
-function grove_version()::String
-    for l in eachline(joinpath(@__DIR__, "..", "Project.toml"))
-        startswith(l, "version = ") && return strip(strip(l[11:end]), '"')
-    end
-    return "unknown"
-end
-
-const SKILL_PAGES = ("SKILL.md", "specification.md")
-
-skill_src_dir() = joinpath(@__DIR__, "..", "..", "..", "docs", "skills", "grove")
-specification_src() = joinpath(@__DIR__, "..", "..", "..", "docs", "specification.md")
-
-function stamp_skill(md::AbstractString)::String
-    portable = replace(md, "../../specification.md" => "specification.md")
-    lines = split(portable, '\n')
-    head = lines[1:min(3, length(lines))]
-    any(l -> startswith(l, "version:"), head) && return portable
-    ver = grove_version()
-    out = IOBuffer()
-    for (i, l) in enumerate(lines)
-        (i == length(lines) && isempty(l)) && break
-        print(out, l, '\n')
-        (i == 1 && l == "---") && print(out, "version: ", ver, '\n')
-    end
-    return String(take!(out))
-end
-
-function cmd_skill(ctx::CliCtx, pos, kw)::Int
-    dir = get(kw, "install", "")
-    srcroot = skill_src_dir()
-    if isempty(dir)
-        md = stamp_skill(read(joinpath(srcroot, "SKILL.md"), String))
-        if ctx.json
-            json_cli_out(Dict("command" => "skill", "mode" => "print", "markdown" => md))
-            return EXIT_OK
-        end
-        print(md)
-        return EXIT_OK
-    end
-    target = joinpath(dir, "grove")
-    mkpath(target)
-    n = 0
-    for p in SKILL_PAGES
-        text = p == "SKILL.md" ? stamp_skill(read(joinpath(srcroot, p), String)) : read(specification_src(), String)
-        write(joinpath(target, p), text)
-        n += 1
-    end
-    if ctx.json
-        json_cli_out(Dict("command" => "skill", "mode" => "install", "files" => n, "target" => target))
-        return EXIT_OK
-    end
-    println("installed $n skill files to $target")
-    EXIT_OK
-end
-
-function cmd_specification(ctx::CliCtx, pos, kw)::Int
-    md = read(specification_src(), String)
-    if ctx.json
-        json_cli_out(Dict("command" => "specification", "mode" => "print", "markdown" => md))
-    else
-        print(md)
-    end
-    EXIT_OK
-end
-
-
 indexpath(ctx::CliCtx) = joinpath(devdir(ctx), "index.md")
 glossarypath(ctx::CliCtx) = joinpath(devdir(ctx), "glossary.md")
 
@@ -1517,19 +1451,6 @@ function cmd_list(ctx::CliCtx, pos, kw)
     EXIT_OK
 end
 
-function cmd_graph(ctx::CliCtx, pos, kw)
-    st = load(ctx)
-    io = IOBuffer()
-    render_graph!(io, st)
-    text = String(take!(io))
-    if ctx.json
-        json_cli_out(Dict("command" => "graph", "mermaid" => text))
-        return EXIT_OK
-    end
-    print(text)
-    EXIT_OK
-end
-
 function cmd_log(ctx::CliCtx, pos, kw)
     st = load(ctx)
     lfilt = nothing
@@ -2110,7 +2031,6 @@ const COMMANDS = Dict{String,Function}(
     "dor" => cmd_dor,
     "show" => cmd_show,
     "list" => cmd_list,
-    "graph" => cmd_graph,
     "check" => cmd_check,
     "validate" => cmd_validate,
     "status" => cmd_status,
@@ -2125,8 +2045,6 @@ const COMMANDS = Dict{String,Function}(
     "gate" => cmd_gate,
     "revalidate" => cmd_revalidate,
     "glossary" => cmd_glossary,
-    "skill" => cmd_skill,
-    "specification" => cmd_specification,
     "projects" => cmd_projects,
     "promote" => cmd_promote,
 )
@@ -2147,13 +2065,10 @@ Read:
   list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]
   check                        verify lock checksum and invariants
   validate                     run configured validators over complete current state
-  graph                        print mermaid block
   status                       summary: progress work, alignment triggers, invariant notes
   stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)
   diff                         structural diff vs git ref (--since=REF, default HEAD)
   projects                     registry table: name, path, last opened
-  skill     [--install=<dir>]  print the agent skill or install it with specification.md
-  specification                print the embedded normative specification
   log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)
   gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]
 
@@ -2185,8 +2100,8 @@ Root resolution: --root wins; else --project / GROVE_PROJECT (directory or regis
 
 const SESSION_READ_COMMANDS = Set([
     "ready", "next", "packet", "deps", "impact", "path", "dor", "triage",
-    "show", "list", "graph", "check", "validate", "status", "diff", "log", "stats",
-    "projects", "promote", "skill", "specification",
+    "show", "list", "check", "validate", "status", "diff", "log", "stats",
+    "projects", "promote",
 ])
 
 const SESSION_MUTATE_COMMANDS = Set([

@@ -359,14 +359,6 @@ const TOOL_SPECS: &[ToolSpec] = &[
         required: &["kind"],
     },
     ToolSpec {
-        cmd: "graph",
-        title: "Graph as mermaid",
-        desc: "Render the whole graph as a fenced mermaid flowchart block: one node per id with status classes and labelled edges. Read-only; deps and impact give a single node's neighborhood.",
-        ann: RO,
-        props: &[],
-        required: &[],
-    },
-    ToolSpec {
         cmd: "check",
         title: "Check invariants",
         desc: "Verify the state.lock checksum and all structural invariants. Returns ok on success, otherwise the first failing invariant; on a checksum mismatch after a deliberate edit see repair.",
@@ -391,7 +383,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "status",
         title: "Status summary",
-        desc: "One-screen markdown project summary: work in progress, alignment triggers and invariant notes, prefixed by the embedded-skill banner. stats is the historical counterpart; check is pass-or-fail on invariants.",
+        desc: "One-screen markdown project summary: work in progress, alignment triggers and invariant notes. stats is the historical counterpart; check is pass-or-fail on invariants.",
         ann: RO,
         props: &[],
         required: &[],
@@ -529,28 +521,6 @@ const TOOL_SPECS: &[ToolSpec] = &[
             Prop { key: "to", cli: "to", typ: PropType::Str, desc: "target project (directory or registry name)", choices: &[] },
         ],
         required: &["id", "to"],
-    },
-    ToolSpec {
-        cmd: "specification",
-        title: "Normative specification",
-        desc: "Print the embedded normative Grove specification independently of the agent skill.",
-        ann: RO,
-        props: &[],
-        required: &[],
-    },
-    ToolSpec {
-        cmd: "skill",
-        title: "Embedded skill",
-        desc: "Print the embedded agent skill (the SKILL.md workflow guide with frontmatter), or install it with specification.md when install names one.",
-        ann: IDEM,
-        props: &[Prop {
-            key: "install",
-            cli: "install",
-            typ: PropType::Str,
-            desc: "directory to install the skill into (omit to print)",
-            choices: &[],
-        }],
-        required: &[],
     },
 ];
 
@@ -1046,7 +1016,7 @@ fn negotiate_version(params: Option<&Json>) -> String {
     }
 }
 
-const MCP_INSTRUCTIONS: &str = "Grove is a graph-driven workflow protocol. Run the skill tool for the SKILL.md workflow guide before driving work items. Use the specification tool for normative requirements. Start every session with the status and next tools; keep check green.";
+const MCP_INSTRUCTIONS: &str = "Grove is a graph-driven workflow protocol. Start every session with the status and next tools; keep check green.";
 
 fn mcp_instructions(server: &McpServer) -> String {
     let base = match &server.role {
@@ -1061,12 +1031,7 @@ fn mcp_instructions(server: &McpServer) -> String {
             format!("Active grove role: {role}.\n{text}")
         }
     };
-    format!(
-        "{} Binary v{}; embedded skill v{}.",
-        base,
-        MCP_SERVER_VERSION,
-        crate::skill::skill_version()
-    )
+    format!("{} Binary v{}.", base, MCP_SERVER_VERSION)
 }
 
 fn initialize_result_json(server: &McpServer, version: &str) -> String {

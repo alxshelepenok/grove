@@ -180,3 +180,18 @@ fn invalid_and_hostile_arguments_return_without_unwinding() {
     assert_ne!(hostile_positional.status.code(), Some(101));
     assert!(String::from_utf8_lossy(&hostile_positional.stderr).contains("argument=bad:argument"));
 }
+
+#[test]
+fn removed_commands_follow_unknown_command_contract() {
+    for command in ["skill", "specification", "graph"] {
+        let output = run(&[arg(command)]);
+        assert_eq!(output.status.code(), Some(1));
+        assert!(output.stdout.is_empty());
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.starts_with(&format!("error INTERFACE unknown command {command}\n")),
+            "{stderr}"
+        );
+        assert!(stderr.contains("grove (graph-driven reasoning over verified evidence)"));
+    }
+}

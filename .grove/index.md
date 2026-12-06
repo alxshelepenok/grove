@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 64 | validated B 1 · answered Q 6 · accepted D 37 · active Discovery 20 |
-| V (uncertainty) | 19 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 10 |
+| V (uncertainty) | 18 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 9 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 15 | 9 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 9 |
+| A-03 | Rust core | 15 | 8 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 8 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -80,7 +80,7 @@
 | W-240 | feature | Use numeric versions in validator messages | G-53 | clear | ⊤ | done |  |
 | W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | done |  |
 | W-242 | bug | Prevent pre-command root flags from panicking mutations | G-53 | clear | ⊤ | done |  |
-| W-243 | feature | Remove skill specification and graph interface commands | G-53 | clear | ⊤ | ready | ★ |
+| W-243 | feature | Remove skill specification and graph interface commands | G-53 | clear | ⊤ | done |  |
 | W-244 | feature | Introduce canonical JSON and NestedText result renderers | G-53 | complicated | ⊤ | ready | ★ |
 | W-245 | feature | Represent validation findings as command data | G-53 | clear | ⊤ | ready | ★ |
 | W-246 | feature | Validate mutations by comparing before and candidate findings | G-53 | complicated | ⊤ | ready | ★ |
@@ -288,7 +288,7 @@ graph TD
   W_240["W-240: Use numeric versions in validator messages"]:::done
   W_241["W-241: Replace verdict terminology with result"]:::done
   W_242["W-242: Prevent pre-command root flags from panicking mutations"]:::done
-  W_243["W-243: Remove skill specification and graph interface commands"]:::ready,critical
+  W_243["W-243: Remove skill specification and graph interface commands"]:::done
   W_244["W-244: Introduce canonical JSON and NestedText result renderers"]:::ready,critical
   W_245["W-245: Represent validation findings as command data"]:::ready,critical
   W_246["W-246: Validate mutations by comparing before and candidate findings"]:::ready,critical
@@ -722,7 +722,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_243,W_244,W_245,W_246,W_247,W_248,W_249,W_250,W_251 critical
+  class W_244,W_245,W_246,W_247,W_248,W_249,W_250,W_251 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

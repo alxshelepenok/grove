@@ -101,7 +101,6 @@ const SCENARIOS = Scenario[
         ["unlink", "W-02", "blocks", "W-03", "--quiet"],
         ["link", "W-03", "blocks", "W-01", "--quiet"],
         ["deps", "W-01"],
-        ["graph"],
     ]),
     scenario("w-lifecycle", [
         ["init", "--quiet"],
@@ -458,11 +457,10 @@ const SCENARIOS = Scenario[
         ["help"],
         ["bogus"],
     ]),
-    scenario("skill", [
+    scenario("removed-commands", [
         ["skill"],
-    ]),
-    scenario("specification", [
         ["specification"],
+        ["graph"],
     ]),
     scenario("next-log", [
         ["init", "--quiet"],

@@ -277,7 +277,7 @@ fn handshake(s: &mut McpServer) {
     );
     assert_eq!(r["result"]["serverInfo"]["name"], "grove-mcp");
     let instructions = r["result"]["instructions"].as_str().unwrap();
-    assert!(instructions.contains("Run the skill tool"));
+    assert!(instructions.contains("Start every session with the status and next tools"));
     assert!(handle_message(
         s,
         "{\"jsonrpc\":\"2.0\",\"method\":\"notifications/initialized\"}"
@@ -549,19 +549,6 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
 }
 
 #[test]
-fn specification_tool_returns_normative_markdown() {
-    let _g = ENV_LOCK.lock().unwrap();
-    let f = fixture("specification");
-    let mut s = server(&f.root);
-    handshake(&mut s);
-    let v = call(&mut s, 1, "specification", serde_json::json!({}));
-    assert!(!is_error(&v), "{}", text_of(&v));
-    let text = text_of(&v);
-    assert!(text.starts_with("# Grove\n"), "{text}");
-    assert!(text.contains("## 8. Command interface"));
-}
-
-#[test]
 fn structured_results_carry_primary_output_without_content() {
     let _g = ENV_LOCK.lock().unwrap();
     let f = fixture("structured-output");
@@ -583,10 +570,10 @@ fn structured_results_carry_primary_output_without_content() {
     assert!(shown_output.contains("Structured area"), "{shown_output}");
     assert_eq!(shown_output, text_of(&shown));
 
-    let document = call(&mut s, 13, "specification", serde_json::json!({}));
-    let document_output = structured_of(&document)["output"].as_str().unwrap();
-    assert!(document_output.starts_with("# Grove\n"));
-    assert_eq!(document_output, text_of(&document));
+    let status = call(&mut s, 13, "status", serde_json::json!({}));
+    let status_output = structured_of(&status)["output"].as_str().unwrap();
+    assert!(status_output.starts_with("# Status\n"));
+    assert_eq!(status_output, text_of(&status));
 
     let check = call(&mut s, 14, "check", serde_json::json!({}));
     assert!(structured_of(&check)["output"].is_null());
@@ -605,7 +592,7 @@ fn structured_results_carry_primary_output_without_content() {
         "INTERFACE"
     );
 
-    for response in [&created, &shown, &document, &check, &missing] {
+    for response in [&created, &shown, &status, &check, &missing] {
         assert_structured_envelope(response);
     }
 }
@@ -645,6 +632,53 @@ fn tools_call_unknown_tool_and_argument_validation() {
         "{\"jsonrpc\":\"2.0\",\"id\":4,\"method\":\"tools/call\",\"params\":{\"name\":\"add\",\"arguments\":[1]}}",
     );
     assert_eq!(v["error"]["code"], -32602);
+}
+
+#[test]
+fn removed_tools_are_absent_and_rejected_by_roleless_and_role_bound_servers() {
+    let _g = ENV_LOCK.lock().unwrap();
+    let f = fixture("removed-tools");
+    let mut roleless = server(&f.root);
+    handshake(&mut roleless);
+    let listed = rpc(
+        &mut roleless,
+        "{\"jsonrpc\":\"2.0\",\"id\":9,\"method\":\"tools/list\"}",
+    );
+    let tools = listed["result"]["tools"].as_array().unwrap();
+
+    for (index, name) in ["skill", "specification", "graph"].iter().enumerate() {
+        assert!(tools.iter().all(|tool| tool["name"] != *name));
+        let response = call(
+            &mut roleless,
+            i64::try_from(index).unwrap() + 10,
+            name,
+            serde_json::json!({}),
+        );
+        assert_eq!(response["error"]["code"], -32602);
+    }
+
+    let mut role_bound = server(&f.root);
+    bind_role(
+        &mut role_bound,
+        "removed",
+        &["skill", "specification", "graph"],
+    );
+    handshake(&mut role_bound);
+    let listed = rpc(
+        &mut role_bound,
+        "{\"jsonrpc\":\"2.0\",\"id\":20,\"method\":\"tools/list\"}",
+    );
+    assert!(listed["result"]["tools"].as_array().unwrap().is_empty());
+
+    for (index, name) in ["skill", "specification", "graph"].iter().enumerate() {
+        let response = call(
+            &mut role_bound,
+            i64::try_from(index).unwrap() + 21,
+            name,
+            serde_json::json!({}),
+        );
+        assert_eq!(response["error"]["code"], -32602);
+    }
 }
 
 fn init_project(s: &mut McpServer, id: i64) {

@@ -67,11 +67,6 @@ fn normalize_placeholders(st: &mut State) {
 
 fn normalize_out(s: &str, subs: &[(&str, &str)]) -> String {
     let mut out = s.to_string();
-    let ver = env!("CARGO_PKG_VERSION");
-    out = out.replace(
-        &format!("skill v{ver}, binary v{ver}"),
-        "skill <ver>, binary <ver>",
-    );
     for (from, to) in subs {
         out = out.replace(from, to);
     }
@@ -87,7 +82,6 @@ fn dispatch_report(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, Strin
         "dor" => cmd_dor(ctx, pos, kw),
         "show" => cmd_show(ctx, pos, kw),
         "list" => cmd_list(ctx, pos, kw),
-        "graph" => cmd_graph(ctx, pos, kw),
         "status" => cmd_status(ctx, pos, kw),
         "log" => cmd_log(ctx, pos, kw),
         other => panic!("unexpected command {other}"),
@@ -315,23 +309,6 @@ fn status_json_match_and_stale_match_julia_ground_truth() {
         r.out,
         "{\"invariants\":{\"messages\":[],\"ok\":true},\"progress\":[{\"stale_for_agent\":true,\"id\":\"W-01\",\"title\":\"Alpha\",\"options_hint\":\"resume, revert, or handoff the claim\",\"session_detail\":\"  session=tok-abc  [!= this session]\",\"session\":\"tok-abc\"}],\"command\":\"status\",\"alignment_triggers\":[]}\n"
     );
-}
-
-#[test]
-fn graph_text_and_json_match_julia_ground_truth() {
-    let ctx = gt_ctx("graph-gt");
-    let text = "## Dependency graph\n\n```mermaid\ngraph TD\n  G_01[\"G-01: Goal\"]:::goal\n  W_01[\"W-01: Alpha\"]:::progress,critical\n  T_01[\"T-01: Topic\"]:::theme\n  A_01[\"A-01: Area\"]:::area\n  class W_01 critical\nclassDef area fill:#5a1e4a,color:#fff\nclassDef goal fill:#1e3a5f,color:#fff\nclassDef theme fill:#2a4a3a,color:#fff\nclassDef decision fill:#5a4a1e,color:#fff\nclassDef question fill:#5a3a1e,color:#fff\nclassDef assumption fill:#4a2d5a,color:#fff\nclassDef spike fill:#3a3a5a,color:#fff\nclassDef feature fill:#1e4a4a,color:#fff\nclassDef ready fill:#2d5a27,color:#fff\nclassDef progress fill:#3a4a6a,color:#fff,stroke:#fff,stroke-width:2px\nclassDef done fill:#2d5a27,color:#fff,stroke:#fff,stroke-width:2px\nclassDef rejected fill:#5a5a5a,color:#fff\nclassDef discovery fill:#1f4e5f,color:#fff\nclassDef critical stroke:#ff0,stroke-width:3px\n```\n\n";
-    let r = cmd_graph(&ctx, &[], &[]);
-    assert_eq!(r.code, EXIT_OK);
-    assert_eq!(r.out, text);
-    let mut ctxj = ctx.clone();
-    ctxj.json = true;
-    let r = cmd_graph(&ctxj, &[], &[]);
-    let expected = format!(
-        "{{\"command\":\"graph\",\"mermaid\":{}}}\n",
-        emit_jval(&JVal::Str(text.to_string()))
-    );
-    assert_eq!(r.out, expected);
 }
 
 fn empty_ctx(tag: &str) -> CliCtx {

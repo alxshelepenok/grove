@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:a56251daa1752d158da1a87ce23085482a14d097211729cef74fc81ccfbee804
+# checksum: sha256:52cace65f76055e16af10ec4424152bcf8c8d5fc5d50219ce93548542aba9b74
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -811,7 +811,7 @@ w W-242 type=bug status=done cynefin=clear t_created=2026-12-05T11:23:35Z t_upda
   why:
     | Follow-up CLI robustness correction discovered while exercising the validator mutation path; fitness remains neutral.
 
-w W-243 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T01:37:09Z "Remove skill specification and graph interface commands"
+w W-243 type=feature status=done cynefin=clear t_created=2026-12-06T01:34:29Z t_updated=2026-12-06T02:23:27Z "Remove skill specification and graph interface commands"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src, packages/core/tests, packages/mcp, packages/grove, docs/specification.md
@@ -825,6 +825,11 @@ w W-243 type=feature status=ready cynefin=clear t_created=2026-12-06T01:34:29Z t
   evidence_strategy:
     | Search command names, help, dispatch, embedded-asset calls, MCP catalogs, role fixtures, and conformance artifacts for the three removed interfaces.
     | Run former-command CLI and MCP rejection tests, documentation-presence checks, full Rust and Julia suites, formatting, coupling, and conformance.
+  evidence:
+    | AC 1: Rust and Julia interface searches found no registrations for the three former commands, and each command returned the ordinary unknown-command contract.
+    | AC 2: MCP roleless and role-bound tests confirmed the three former tools are absent from catalogs and rejected when invoked.
+    | AC 3: Embedded payload searches found no remaining skill or specification embedding path, while both documentation source files remained present.
+    | AC 4: Former-command rejection checks and full Rust, Julia, MCP, formatting, coupling, and 39-scenario conformance checks passed.
   plan:
     | Remove interface registrations and dead embedding paths in Rust and Julia, retain source files, refresh help and catalogs, then regenerate only affected fixtures.
   why:

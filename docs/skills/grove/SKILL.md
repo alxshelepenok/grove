@@ -45,11 +45,10 @@ graph. Discovery and Delivery are concurrent loops, not sequential project
 phases. Read only the records needed for the current action.
 
 The [Grove specification](../../specification.md) is the normative definition of
-the graph, invariants, serialization, lifecycle, and command behavior. Read it
-independently with `grove specification` or the `specification` MCP tool when
-the packaged relative link is not directly accessible. This skill defines how an
-agent applies that protocol. Do not treat examples here as permission to bypass
-a protocol guard.
+the graph, invariants, serialization, lifecycle, and command behavior. Packaged
+skill bundles place the specification next to this file so the relative link
+remains accessible. This skill defines how an agent applies that protocol. Do
+not treat examples here as permission to bypass a protocol guard.
 
 ## Non-negotiable rules
 
