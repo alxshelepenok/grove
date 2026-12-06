@@ -137,8 +137,10 @@ end
             @test rc == 0
             payload = JSON.parse(txt)
             @test payload["command"] == "projects"
-            @test length(payload["projects"]) == 2
-            row = payload["projects"][findfirst(r -> r["name"] == "proj", payload["projects"])]
+            @test length(payload["data"]["projects"]) == 2
+            row = payload["data"]["projects"][
+                findfirst(r -> r["name"] == "proj", payload["data"]["projects"])
+            ]
             @test row["path"] == abspath(p1)
             @test row["created"] == "1999-01-01T00:00:00Z"
             @test haskey(row, "last_opened")
@@ -158,10 +160,10 @@ end
             @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
             write(M.registry_path(), "[[projects]\nthis is not toml = = =\n")
             rc, err = cd(gh) do
-                projects_capture(["projects"]; stderr_too=true)
+                projects_capture(["projects"])
             end
             @test rc == 0
-            @test occursin("warning", err)
+            @test occursin("severity: warning", err)
             rc, err = projects_capture(["list", "y", "--root=$tmp"]; stderr_too=true)
             @test rc == 0
             @test occursin("warning", err)

@@ -7,7 +7,6 @@
       ],
       "exit": 0,
       "journal": null,
-      "julia_stdout": "",
       "lock": null,
       "stderr": "",
       "stdout": "projects: []\n"
@@ -29,7 +28,6 @@
       ],
       "exit": 0,
       "journal": "",
-      "julia_stdout": "main\t<root>\t<ts>\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
       "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n"
@@ -52,7 +50,6 @@
       ],
       "exit": 0,
       "journal": "",
-      "julia_stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
       "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n    -\n        name: other\n        path: <root2>\n        created: <ts>\n        last_opened: <ts>\n"
@@ -64,7 +61,6 @@
       ],
       "exit": 0,
       "journal": "",
-      "julia_stdout": "{\"command\":\"projects\",\"projects\":[{\"name\":\"main\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root>\"},{\"name\":\"other\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root2>\"}]}\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
       "stdout": "{\"version\":1,\"command\":\"projects\",\"exitCode\":0,\"data\":{\"projects\":[{\"name\":\"main\",\"path\":\"<root>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"},{\"name\":\"other\",\"path\":\"<root2>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"}]},\"diagnostics\":[]}"
@@ -140,8 +136,6 @@
       ],
       "exit": 5,
       "journal": "",
-      "julia_stderr": "error INTERFACE not found Y-01\n",
-      "julia_stdout": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
       "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: not found Y-01\n"
@@ -180,8 +174,6 @@
       ],
       "exit": 5,
       "journal": "",
-      "julia_stderr": "error INTERFACE not found Y-01\n",
-      "julia_stdout": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "stderr": "",
       "stdout": "diagnostics:\n    -\n        severity: error\n        code: INTERFACE\n        text: not found Y-01\n"
@@ -192,7 +184,6 @@
       ],
       "exit": 0,
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n",
-      "julia_stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "stderr": "",
       "stdout": "projects:\n    -\n        name: main\n        path: <root>\n        created: <ts>\n        last_opened: <ts>\n    -\n        name: other\n        path: <root2>\n        created: <ts>\n        last_opened: <ts>\n"

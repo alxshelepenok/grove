@@ -92,9 +92,9 @@ end
     try
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
         @test rc == 1
-        @test isempty(out)
-        @test startswith(err, "error SYSTEM lock file is absent, initialize the project first\n  path=")
-        M.validate_diag_text(split(err, '\n')[1][length("error SYSTEM ") + 1:end])
+        @test isempty(err)
+        @test startswith(out, "diagnostics:\n")
+        @test occursin("text: lock file is absent, initialize the project first\n", out)
 
         @test capture_cli(() -> M.main(["init", "--root=$tmp", "--quiet"])) == (0, "", "")
         rc, out, err = capture_cli(() -> M.main(["init", "--root=$tmp"]))
@@ -111,13 +111,17 @@ end
         @test occursin("text: add received unexpected positional argument Positional\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["show", "W-99", "--root=$tmp"]))
-        @test (rc, out, err) == (5, "", "error INTERFACE not found W-99\n")
+        @test rc == 5
+        @test isempty(err)
+        @test occursin("text: not found W-99\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["deps", "--root=$tmp"]))
-        @test (rc, out, err) == (1, "", "error INTERFACE deps requires a node id\n")
+        @test rc == 1
+        @test isempty(err)
+        @test occursin("text: deps requires a node id\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
-        @test (rc, out, err) == (0, "", "info OPERATIONAL ok\n")
+        @test (rc, out, err) == (0, "ok: true\nerrors: []\n", "")
     finally
         rm(tmp; recursive=true, force=true)
     end

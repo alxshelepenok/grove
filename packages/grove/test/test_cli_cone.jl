@@ -37,7 +37,7 @@ end
         @test occursin("    order:\n        - G-01\n        - W-01\n        - W-02\n        - W-03\n", text)
         @test occursin("    forward: []\n", text)
         @test occursin("    truncated: false\n", text)
-        @test occursin("    discoveries: []\n", text)
+        @test occursin("    relevant_discoveries: []\n", text)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -100,10 +100,10 @@ end
         @test cone["order"] == ["G-01", "W-01", "W-02", "W-03"]
         @test cone["forward"] == []
         @test cone["fragility"] == [Dict{String,Any}("goal" => "G-01", "paths" => 1)]
-        @test cone["discoveries"] == []
+        @test cone["relevant_discoveries"] == []
         @test cone["truncated"] == false
         @test cone["depth"] == 4
-        @test cone["maximum"] == 50
+        @test cone["max"] == 50
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -175,13 +175,13 @@ end
         rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
         d = JSON.parse(txt)
-        discoveries = d["data"]["cone"]["discoveries"]
+        discoveries = d["data"]["cone"]["relevant_discoveries"]
         @test [node["id"] for node in discoveries] == ["Y-01", "Y-04", "Y-05"]
 
         rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--cone-max=2", "--json", "--root=$tmp"])
         @test rc == 0
         d = JSON.parse(txt)
-        @test [node["id"] for node in d["data"]["cone"]["discoveries"]] == ["Y-01", "Y-04"]
+        @test [node["id"] for node in d["data"]["cone"]["relevant_discoveries"]] == ["Y-01", "Y-04"]
     finally
         rm(tmp; recursive=true, force=true)
     end

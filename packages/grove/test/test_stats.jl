@@ -40,6 +40,7 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         rc, d = stats_run_json(["stats", "--root=$tmp", "--json"])
         @test rc == 0
         @test d["command"] == "stats"
+        d = d["data"]
         @test d["records"] == 0
         @test d["mutations"] == 0
         @test isempty(d["cycle_time"]["by_cynefin"])
@@ -57,8 +58,8 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         @test d["replay_failures"] == 0
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("cycle time", txt)
-        @test occursin("cv series", txt)
+        @test occursin("cycle_time:", txt)
+        @test occursin("cv_series:", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -246,6 +247,7 @@ end
         rc, d = stats_run_json(["stats", "--root=$tmp", "--json"])
         @test rc == 0
         @test d["command"] == "stats"
+        d = d["data"]
         @test d["records"] == 11
         @test d["mutations"] == 11
         ct = d["cycle_time"]["by_cynefin"]["clear"]

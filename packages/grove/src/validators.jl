@@ -460,6 +460,11 @@ function emit_validation_result(ctx::CliCtx, code::Int, results::Vector{Validato
             validator_result_value(result) for result in results
         ]),
     ])
+    if CANONICAL_COMMAND[] !== nothing
+        CANONICAL_DATA[] = data
+        append!(CANONICAL_DIAGNOSTICS[], diagnostics)
+        return code
+    end
     result = CommandResult("validate", code, data, diagnostics)
     renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
     print(render_result(result, renderer))
@@ -469,6 +474,11 @@ end
 function emit_validation_failure(ctx::CliCtx, code::Int, diagnostic::Diagnostic)::Int
     diagnostics = take_validation_diagnostics()
     push!(diagnostics, diagnostic)
+    if CANONICAL_COMMAND[] !== nothing
+        CANONICAL_DATA[] = CommandNull()
+        append!(CANONICAL_DIAGNOSTICS[], diagnostics)
+        return code
+    end
     result = CommandResult("validate", code, CommandNull(), diagnostics)
     renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
     print(render_result(result, renderer))

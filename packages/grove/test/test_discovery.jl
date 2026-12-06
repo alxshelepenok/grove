@@ -237,22 +237,22 @@ end
         gpath = joinpath(tmp, ".grove", "glossary.md")
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test d["ok"] == false
+        @test d["data"]["ok"] == false
         @test any(e -> occursin("lost a glossary term", e["text"]) &&
-                       occursin("unlisted", e["text"]), d["errors"])
+                       occursin("unlisted", e["text"]), d["data"]["errors"])
 
         open(gpath, "a") do io
             println(io, "| unlisted | a term | test |")
         end
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc == 0
-        @test d["ok"] == true
-        @test isempty(d["errors"])
+        @test d["data"]["ok"] == true
+        @test isempty(d["data"]["errors"])
 
         rm(gpath)
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("lost a glossary term", e["text"]), d["errors"])
+        @test any(e -> occursin("lost a glossary term", e["text"]), d["data"]["errors"])
     finally
         rm(tmp; recursive=true, force=true)
     end

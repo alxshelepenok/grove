@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:385d31fc2f7f5cacd257c114266b33af0754be0ef0ecf6b753cef949e821d35f
+# checksum: sha256:4a485981e5d65bae03b7fa845c3142cdd62bf71857d2d41d132f670bb37dc7c0
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1003,7 +1003,7 @@ w W-250 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-251 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T01:37:12Z "Mirror canonical command results in Julia"
+w W-251 type=feature status=done cynefin=complicated t_created=2026-12-06T01:34:32Z t_updated=2026-12-06T10:59:19Z "Mirror canonical command results in Julia"
   goals: G-53
   fitness: G-53=+0
   surface: packages/grove/src, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -1017,6 +1017,11 @@ w W-251 type=feature status=ready cynefin=complicated t_created=2026-12-06T01:34
   evidence_strategy:
     | Run byte-comparison scenarios across all command families, success and failure exits, multiline values, diagnostics, packet cones, validator findings, and differential mutations.
     | Run complete Rust, Julia, MCP, rendering, formatting, lint, coupling, and shared conformance suites and search for every retired output shape.
+  evidence:
+    | AC 1: Full Rust and Julia suites passed, and Julia replayed all 38 shared scenarios byte-identically.
+    | AC 2: Rust and Julia packet, validator, differential mutation, read, mutation, schema, and ordering checks passed with no Julia overrides.
+    | AC 3: The 38-scenario corpus passed and contained zero retired output shapes, removed-command invocations or registrations, and Julia overrides.
+    | AC 4: Full Rust, Julia, CLI, MCP, rendering, formatting, lint, coupling, and shared conformance checks all exited 0.
   plan:
     | Port stabilized result builders and schemas to Julia, regenerate the shared corpus from verified behavior, and close parity gaps until byte comparisons are green.
   why:

@@ -197,8 +197,8 @@ end
 
         rc, d = areas_run_json(["check", "--root=$tmp", "--json"])
         @test rc == M.EXIT_INVARIANT
-        @test d["ok"] == false
-        @test any(e -> e["code"] == "INVARIANT" && occursin("G-01", e["text"]), d["errors"])
+        @test d["data"]["ok"] == false
+        @test any(e -> e["code"] == "INVARIANT" && occursin("G-01", e["text"]), d["data"]["errors"])
 
         rc2, etxt2 = areas_capture_mutation(["add", "w", "--title=W", "--root=$tmp", "--quiet"])
         @test rc2 == 0
@@ -209,7 +209,7 @@ end
 
         rc3, d3 = areas_run_json(["check", "--root=$tmp", "--json"])
         @test rc3 == M.EXIT_INVARIANT
-        @test any(e -> e["code"] == "INVARIANT", d3["errors"])
+        @test any(e -> e["code"] == "INVARIANT", d3["data"]["errors"])
     finally
         rm(tmp; recursive=true, force=true)
     end

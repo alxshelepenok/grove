@@ -17,6 +17,42 @@ const CANONICAL_COMMAND = Ref{Union{Nothing,String}}(nothing)
 const CANONICAL_DIAGNOSTICS = Ref(Diagnostic[])
 const CANONICAL_DATA = Ref{Union{Nothing,CommandValue}}(nothing)
 
+function command_value_from_any(value; skip_command::Bool=false)::CommandValue
+    value === nothing && return CommandNull()
+    value isa Bool && return CommandBool(value)
+    value isa Integer && return CommandInteger(value)
+    value isa AbstractFloat && return CommandFloat(value)
+    value isa AbstractString && return CommandString(String(value))
+    value isa AbstractVector && return CommandList(
+        CommandValue[command_value_from_any(entry) for entry in value],
+    )
+    if value isa AbstractDict
+        entries = Pair{String,CommandValue}[]
+        for (key, entry) in value
+            skip_command && String(key) == "command" && continue
+            push!(entries, String(key) => command_value_from_any(entry))
+        end
+        return command_dictionary(entries)
+    end
+    throw(ArgumentError("unsupported command value $(typeof(value))"))
+end
+
+function finding_command_value(diagnostic::Diagnostic)::CommandDictionary
+    entries = Pair{String,CommandValue}[]
+    if !isempty(diagnostic.details)
+        details = Pair{String,CommandValue}[
+            key => CommandString(value) for (key, value) in diagnostic.details
+        ]
+        push!(entries, "details" => command_dictionary(details))
+    end
+    append!(entries, Pair{String,CommandValue}[
+        "severity" => CommandString(diagnostic.severity),
+        "code" => CommandString(diagnostic.code.name),
+        "text" => CommandString(diagnostic.text),
+    ])
+    command_dictionary(entries)
+end
+
 devdir(ctx::CliCtx) = joinpath(ctx.root, ".grove")
 lockpath(ctx::CliCtx) = joinpath(devdir(ctx), "state.lock")
 indexpath(ctx::CliCtx) = joinpath(devdir(ctx), "index.md")
@@ -1259,22 +1295,24 @@ function cmd_ready(ctx::CliCtx, pos, kw)
     cp = Set(critical_path(st))
     rs = ready(st)
     sort!(rs; by=w -> ((w.id in cp) ? 0 : 1, -length(impact(st, w.id)), id_key(w.id)))
-    if ctx.json
-        items = Dict{String,Any}[
-            Dict("id" => w.id, "title" => w.title, "critical" => w.id in cp) for w in rs
-        ]
-        json_cli_out(Dict("command" => "ready", "items" => items))
-        return EXIT_OK
-    end
-    for w in rs
-        flag = w.id in cp ? " [crit]" : ""
-        println(w.id, "  ", w.title, flag)
-    end
+    items = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(w.id),
+        "title" => CommandString(w.title),
+        "critical" => CommandBool(w.id in cp),
+    ]) for w in rs]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "items" => CommandList(items),
+    ])
     EXIT_OK
 end
 
 function emit_packet_result(ctx::CliCtx, command::String, data::CommandValue,
                             diagnostics::Vector{Diagnostic}=Diagnostic[])::Int
+    if CANONICAL_COMMAND[] !== nothing
+        CANONICAL_DATA[] = data
+        append!(CANONICAL_DIAGNOSTICS[], diagnostics)
+        return EXIT_OK
+    end
     result = CommandResult(command, EXIT_OK, data, diagnostics)
     renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
     print(render_result(result, renderer))
@@ -1323,17 +1361,10 @@ function cmd_deps(ctx::CliCtx, pos, kw)
     length(pos) >= 1 || (return ferr(ctx, EXIT_ERR, "deps requires a node id"))
     st = load(ctx)
     pred = deps(st, pos[1])
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "deps",
-            "id" => String(pos[1]),
-            "predecessors" => pred,
-        ))
-        return EXIT_OK
-    end
-    for id in pred
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(pos[1])),
+        "predecessors" => CommandList(CommandValue[CommandString(id) for id in pred]),
+    ])
     EXIT_OK
 end
 
@@ -1341,59 +1372,37 @@ function cmd_impact(ctx::CliCtx, pos, kw)
     length(pos) >= 1 || (return ferr(ctx, EXIT_ERR, "impact requires a node id"))
     st = load(ctx)
     succ = impact(st, pos[1])
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "impact",
-            "id" => String(pos[1]),
-            "successors" => succ,
-        ))
-        return EXIT_OK
-    end
-    for id in succ
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(pos[1])),
+        "successors" => CommandList(CommandValue[CommandString(id) for id in succ]),
+    ])
     EXIT_OK
 end
 
 function cmd_path(ctx::CliCtx, pos, kw)
     st = load(ctx)
     chain = critical_path(st)
-    if ctx.json
-        json_cli_out(Dict("command" => "path", "chain" => chain))
-        return EXIT_OK
-    end
-    for id in chain
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "chain" => CommandList(CommandValue[CommandString(id) for id in chain]),
+    ])
     EXIT_OK
 end
 
 function cmd_triage(ctx::CliCtx, pos, kw)
     st = load(ctx)
     rows = triage_rows(st)
-    if ctx.json
-        json_cli_out(Dict{String,Any}(
-            "command" => "triage",
-            "rows" => [
-                Dict{String,Any}(
-                    "w" => r.w,
-                    "title" => r.title,
-                    "coverage" => r.cov,
-                    "declared" => r.declared,
-                    "uncertainty" => r.uncertainty,
-                    "fragile" => r.fragile,
-                    "suggestion" => r.suggestion,
-                ) for r in rows
-            ],
-        ))
-        return EXIT_OK
-    end
-    isempty(rows) && (println("triage: no open work"); return EXIT_OK)
-    println("W\tcov\tχ\tfragile\tsuggestion")
-    for r in rows
-        println(r.w, "\t", @sprintf("%.2f", r.cov), "\t", r.uncertainty, "\t",
-            r.fragile ? "yes" : "no", "\t", r.suggestion)
-    end
+    values = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "work" => CommandString(r.w),
+        "title" => CommandString(r.title),
+        "coverage" => CommandFloat(r.cov),
+        "declared" => CommandBool(r.declared),
+        "uncertainty" => CommandInteger(r.uncertainty),
+        "fragile" => CommandBool(r.fragile),
+        "suggestion" => CommandString(r.suggestion),
+    ]) for r in rows]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "rows" => CommandList(values),
+    ])
     EXIT_OK
 end
 
@@ -1402,30 +1411,16 @@ function cmd_dor(ctx::CliCtx, pos, kw)
     st = load(ctx)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found $(pos[1])"))
-    if ctx.json
-        conj = [
-            Dict{String,Any}("label" => label, "ok" => ok, "detail" => detail)
-            for (label, ok, detail) in dor_breakdown(st, n)
-        ]
-        json_cli_out(Dict(
-            "command" => "dor",
-            "work" => n.id,
-            "conjuncts" => conj,
-            "dor" => dor(st, n),
-        ))
-        return EXIT_OK
-    end
-    println(n.id, " DoR:")
-    for (label, ok, detail) in dor_breakdown(st, n)
-        sym = ok ? "⊤" : "⊥"
-        if isempty(detail)
-            println("  ", sym, "  ", label)
-        else
-            println("  ", sym, "  ", label, "  → ", detail)
-        end
-    end
-    overall = dor(st, n) ? "⊤" : "⊥"
-    println("result: ", overall)
+    conjuncts = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "label" => CommandString(label),
+        "ok" => CommandBool(ok),
+        "detail" => CommandString(detail),
+    ]) for (label, ok, detail) in dor_breakdown(st, n)]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "work" => CommandString(n.id),
+        "conjuncts" => CommandList(conjuncts),
+        "dor" => CommandBool(dor(st, n)),
+    ])
     EXIT_OK
 end
 
@@ -1434,13 +1429,7 @@ function cmd_show(ctx::CliCtx, pos, kw)
     st = load(ctx)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found $(pos[1])"))
-    if ctx.json
-        json_cli_out(json_node_snapshot(n))
-        return EXIT_OK
-    end
-    io = IOBuffer()
-    serialize_node!(io, n)
-    print(String(take!(io)))
+    CANONICAL_DATA[] = command_value_from_any(json_node_snapshot(n); skip_command=true)
     EXIT_OK
 end
 
@@ -1451,36 +1440,27 @@ function cmd_list(ctx::CliCtx, pos, kw)
     rows = listnodes(st, kind)
     fstatus = get(kw, "status", "")
     fcynefin = get(kw, "cynefin", "")
-    outrows = Dict{String,Any}[]
+    outrows = CommandValue[]
     for n in rows
         isempty(fstatus) || String(n.status) == fstatus || continue
         isempty(fcynefin) || (n.cynefin !== nothing && String(n.cynefin) == fcynefin) || continue
-        row = Dict{String,Any}(
-            "id" => n.id,
-            "status" => string(n.status),
-            "title" => n.title,
-        )
+        entries = Pair{String,CommandValue}[
+            "id" => CommandString(n.id),
+            "status" => CommandString(string(n.status)),
+            "title" => CommandString(n.title),
+        ]
         if n.cynefin !== nothing
-            row["cynefin"] = string(n.cynefin)
+            push!(entries, "cynefin" => CommandString(string(n.cynefin)))
         end
-        push!(outrows, row)
+        push!(outrows, command_dictionary(entries))
     end
-    if ctx.json
-        d = Dict{String,Any}(
-            "command" => "list",
-            "kind" => String(kind),
-            "rows" => outrows,
-        )
-        isempty(fstatus) || (d["filter_status"] = fstatus)
-        isempty(fcynefin) || (d["filter_cynefin"] = fcynefin)
-        json_cli_out(d)
-        return EXIT_OK
-    end
-    for n in rows
-        isempty(fstatus) || String(n.status) == fstatus || continue
-        isempty(fcynefin) || (n.cynefin !== nothing && String(n.cynefin) == fcynefin) || continue
-        println(n.id, "\t", n.status, "\t", n.title)
-    end
+    data = Pair{String,CommandValue}[
+        "kind" => CommandString(String(kind)),
+        "rows" => CommandList(outrows),
+    ]
+    isempty(fstatus) || push!(data, "filter_status" => CommandString(fstatus))
+    isempty(fcynefin) || push!(data, "filter_cynefin" => CommandString(fcynefin))
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1505,20 +1485,17 @@ function cmd_log(ctx::CliCtx, pos, kw)
         200
     end
     rows = log_timeline(st; idfilt=lfilt, limit=lim, journal_path=journalpath(ctx))
-    if ctx.json
-        jr = [
-            Dict{String,Any}("ts" => r.ts, "sort" => r.tiebreaker, "line" => r.line) for r in rows
-        ]
-        d = Dict{String,Any}(
-            "command" => "log",
-            "limit" => lim,
-            "rows" => jr,
-        )
-        lfilt === nothing || (d["id_filter"] = lfilt)
-        json_cli_out(d)
-        return EXIT_OK
-    end
-    print_timeline(rows)
+    values = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "ts" => CommandString(r.ts),
+        "sort" => CommandString(r.tiebreaker),
+        "line" => CommandString(r.line),
+    ]) for r in rows]
+    data = Pair{String,CommandValue}[
+        "limit" => CommandInteger(lim),
+        "rows" => CommandList(values),
+    ]
+    lfilt === nothing || push!(data, "id_filter" => CommandString(lfilt))
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1561,14 +1538,12 @@ function cmd_diff(ctx::CliCtx, pos, kw)
             Pair{String,String}["error" => sprint(showerror, e), "git_ref" => ref]))
         return EXIT_ERR
     end
-    if ctx.json
-        pl = lock_structural_diff_payload(st_ref, st_wt)
-        pl["command"] = "diff"
-        pl["since"] = ref
-        json_cli_out(pl)
-        return EXIT_OK
-    end
-    print_lock_structural_diff(stdout, ref, st_ref, st_wt)
+    payload = lock_structural_diff_payload(st_ref, st_wt)
+    data = Pair{String,CommandValue}[
+        "since" => CommandString(ref),
+    ]
+    append!(data, command_value_from_any(payload).entries)
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1577,88 +1552,37 @@ function cmd_status(ctx::CliCtx, pos, kw)
     eff = effective_session_token(ctx.root, kw)
     prog = Node[w for w in listnodes(st, :w) if w.status === :progress]
     sort!(prog; by=w -> id_key(w.id))
-    if ctx.json
-        items = Dict{String,Any}[]
-        for w in prog
-            tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
-            stale = progress_session_display_stale(w, eff)
-            line2 = if isempty(tok)
-                        "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
-                    else
-                        flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
-                        age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
-                        string("  session=", tok, flag, age)
-                    end
-            opts = stale ? "resume, revert, or handoff the claim" : ""
-            push!(items, Dict{String,Any}(
-                "id" => w.id,
-                "title" => w.title,
-                "session" => tok,
-                "stale_for_agent" => stale,
-                "session_detail" => line2,
-                "options_hint" => opts,
-            ))
+    items = CommandValue[]
+    for w in prog
+        tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
+        stale = progress_session_display_stale(w, eff)
+        line2 = if isempty(tok)
+            "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
+        else
+            flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
+            age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
+            string("  session=", tok, flag, age)
         end
-        al = alignment_triggers(st)
-        inv = check_all(st)
-        json_cli_out(Dict(
-            "command" => "status",
-            "progress" => items,
-            "alignment_triggers" => al,
-            "invariants" => Dict(
-                "ok" => isempty(inv),
-                "messages" => Any[diag_json_obj(e) for e in inv],
-            ),
-        ))
-        return EXIT_OK
+        push!(items, command_dictionary(Pair{String,CommandValue}[
+            "id" => CommandString(w.id),
+            "title" => CommandString(w.title),
+            "session" => CommandString(tok),
+            "stale_for_agent" => CommandBool(stale),
+            "session_detail" => CommandString(line2),
+            "options_hint" => CommandString(stale ? "resume, revert, or handoff the claim" : ""),
+        ]))
     end
-    println("# Status")
-    println()
-    println("## Work in `progress`")
-    println()
-    if isempty(prog)
-        println("(none)")
-    else
-        for w in prog
-            tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
-            stale = progress_session_display_stale(w, eff)
-            line2 = if isempty(tok)
-                        "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
-                    else
-                        flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
-                        age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
-                        string("  session=", tok, flag, age)
-                    end
-            if stale
-                println(w.id, "\t", w.title, "  (stale for this agent)\n", line2)
-                println("  options: resume, revert, or handoff the claim for $(w.id)")
-            else
-                println(w.id, "\t", w.title, "\n", line2)
-            end
-        end
-    end
-    println()
-    println("## Alignment triggers")
-    println()
     al = alignment_triggers(st)
-    if isempty(al)
-        println("(none)")
-    else
-        for line in al
-            println("- ", line)
-        end
-    end
-    println()
-    println("## Invariants")
-    println()
     inv = check_all(st)
-    if isempty(inv)
-        println("ok")
-    else
-        for e in inv
-            println("- ", e)
-        end
-    end
+    findings = CommandValue[finding_command_value(diagnostic) for diagnostic in inv]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "progress" => CommandList(items),
+        "alignment_triggers" => CommandList(CommandValue[CommandString(line) for line in al]),
+        "invariants" => command_dictionary(Pair{String,CommandValue}[
+            "ok" => CommandBool(isempty(inv)),
+            "findings" => CommandList(findings),
+        ]),
+    ])
     EXIT_OK
 end
 
@@ -1691,28 +1615,7 @@ function cmd_gate(ctx::CliCtx, pos, kw)
         "invalidated" => String[String(b.id) for b in rep.invalidated],
     ); session=journal_session_token(ctx, kw))
     persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
-    if ctx.json
-        json_cli_out(gate_json_payload(rep))
-        return EXIT_OK
-    end
-    println("baseline: ", rep.baseline === nothing ? "none" : rep.baseline.ts)
-    println("treewidth: ", rep.tw_now, " (Δ ", rep.tw_delta >= 0 ? "+" : "", rep.tw_delta, ")")
-    println("done since baseline: ", rep.dones)
-    println("due: ", rep.due)
-    if isempty(rep.overflows) && isempty(rep.invalidated) && isempty(rep.accepted)
-        println("would distill: none")
-        return EXIT_OK
-    end
-    println("would distill:")
-    for (wid, paths) in rep.overflows
-        println("- overflow ", wid, ": ", join(paths, ", "))
-    end
-    for b in rep.invalidated
-        println("- invalidated ", b.id, ": ", b.title)
-    end
-    for d in rep.accepted
-        println("- accepted ", d.id, ": ", d.title)
-    end
+    CANONICAL_DATA[] = command_value_from_any(gate_json_payload(rep); skip_command=true)
     EXIT_OK
 end
 
@@ -1720,11 +1623,7 @@ function cmd_stats(ctx::CliCtx, pos, kw)
     st = load(ctx)
     _, recs = journal_read_nonempty_pairs(journalpath(ctx))
     payload = compute_stats(st, recs)
-    if ctx.json
-        json_cli_out(payload)
-        return EXIT_OK
-    end
-    print_stats_human(payload)
+    CANONICAL_DATA[] = command_value_from_any(payload; skip_command=true)
     EXIT_OK
 end
 
@@ -1929,20 +1828,11 @@ function cmd_check(ctx::CliCtx, pos, kw)
     end
     errs = check_all(st)
     append!(errs, discovery_decay_errors(st, ctx.root, glossarypath(ctx)))
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "check",
-            "ok" => isempty(errs),
-            "errors" => Any[diag_json_obj(e) for e in errs],
-        ))
-        return isempty(errs) ? EXIT_OK : EXIT_INVARIANT
-    end
-    if isempty(errs)
-        emit_diag(ctx, operational_info("ok"))
-        return EXIT_OK
-    end
-    for e in errs; println(stderr, render_diag(e)); end
-    EXIT_INVARIANT
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "ok" => CommandBool(isempty(errs)),
+        "errors" => CommandList(CommandValue[finding_command_value(error) for error in errs]),
+    ])
+    isempty(errs) ? EXIT_OK : EXIT_INVARIANT
 end
 
 function cmd_projects(ctx::CliCtx, pos, kw)
@@ -1952,18 +1842,15 @@ function cmd_projects(ctx::CliCtx, pos, kw)
             Pair{String,String}["path" => registry_path()]))
         reg = ProjectEntry[]
     end
-    if ctx.json
-        json_cli_out(Dict{String,Any}(
-            "command" => "projects",
-            "projects" => [Dict{String,Any}(
-                "name" => e.name, "path" => e.path,
-                "created" => e.created, "last_opened" => e.last_opened) for e in reg],
-        ))
-        return EXIT_OK
-    end
-    for e in reg
-        println(e.name, "\t", e.path, "\t", e.last_opened)
-    end
+    entries = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "name" => CommandString(e.name),
+        "path" => CommandString(e.path),
+        "created" => CommandString(e.created),
+        "last_opened" => CommandString(e.last_opened),
+    ]) for e in reg]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "projects" => CommandList(entries),
+    ])
     EXIT_OK
 end
 
@@ -2140,6 +2027,13 @@ Mutate:
 
 Global flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)
 Root resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.
+
+Canonical read data:
+  check {ok,errors}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants}; ready {items}; next/packet {structured packet[,cone]}
+  deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,dor}; triage {rows}
+  show {record}; list {kind,rows,filter_*}; log {limit,rows,id_filter}; gate {baseline,tw_now,tw_delta,dones,due,...}
+  stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {projects}
+  Default output is NestedText data; --json emits the versioned command result envelope.
 """
 
 const SESSION_READ_COMMANDS = Set([
@@ -2156,10 +2050,13 @@ const SESSION_MUTATE_COMMANDS = Set([
 
 include("session_lock.jl")
 
-const CANONICAL_MUTATION_COMMANDS = Set([
+const CANONICAL_RESULT_COMMANDS = Set([
     "init", "add", "set", "field", "link", "unlink", "evidence", "fitness",
     "archive", "distill", "repair", "render", "undo", "renumber", "resume",
     "handoff", "revert", "revalidate", "glossary", "promote",
+    "ready", "next", "packet", "deps", "impact", "path", "triage", "dor",
+    "show", "list", "check", "validate", "status", "stats", "diff", "log",
+    "gate", "projects",
 ])
 
 command_string(value::AbstractString) = CommandString(String(value))
@@ -2279,7 +2176,7 @@ function main(args::Vector{String})::Int
     VALIDATOR_CURRENT_COMMAND[] = cmd
     VALIDATOR_COMMAND_DIAGNOSTICS[] = Diagnostic[]
     thunk = () -> fn(ctx, pos, kw)
-    cmd in CANONICAL_MUTATION_COMMANDS || return invoke_command(ctx, cmd, thunk)
+    cmd in CANONICAL_RESULT_COMMANDS || return invoke_command(ctx, cmd, thunk)
     CANONICAL_COMMAND[] = cmd
     CANONICAL_DIAGNOSTICS[] = Diagnostic[]
     CANONICAL_DATA[] = nothing
@@ -2287,7 +2184,8 @@ function main(args::Vector{String})::Int
         rc = redirect_stdout(devnull) do
             invoke_command(ctx, cmd, thunk)
         end
-        data = rc == EXIT_OK ? mutation_command_data(ctx, cmd, pos, kw) : CommandNull()
+        data = CANONICAL_DATA[] !== nothing ? CANONICAL_DATA[] :
+            rc == EXIT_OK ? mutation_command_data(ctx, cmd, pos, kw) : CommandNull()
         result = CommandResult(cmd, rc, data, CANONICAL_DIAGNOSTICS[])
         renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
         print(render_result(result, renderer))

@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 64 | validated B 1 · answered Q 6 · accepted D 37 · active Discovery 20 |
-| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
+| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 15 | 1 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
+| A-03 | Rust core | 15 | 0 | C: validated B 0 · answered Q 0 · accepted D 11 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -88,7 +88,7 @@
 | W-248 | feature | Migrate read and report commands to canonical results | G-53 | complicated | ⊤ | done |  |
 | W-249 | feature | Migrate mutation commands to canonical results | G-53 | complicated | ⊤ | done |  |
 | W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | done |  |
-| W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | ready |  |
+| W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | done |  |
 
 ## Decisions
 
@@ -296,7 +296,7 @@ graph TD
   W_248["W-248: Migrate read and report commands to canonical results"]:::done
   W_249["W-249: Migrate mutation commands to canonical results"]:::done
   W_250["W-250: Align MCP tools with canonical command results"]:::done
-  W_251["W-251: Mirror canonical command results in Julia"]:::ready
+  W_251["W-251: Mirror canonical command results in Julia"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision

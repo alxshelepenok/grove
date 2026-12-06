@@ -353,7 +353,7 @@ function print_drift(name, i, args, field, expected::String, actual::String)::No
     nothing
 end
 
-expected_field(step, field) = get(step, "julia_" * field, step[field])
+expected_field(step, field) = step[field]
 
 function verify_scenario(sc, recs, fixed::String; report::Bool=true)::Bool
     d = JSON.parse(fixed)

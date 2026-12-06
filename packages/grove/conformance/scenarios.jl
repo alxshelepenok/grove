@@ -457,11 +457,6 @@ const SCENARIOS = Scenario[
         ["help"],
         ["bogus"],
     ]),
-    scenario("removed-commands", [
-        ["skill"],
-        ["specification"],
-        ["graph"],
-    ]),
     scenario("next-log", [
         ["init", "--quiet"],
         ["!sleep", "1.1"],

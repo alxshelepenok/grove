@@ -682,8 +682,8 @@ function packet_cone(st::State, w::Node; depth::Int=4, maxcount::Int=50)::Comman
         "forward" => summaries(fwd.ids),
         "truncated" => CommandBool(back.truncated || fwd.truncated),
         "depth" => CommandInteger(depth),
-        "maximum" => CommandInteger(maxcount),
+        "max" => CommandInteger(maxcount),
         "fragility" => CommandList(fragility),
-        "discoveries" => summaries(discoveries),
+        "relevant_discoveries" => summaries(discoveries),
     ])
 end
