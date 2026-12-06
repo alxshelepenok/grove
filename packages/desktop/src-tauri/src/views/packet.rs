@@ -1,5 +1,5 @@
 use super::load_state;
-use crate::bridge::run_read;
+use crate::bridge::{run_read_with_output, ReadOutput};
 use crate::templates::Templates;
 use grove_core::{listnodes, Kind};
 use serde_json::{json, Value};
@@ -34,14 +34,8 @@ pub fn render(tpl: &Templates, root: &str, params: &Value) -> Result<String, Str
         model["selectedText"] = json!(text);
     }
     if !id.is_empty() {
-        match run_read(root, "packet", std::slice::from_ref(&id)) {
+        match run_read_with_output(root, "packet", std::slice::from_ref(&id), ReadOutput::Text) {
             Ok(out) => {
-                let markdown = serde_json::from_str::<Value>(&out)
-                    .ok()
-                    .and_then(|value| value.get("data").cloned())
-                    .and_then(|data| serde_json::to_string_pretty(&data).ok())
-                    .map(|data| format!("```json\n{data}\n```"))
-                    .unwrap_or(out);
                 let title = st
                     .nodes
                     .get(&id)
@@ -56,7 +50,7 @@ pub fn render(tpl: &Templates, root: &str, params: &Value) -> Result<String, Str
                     "id": id,
                     "title": title,
                     "status": status,
-                    "markdown": markdown,
+                    "text": out,
                 });
             }
             Err(e) => {

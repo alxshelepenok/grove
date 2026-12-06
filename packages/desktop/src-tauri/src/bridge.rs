@@ -11,7 +11,22 @@ pub const WRITE_COMMANDS: [&str; 11] = [
 
 const BLOCKED_FLAG_PREFIXES: [&str; 3] = ["--root", "--session", "--project"];
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum ReadOutput {
+    Json,
+    Text,
+}
+
 pub fn run_read(root: &str, cmd: &str, args: &[String]) -> Result<String, String> {
+    run_read_with_output(root, cmd, args, ReadOutput::Json)
+}
+
+pub fn run_read_with_output(
+    root: &str,
+    cmd: &str,
+    args: &[String],
+    output: ReadOutput,
+) -> Result<String, String> {
     if !READ_COMMANDS.contains(&cmd) {
         return Err(format!(
             "read bridge only allows: {}",
@@ -29,7 +44,9 @@ pub fn run_read(root: &str, cmd: &str, args: &[String]) -> Result<String, String
     let mut argv = Vec::with_capacity(args.len() + 3);
     argv.push(cmd.to_string());
     argv.extend(args.iter().cloned());
-    argv.push("--json".to_string());
+    if output == ReadOutput::Json {
+        argv.push("--json".to_string());
+    }
     argv.push(format!("--root={root}"));
     let r = run_cli(&argv);
     if r.code == EXIT_OK {

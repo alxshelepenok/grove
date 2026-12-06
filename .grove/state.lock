@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:4152c84fb066ba93ca853adae99be3983bff3a9684eaa7a9a2b4c489407aab41
+# checksum: sha256:dc542b8840290eb5fb6ada69f954dd05ae296c6ec2adafd98acb8344803d9604
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1099,7 +1099,7 @@ w W-254 type=feature status=done cynefin=complicated t_created=2026-12-06T18:56:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
-w W-255 type=feature status=ready cynefin=clear t_created=2026-12-06T18:56:52Z t_updated=2026-12-06T18:57:45Z "Render canonical NestedText in the desktop Packet view"
+w W-255 type=feature status=done cynefin=clear t_created=2026-12-06T18:56:52Z t_updated=2026-12-06T21:42:44Z "Render canonical NestedText in the desktop Packet view"
   goals: G-53
   fitness: G-53=+0
   surface: packages/desktop/src-tauri/src/bridge.rs, packages/desktop/src-tauri/src/views/packet.rs, packages/desktop/src-tauri/tests, packages/desktop/ui/views/packet.hbs
@@ -1113,6 +1113,11 @@ w W-255 type=feature status=ready cynefin=clear t_created=2026-12-06T18:56:52Z t
   evidence_strategy:
     | Add bridge and view tests comparing direct CLI and desktop packet text, including multiline and hostile authored strings, and assert absence of JSON fences and legacy `markdown` fields.
     | Run focused desktop view and bridge suites, full Rust workspace, adjacent Julia and conformance checks, formatting, lint, coupling, and Grove integrity.
+  evidence:
+    | AC 1: Focused bridge tests confirmed explicit text output retains command and blocked-flag guards while the existing read path still returns canonical packet JSON.
+    | AC 2: Inspection and focused view tests confirmed Packet requests text output, stores it as `packet.text`, and renders it in the existing preformatted element without JSON conversion, fencing, or a `markdown` field.
+    | AC 3: Focused tests confirmed byte equality with direct CLI NestedText for ready and not-ready packets, compact readiness labels, multiline text, and HTML escaping of hostile authored content.
+    | AC 4: Focused desktop tests, the full Rust workspace, Julia with 38 green conformance scenarios, formatting, lint, compatibility, and Grove integrity checks all exited successfully.
   plan:
     | Add an explicit read output-mode strategy to the desktop bridge, switch only Packet to text mode, rename the view model and template field, and pin byte parity and escaping.
   why:

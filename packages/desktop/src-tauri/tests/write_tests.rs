@@ -1,5 +1,8 @@
 use grove_core::{run_cli, EXIT_OK};
-use grove_desktop_lib::bridge::{run_read, run_write, READ_COMMANDS, WRITE_COMMANDS};
+use grove_desktop_lib::bridge::{
+    run_read, run_read_with_output, run_write, ReadOutput, READ_COMMANDS, WRITE_COMMANDS,
+};
+use grove_desktop_lib::templates::{ui_dir, Templates};
 use std::path::{Path, PathBuf};
 
 mod common;
@@ -29,6 +32,117 @@ fn init_root(root: &Path) -> String {
 fn ok(root: &str, cmd: &str, args: &[&str]) -> String {
     let argv: Vec<String> = args.iter().map(|s| s.to_string()).collect();
     run_write(root, SESSION, cmd, &argv).unwrap_or_else(|e| panic!("{cmd} {args:?} failed: {e}"))
+}
+
+fn packet_root(tag: &str) -> String {
+    let root_path = tmpdir(tag);
+    std::fs::create_dir_all(root_path.join(".grove")).unwrap();
+    std::fs::write(
+        root_path.join(".grove/state.lock"),
+        r#"@grove 1
+# AUTO-GENERATED. Do not edit. Use `grove` CLI.
+# checksum: sha256:0000000000000000000000000000000000000000000000000000000000000000
+
+g G-01 status=unverified fitness_kind=count t_created=2026-12-01T00:00:00Z t_updated=2026-12-01T00:00:00Z "Goal"
+  fitness_target: 1
+
+w W-01 type=feature status=ready cynefin=clear t_created=2026-12-01T00:00:00Z t_updated=2026-12-01T00:00:00Z "<script>ready & safe</script>"
+  goals: G-01
+  fitness: G-01=+1
+  ac:
+    | first line
+    | second <b>line</b> & value
+  why:
+    | needed
+  hypothesis:
+    | expected
+  evidence_strategy:
+    | compare bytes
+  plan:
+    | build
+
+w W-02 type=feature status=proposed cynefin=clear t_created=2026-12-01T00:00:00Z t_updated=2026-12-01T00:00:00Z "Not ready"
+  goals: G-01
+"#,
+    )
+    .unwrap();
+    let root = root_path.to_string_lossy().into_owned();
+    let repair = run_cli(&[
+        "repair".to_string(),
+        "--confirm".to_string(),
+        format!("--root={root}"),
+    ]);
+    assert_eq!(
+        repair.code,
+        EXIT_OK,
+        "repair failed: {}",
+        repair.err_rendered(false)
+    );
+    root
+}
+
+#[test]
+fn desktop_packet_text_matches_direct_cli_for_ready_and_not_ready_work() {
+    let (_guard, _home) = common::isolated_grove_home("packet-text");
+    let root = packet_root("packet-text");
+
+    for id in ["W-01", "W-02"] {
+        let args = [id.to_string()];
+        let direct = run_cli(&[
+            "packet".to_string(),
+            id.to_string(),
+            format!("--root={root}"),
+        ]);
+        assert_eq!(direct.code, EXIT_OK, "{}", direct.err_rendered(false));
+        let bridged = run_read_with_output(&root, "packet", &args, ReadOutput::Text).unwrap();
+        assert_eq!(bridged.as_bytes(), direct.out.as_bytes());
+        assert!(bridged.contains("Definition of Ready:\n"));
+    }
+
+    let ready =
+        run_read_with_output(&root, "packet", &["W-01".to_string()], ReadOutput::Text).unwrap();
+    assert!(ready.contains("Title: <script>ready & safe</script>\n"));
+    assert!(ready.contains("    - second <b>line</b> & value\n"));
+    assert!(ready.contains("    - Ready: ⊤ (true)\n"));
+    let templates = Templates::load(&ui_dir()).unwrap();
+    let html = grove_desktop_lib::views::render_view(
+        &templates,
+        &root,
+        "packet",
+        &serde_json::json!({"id": "W-01"}),
+    )
+    .unwrap();
+    assert!(html.contains("Title: &lt;script&gt;ready &amp; safe&lt;/script&gt;\n"));
+    assert!(html.contains("    - second &lt;b&gt;line&lt;/b&gt; &amp; value\n"));
+    assert!(!html.contains("<script>ready & safe</script>"));
+    assert!(!html.contains("```json"));
+
+    let not_ready =
+        run_read_with_output(&root, "packet", &["W-02".to_string()], ReadOutput::Text).unwrap();
+    assert!(not_ready.contains("    - Ready: ⊥ (false)\n"));
+}
+
+#[test]
+fn text_read_output_preserves_bridge_command_and_flag_guards() {
+    let root = packet_root("packet-text-guards");
+    let denied_command = run_read_with_output(&root, "add", &[], ReadOutput::Text).unwrap_err();
+    assert!(denied_command.contains("read bridge only allows"));
+
+    for argument in ["--root=elsewhere", "--session=other", "--project=x"] {
+        let denied = run_read_with_output(
+            &root,
+            "packet",
+            &["W-01".to_string(), argument.to_string()],
+            ReadOutput::Text,
+        )
+        .unwrap_err();
+        assert!(denied.contains("flag not allowed on the read bridge"));
+    }
+
+    let json = run_read(&root, "packet", &["W-01".to_string()]).unwrap();
+    let envelope: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!(envelope["command"], "packet");
+    assert_eq!(envelope["data"]["work"]["id"], "W-01");
 }
 
 #[test]

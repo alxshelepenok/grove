@@ -39,10 +39,14 @@ fn packet_fragment_renders_mutation_forms() {
             "id": "W-01",
             "title": "Themed alpha",
             "status": "ready",
-            "markdown": "# packet",
+            "text": "Work:\n    ID: W-01\n    Title: <hostile & authored>\n",
         },
     });
     let html = templates().render("packet", &model).unwrap();
+    assert!(html.contains("Work:\n    ID: W-01\n    Title: &lt;hostile &amp; authored&gt;\n"));
+    assert!(!html.contains("<hostile & authored>"));
+    assert!(!html.contains("```json"));
+    assert!(!html.contains("markdown"));
     assert!(html.contains(r#"data-packet-id="W-01""#));
     assert!(html.contains(r#"id="packet-evidence-text""#));
     assert!(html.contains(r#"id="packet-evidence-submit""#));
