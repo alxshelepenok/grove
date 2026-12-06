@@ -954,15 +954,27 @@ only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
 emits no data lines. Output is UTF-8 with LF line endings and a final LF when
 nonempty. Each nesting level is four spaces. Dictionary keys retain insertion
 order. Display labels do not change the command tree or its machine keys.
-`acceptance`, `fitness`, `linked_decisions`, and `readiness` render as
-`Acceptance criteria`, `Fitness contribution`, `Linked decisions`, and
-`Definition of Ready`. Every other key replaces underscores with spaces and
-uppercases its first character. Keys that cannot use NestedText's inline-key
-form use `:` key-item lines. List items use `-`, and multiline or empty strings
-use `>` lines. Only empty lists and empty dictionaries use inline collection
-syntax, as `[]` and `{}` respectively. Null, booleans, integers, and finite
-floating-point values have the same lowercase textual projection used by
-canonical JSON.
+Display labels are resolved against the key path. `acceptance`, `fitness`,
+`linked_decisions`, and `readiness` render as `Acceptance criteria`,
+`Fitness contribution`, `Linked decisions`, and `Definition of Ready`.
+Identifier and metric aliases render `id` as `ID`, `id_filter` as `ID filter`,
+`origin_id` as `Origin ID`, `ts` as `Timestamp`, `tw` as `Treewidth`, `tw_now`
+as `Treewidth now`, `tw_delta` as `Treewidth delta`, and `cv_series` as
+`Coefficient of variation series`. `linked_das`, `done_w`, `dor`, and `attrs`
+render as `Linked decisions and assumptions`, `Completed work items`,
+`Definition of Ready`, and `Attributes`. `dones`, `n`, and an overflow entry's
+`w` render as `Completed work items`, `Done threshold`, and `Work`. `repro`,
+`exit`, `per_w`, `stale_after_s`, and `waited_s` render as `Reproduction`,
+`Exit criteria`, `Per work item`, `Stale after seconds`, and `Waited seconds`.
+Within `record.attrs`, `t_created`, `t_updated`, and `session_at` render as
+`Created at`, `Updated at`, and `Session claimed at`. Within `record.fields`,
+`ac` and `vm` render as `Acceptance criteria` and `Validation method`. Every
+other key replaces underscores with spaces and uppercases its first character.
+Keys that cannot use NestedText's inline-key form use `:` key-item lines. List
+items use `-`, and multiline or empty strings use `>` lines. Only empty lists
+and empty dictionaries use inline collection syntax, as `[]` and `{}`
+respectively. Null, booleans, integers, and finite floating-point values have
+the same lowercase textual projection used by canonical JSON.
 
 `check` failure returns exit 3 with `ok:false` and an `errors` array without
 duplicate diagnostics. Command-specific data has the following principal keys.

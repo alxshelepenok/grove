@@ -89,6 +89,66 @@ fn dispatch_report(ctx: &CliCtx, cmd: &str, pos: &[String], kw: &[(String, Strin
     grove_core::complete_op_result(cmd, ctx.json, result)
 }
 
+#[test]
+fn show_labels_cover_every_record_kind_and_authored_field() {
+    let kinds = [
+        Kind::W,
+        Kind::D,
+        Kind::Q,
+        Kind::B,
+        Kind::G,
+        Kind::T,
+        Kind::Y,
+        Kind::A,
+    ];
+
+    for (index, kind) in kinds.into_iter().enumerate() {
+        let mut node = node(
+            kind,
+            &format!("{}-{:02}", kind.as_str().to_uppercase(), index + 1),
+        );
+        node.title = format!("{} record", kind.as_str());
+        node.attrs
+            .insert("t_created".to_string(), T_UNIFORM.to_string());
+        node.attrs
+            .insert("t_updated".to_string(), T_UNIFORM.to_string());
+        for field in field_order(kind) {
+            let value = match field_form(kind, field).unwrap() {
+                Form::Prose => FieldValue::Prose(vec!["prose".to_string()]),
+                Form::RefList => FieldValue::RefList(vec!["reference".to_string()]),
+                Form::Single => FieldValue::Single("value".to_string()),
+                Form::Fitness => {
+                    FieldValue::Fitness([("G-01".to_string(), 1)].into_iter().collect())
+                }
+            };
+            node.fields.insert((*field).to_string(), value);
+        }
+
+        let data = CommandValue::from_jval(&JVal::Obj(json_node_snapshot(&node)));
+        let result = CommandResult::new("show", 0, data, Vec::new()).unwrap();
+        let json = result.render(&JsonResultRenderer);
+        let text = result.render(&NestedTextResultRenderer);
+
+        assert!(json.contains("\"attrs\""));
+        assert!(json.contains("\"t_created\""));
+        assert!(json.contains("\"t_updated\""));
+        assert!(text.contains("Attributes:"));
+        assert!(text.contains("Created at:"));
+        assert!(text.contains("Updated at:"));
+        for field in field_order(kind) {
+            assert!(json.contains(&format!("\"{field}\"")));
+        }
+        if kind == Kind::W {
+            assert!(text.contains("Acceptance criteria:"));
+            assert!(!text.contains("\n        Ac:"));
+        }
+        if kind == Kind::B {
+            assert!(text.contains("Validation method:"));
+            assert!(!text.contains("\n        Vm:"));
+        }
+    }
+}
+
 fn check_step(r: OpResult, sc: &serde_json::Value, i: usize, subs: &[(&str, &str)]) {
     assert_eq!(r.code as i64, step_exit(sc, i), "exit code step {i}");
     let quiet = step_args(sc, i).iter().any(|a| a == "--quiet");

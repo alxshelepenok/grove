@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -20,10 +20,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: A-01\nKind: a\n",
       "stderr": "",
-      "stdout": "Id: A-01\nKind: a\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -36,10 +36,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: G-01\nKind: g\n",
       "stderr": "",
-      "stdout": "Id: G-01\nKind: g\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -52,10 +52,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: W-01\nKind: w\n",
       "stderr": "",
-      "stdout": "Id: W-01\nKind: w\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -67,10 +67,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  ac:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: W-01\nField: ac\nOperation: add\nValue: x\n",
       "stderr": "",
-      "stdout": "Id: W-01\nField: ac\nOperation: add\nValue: x\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  ac:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n"
     },
     {
       "args": [
@@ -82,10 +82,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  ac:\n    | x\n  evidence_strategy:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: W-01\nField: evidence_strategy\nOperation: add\nValue: x\n",
       "stderr": "",
-      "stdout": "Id: W-01\nField: evidence_strategy\nOperation: add\nValue: x\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  ac:\n    | x\n  evidence_strategy:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n"
     },
     {
       "args": [
@@ -96,10 +96,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Work: W-01\nGoal: G-01\nDelta: 1\n",
       "stderr": "",
-      "stdout": "Work: W-01\nGoal: G-01\nDelta: 1\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n"
     },
     {
       "args": [
@@ -109,10 +109,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Work: W-01\nText: e\n",
       "stderr": "",
-      "stdout": "Work: W-01\nText: e\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n"
     },
     {
       "args": [
@@ -122,10 +122,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "ID: W-01\nKey: status\nValue: done\nDiagnostics:\n    -\n        Severity: info\n        Code: OPERATIONAL\n        Text: goal G-01 (Goal) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip\n",
       "stderr": "",
-      "stdout": "Id: W-01\nKey: status\nValue: done\nDiagnostics:\n    -\n        Severity: info\n        Code: OPERATIONAL\n        Text: goal G-01 (Goal) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
     {
       "args": [
@@ -133,10 +133,10 @@
         "G-01"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Record:\n    Kind: g\n    Fields:\n        Fitness current: 1\n        Area: A-01\n        Fitness target: 1\n    Status: verified\n    Archived: false\n    Attributes:\n        Fitness kind: count\n        Created at: <ts>\n        Updated at: <ts>\n    ID: G-01\n    Title: Goal\n",
       "stderr": "",
-      "stdout": "Record:\n    Kind: g\n    Fields:\n        Fitness current: 1\n        Area: A-01\n        Fitness target: 1\n    Status: verified\n    Archived: false\n    Attrs:\n        Fitness kind: count\n        T created: <ts>\n        T updated: <ts>\n    Id: G-01\n    Title: Goal\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
     {
       "args": [
@@ -146,10 +146,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: W-01 is terminal (done), create a successor node or undo the last mutation\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: W-01 is terminal (done), create a successor node or undo the last mutation\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
     {
       "args": [
@@ -157,10 +157,10 @@
         "G-01"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Record:\n    Kind: g\n    Fields:\n        Fitness current: 1\n        Area: A-01\n        Fitness target: 1\n    Status: verified\n    Archived: false\n    Attributes:\n        Fitness kind: count\n        Created at: <ts>\n        Updated at: <ts>\n    ID: G-01\n    Title: Goal\n",
       "stderr": "",
-      "stdout": "Record:\n    Kind: g\n    Fields:\n        Fitness current: 1\n        Area: A-01\n        Fitness target: 1\n    Status: verified\n    Archived: false\n    Attrs:\n        Fitness kind: count\n        T created: <ts>\n        T updated: <ts>\n    Id: G-01\n    Title: Goal\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
     {
       "args": [
@@ -168,10 +168,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "stdout": "Ok: true\nErrors: []\n",
       "stderr": "",
-      "stdout": "Ok: true\nErrors: []\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=verified fitness_kind=count t_created=<ts> t_updated=<ts> \"Goal\"\n  area: A-01\n  fitness_target: 1\n  fitness_current: 1\n\nw W-01 type=bug status=done cynefin=clear t_created=<ts> t_updated=<ts> \"Contributor\"\n  goals: G-01\n  fitness: G-01=+1\n  ac:\n    | x\n  evidence_strategy:\n    | x\n  evidence:\n    | e\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"ac\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence_strategy\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"fitness\",\"ts\":\"<ts>\",\"inv\":{\"had_key\":false,\"wid\":\"W-01\",\"gid\":\"G-01\",\"previous\":null,\"op\":\"restore_fitness_key\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"field\":\"evidence\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{\"G-01\":\"unverified\"},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     }
   ]
 }

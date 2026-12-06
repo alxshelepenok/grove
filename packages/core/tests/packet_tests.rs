@@ -222,7 +222,7 @@ fn packet_and_next_render_canonical_json_envelopes_and_nested_text() {
         &["W-01".to_string()],
         &[("cone".to_string(), "true".to_string())],
     );
-    assert!(result.out.starts_with("Work:\n    Id: W-01\n"));
+    assert!(result.out.starts_with("Work:\n    ID: W-01\n"));
     assert!(result
         .out
         .contains("Acceptance criteria:\n    - accepted\n"));

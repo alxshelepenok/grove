@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -20,10 +20,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Original decision\"\n",
+      "stdout": "ID: D-01\nKind: d\n",
       "stderr": "",
-      "stdout": "Id: D-01\nKind: d\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Original decision\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -35,10 +35,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "ID: D-01\nField: decision\nOperation: add\nValue: Original body.\n",
       "stderr": "",
-      "stdout": "Id: D-01\nField: decision\nOperation: add\nValue: Original body.\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n"
     },
     {
       "args": [
@@ -48,10 +48,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "ID: D-01\nKey: status\nValue: accepted\n",
       "stderr": "",
-      "stdout": "Id: D-01\nKey: status\nValue: accepted\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -62,10 +62,10 @@
         "Replacement body."
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -75,10 +75,10 @@
         "clear"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -89,10 +89,10 @@
         "1"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -101,10 +101,10 @@
         "title=Replacement title"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -113,10 +113,10 @@
         "cynefin=complicated"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -127,10 +127,10 @@
         "x"
       ],
       "exit": 1,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unknown field nosuch on d\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unknown field nosuch on d\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -139,10 +139,10 @@
         "nosuchkey=V"
       ],
       "exit": 1,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unsupported key nosuchkey\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unsupported key nosuchkey\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -150,10 +150,10 @@
         "D-01"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "stdout": "Record:\n    Kind: d\n    Fields:\n        Decision:\n            - Original body.\n    Status: accepted\n    Archived: false\n    Attributes:\n        Created at: <ts>\n        Updated at: <ts>\n    ID: D-01\n    Title: Original decision\n",
       "stderr": "",
-      "stdout": "Record:\n    Kind: d\n    Fields:\n        Decision:\n            - Original body.\n    Status: accepted\n    Archived: false\n    Attrs:\n        T created: <ts>\n        T updated: <ts>\n    Id: D-01\n    Title: Original decision\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -164,10 +164,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=proposed t_created=<ts> t_updated=<ts> \"Replacement decision\"\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "stdout": "ID: D-02\nKind: d\n",
       "stderr": "",
-      "stdout": "Id: D-02\nKind: d\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=proposed t_created=<ts> t_updated=<ts> \"Replacement decision\"\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -179,10 +179,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=proposed t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "stdout": "ID: D-02\nField: decision\nOperation: add\nValue: New body.\n",
       "stderr": "",
-      "stdout": "Id: D-02\nField: decision\nOperation: add\nValue: New body.\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=proposed t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n"
     },
     {
       "args": [
@@ -192,10 +192,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=accepted t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "stdout": "ID: D-02\nKey: status\nValue: accepted\n",
       "stderr": "",
-      "stdout": "Id: D-02\nKey: status\nValue: accepted\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=accepted t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -205,10 +205,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"accepted\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=superseded t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "stdout": "ID: D-02\nKey: status\nValue: superseded\n",
       "stderr": "",
-      "stdout": "Id: D-02\nKey: status\nValue: superseded\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=superseded t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"accepted\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n"
     },
     {
       "args": [
@@ -216,10 +216,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"accepted\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=superseded t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "stdout": "Ok: true\nErrors: []\n",
       "stderr": "",
-      "stdout": "Ok: true\nErrors: []\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n\nd D-02 status=superseded t_created=<ts> t_updated=<ts> \"Replacement decision\"\n  decision:\n    | New body.\n\ne D-02 supersedes D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-02\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"accepted\",\"id\":\"D-02\",\"op\":\"set_status_plain\"}}\n"
     }
   ]
 }

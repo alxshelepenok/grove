@@ -212,17 +212,17 @@ fn write_round_trip_per_verb() {
     let root = init_root(&tmpdir("round-trip"));
 
     let a = ok(&root, "add", &["a", "--title=Area"]);
-    assert_eq!(a.trim(), "Id: A-01\nKind: a");
+    assert_eq!(a.trim(), "ID: A-01\nKind: a");
     let g = ok(
         &root,
         "add",
         &["g", "--title=Goal", "--area=A-01", "--fitness-kind=manual"],
     );
-    assert_eq!(g.trim(), "Id: G-01\nKind: g");
+    assert_eq!(g.trim(), "ID: G-01\nKind: g");
     let w = ok(&root, "add", &["w", "--title=Work", "--goals=G-01"]);
-    assert_eq!(w.trim(), "Id: W-01\nKind: w");
+    assert_eq!(w.trim(), "ID: W-01\nKind: w");
     let q = ok(&root, "add", &["q", "--title=Question"]);
-    assert_eq!(q.trim(), "Id: Q-01\nKind: q");
+    assert_eq!(q.trim(), "ID: Q-01\nKind: q");
 
     let shown = run_read(&root, "show", &["W-01".to_string()]).unwrap();
     assert!(shown.contains("W-01"), "add read back: {shown}");

@@ -180,11 +180,12 @@ pub struct NestedTextResultRenderer;
 impl ResultRenderer for NestedTextResultRenderer {
     fn render(&self, result: &CommandResult) -> String {
         let mut output = String::new();
+        let mut path = Vec::new();
         if let CommandValue::Dictionary(entries) = &result.data {
             if result.command == "dor" {
-                write_dor_dictionary(&mut output, entries);
+                write_dor_dictionary(&mut output, entries, &mut path);
             } else {
-                write_dictionary(&mut output, entries, 0);
+                write_dictionary(&mut output, entries, 0, &mut path);
             }
         }
         if !result.diagnostics.is_empty() {
@@ -193,6 +194,7 @@ impl ResultRenderer for NestedTextResultRenderer {
                 "diagnostics",
                 &CommandValue::List(result.diagnostics.iter().map(diagnostic_value).collect()),
                 0,
+                &mut path,
             );
         }
         output
@@ -229,13 +231,22 @@ fn diagnostic_value(diagnostic: &Diagnostic) -> CommandValue {
     CommandValue::Dictionary(entries)
 }
 
-fn write_dictionary(output: &mut String, entries: &[(String, CommandValue)], depth: usize) {
+fn write_dictionary(
+    output: &mut String,
+    entries: &[(String, CommandValue)],
+    depth: usize,
+    path: &mut Vec<String>,
+) {
     for (key, value) in entries {
-        write_nested_entry(output, key, value, depth);
+        write_nested_entry(output, key, value, depth, path);
     }
 }
 
-fn write_dor_dictionary(output: &mut String, entries: &[(String, CommandValue)]) {
+fn write_dor_dictionary(
+    output: &mut String,
+    entries: &[(String, CommandValue)],
+    path: &mut Vec<String>,
+) {
     let conjuncts = dictionary_value(entries, "conjuncts");
     let ready = dictionary_value(entries, "dor");
     let readiness = match (conjuncts, ready) {
@@ -252,29 +263,37 @@ fn write_dor_dictionary(output: &mut String, entries: &[(String, CommandValue)])
     for (key, value) in entries {
         if key == "conjuncts" {
             if let Some((conjuncts, ready)) = readiness {
-                write_readiness(output, "readiness", conjuncts, ready, 0);
+                write_readiness(output, "readiness", conjuncts, ready, 0, path);
                 continue;
             }
         }
         if key == "dor" && readiness.is_some() {
             continue;
         }
-        write_nested_entry(output, key, value, 0);
+        write_nested_entry(output, key, value, 0, path);
     }
 }
 
-fn write_nested_entry(output: &mut String, key: &str, value: &CommandValue, depth: usize) {
+fn write_nested_entry(
+    output: &mut String,
+    key: &str,
+    value: &CommandValue,
+    depth: usize,
+    path: &mut Vec<String>,
+) {
     if key == "readiness" {
         if let Some((conjuncts, ready)) = readiness_parts(value) {
-            write_readiness(output, key, conjuncts, ready, depth);
+            write_readiness(output, key, conjuncts, ready, depth, path);
             return;
         }
     }
 
-    let label = display_label(key);
+    let label = display_label(path, key);
     if !is_inline_key(&label) {
         write_multiline_key(output, &label, depth);
-        write_nested_key_value(output, value, depth + 1);
+        path.push(key.to_string());
+        write_nested_key_value(output, value, depth + 1, path);
+        path.pop();
         return;
     }
     write_indent(output, depth);
@@ -287,7 +306,9 @@ fn write_nested_entry(output: &mut String, key: &str, value: &CommandValue, dept
         return;
     }
     output.push('\n');
-    write_nested_value(output, value, depth + 1);
+    path.push(key.to_string());
+    write_nested_value(output, value, depth + 1, path);
+    path.pop();
 }
 
 fn readiness_parts(value: &CommandValue) -> Option<(&[CommandValue], bool)> {
@@ -321,9 +342,10 @@ fn write_readiness(
     conjuncts: &[CommandValue],
     ready: bool,
     depth: usize,
+    path: &[String],
 ) {
     write_indent(output, depth);
-    output.push_str(&display_label(key));
+    output.push_str(&display_label(path, key));
     output.push_str(":\n");
     for line in conjuncts.iter().filter_map(readiness_line) {
         write_indent(output, depth + 1);
@@ -366,12 +388,50 @@ fn readiness_line(value: &CommandValue) -> Option<String> {
     Some(line)
 }
 
-fn display_label(key: &str) -> String {
+fn display_label(path: &[String], key: &str) -> String {
+    if path == ["record", "attrs"] {
+        match key {
+            "t_created" => return "Created at".to_string(),
+            "t_updated" => return "Updated at".to_string(),
+            "session_at" => return "Session claimed at".to_string(),
+            "origin_id" => return "Origin ID".to_string(),
+            _ => {}
+        }
+    }
+
+    if path == ["record", "fields"] {
+        match key {
+            "ac" => return "Acceptance criteria".to_string(),
+            "vm" => return "Validation method".to_string(),
+            _ => {}
+        }
+    }
+
     match key {
         "acceptance" => return "Acceptance criteria".to_string(),
+        "attrs" => return "Attributes".to_string(),
+        "cv_series" => return "Coefficient of variation series".to_string(),
+        "done_w" => return "Completed work items".to_string(),
+        "dones" => return "Completed work items".to_string(),
+        "dor" => return "Definition of Ready".to_string(),
+        "exit" => return "Exit criteria".to_string(),
         "fitness" => return "Fitness contribution".to_string(),
+        "id" => return "ID".to_string(),
+        "id_filter" => return "ID filter".to_string(),
+        "linked_das" => return "Linked decisions and assumptions".to_string(),
         "linked_decisions" => return "Linked decisions".to_string(),
+        "n" => return "Done threshold".to_string(),
+        "origin_id" => return "Origin ID".to_string(),
+        "per_w" => return "Per work item".to_string(),
         "readiness" => return "Definition of Ready".to_string(),
+        "repro" => return "Reproduction".to_string(),
+        "stale_after_s" => return "Stale after seconds".to_string(),
+        "ts" => return "Timestamp".to_string(),
+        "tw" => return "Treewidth".to_string(),
+        "tw_delta" => return "Treewidth delta".to_string(),
+        "tw_now" => return "Treewidth now".to_string(),
+        "w" => return "Work".to_string(),
+        "waited_s" => return "Waited seconds".to_string(),
         _ => {}
     }
 
@@ -396,7 +456,12 @@ fn write_multiline_key(output: &mut String, key: &str, depth: usize) {
     }
 }
 
-fn write_nested_key_value(output: &mut String, value: &CommandValue, depth: usize) {
+fn write_nested_key_value(
+    output: &mut String,
+    value: &CommandValue,
+    depth: usize,
+    path: &mut Vec<String>,
+) {
     if let Some(inline) = inline_value(value) {
         match value {
             CommandValue::List(_) | CommandValue::Dictionary(_) => {
@@ -407,7 +472,7 @@ fn write_nested_key_value(output: &mut String, value: &CommandValue, depth: usiz
             _ => write_block_string(output, &inline, depth),
         }
     } else {
-        write_nested_value(output, value, depth);
+        write_nested_value(output, value, depth, path);
     }
 }
 
@@ -418,16 +483,21 @@ fn is_inline_key(key: &str) -> bool {
         && !matches!(key.chars().next(), Some('-' | '>' | '[' | '{' | '#' | ':'))
 }
 
-fn write_nested_value(output: &mut String, value: &CommandValue, depth: usize) {
+fn write_nested_value(
+    output: &mut String,
+    value: &CommandValue,
+    depth: usize,
+    path: &mut Vec<String>,
+) {
     match value {
         CommandValue::String(value) => write_block_string(output, value, depth),
-        CommandValue::List(values) => write_list(output, values, depth),
-        CommandValue::Dictionary(entries) => write_dictionary(output, entries, depth),
+        CommandValue::List(values) => write_list(output, values, depth, path),
+        CommandValue::Dictionary(entries) => write_dictionary(output, entries, depth, path),
         _ => unreachable!("non-inline command value"),
     }
 }
 
-fn write_list(output: &mut String, values: &[CommandValue], depth: usize) {
+fn write_list(output: &mut String, values: &[CommandValue], depth: usize, path: &mut Vec<String>) {
     for value in values {
         write_indent(output, depth);
         output.push('-');
@@ -437,7 +507,7 @@ fn write_list(output: &mut String, values: &[CommandValue], depth: usize) {
             output.push('\n');
         } else {
             output.push('\n');
-            write_nested_value(output, value, depth + 1);
+            write_nested_value(output, value, depth + 1, path);
         }
     }
 }

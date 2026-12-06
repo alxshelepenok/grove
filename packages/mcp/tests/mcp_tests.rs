@@ -603,7 +603,7 @@ fn structured_results_are_canonical_command_envelopes() {
     assert_eq!(structured_of(&created)["command"], "add");
     assert_eq!(structured_of(&created)["data"]["id"], "A-01");
     assert_eq!(structured_of(&created)["data"]["kind"], "a");
-    assert_eq!(text_of(&created), "Id: A-01\nKind: a\n");
+    assert_eq!(text_of(&created), "ID: A-01\nKind: a\n");
 
     let shown = call(&mut s, 12, "show", serde_json::json!({"id": "A-01"}));
     assert_eq!(
@@ -753,14 +753,14 @@ fn tools_call_maps_arguments_to_cli() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area one"}),
     );
-    assert_eq!(text_of(&v), "Id: A-01\nKind: a\n");
+    assert_eq!(text_of(&v), "ID: A-01\nKind: a\n");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal one", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "Id: G-01\nKind: g\n");
+    assert_eq!(text_of(&v), "ID: G-01\nKind: g\n");
     let v = call(
         &mut s,
         13,
@@ -774,7 +774,7 @@ fn tools_call_maps_arguments_to_cli() {
             "surface": "src/a.rs,src/b.rs"
         }),
     );
-    assert_eq!(text_of(&v), "Id: W-01\nKind: w\n");
+    assert_eq!(text_of(&v), "ID: W-01\nKind: w\n");
     let v = call(&mut s, 14, "show", serde_json::json!({"id": "W-01"}));
     let shown = text_of(&v).to_string();
     assert!(shown.contains("Map the argv"), "{shown}");
@@ -842,21 +842,21 @@ fn guard_refusal_is_tool_error_not_protocol_error() {
         "add",
         serde_json::json!({"kind": "a", "title": "Area"}),
     );
-    assert_eq!(text_of(&v), "Id: A-01\nKind: a\n");
+    assert_eq!(text_of(&v), "ID: A-01\nKind: a\n");
     let v = call(
         &mut s,
         12,
         "add",
         serde_json::json!({"kind": "g", "title": "Goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "Id: G-01\nKind: g\n");
+    assert_eq!(text_of(&v), "ID: G-01\nKind: g\n");
     let v = call(
         &mut s,
         13,
         "add",
         serde_json::json!({"kind": "w", "title": "Not ready", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "Id: W-01\nKind: w\n");
+    assert_eq!(text_of(&v), "ID: W-01\nKind: w\n");
     let v = call(
         &mut s,
         14,
@@ -934,7 +934,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
         "add",
         serde_json::json!({"kind": "d", "title": "Decision"}),
     );
-    assert_eq!(text_of(&v), "Id: D-01\nKind: d\n");
+    assert_eq!(text_of(&v), "ID: D-01\nKind: d\n");
     let v = call(
         &mut s,
         14,
@@ -987,19 +987,19 @@ fn scripted_session_drives_full_work_loop() {
         "add",
         serde_json::json!({"kind": "a", "title": "Loop area"}),
     );
-    assert_eq!(text_of(&v), "Id: A-01\nKind: a\n");
+    assert_eq!(text_of(&v), "ID: A-01\nKind: a\n");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "g", "title": "Loop goal", "area": "A-01", "fitness_kind": "manual"}),
     );
-    assert_eq!(text_of(&v), "Id: G-01\nKind: g\n");
+    assert_eq!(text_of(&v), "ID: G-01\nKind: g\n");
     let v = step(
         &mut s,
         "add",
         serde_json::json!({"kind": "w", "title": "Loop work", "type": "feature", "cynefin": "clear", "goals": "G-01"}),
     );
-    assert_eq!(text_of(&v), "Id: W-01\nKind: w\n");
+    assert_eq!(text_of(&v), "ID: W-01\nKind: w\n");
     for field in ["ac", "hypothesis", "evidence_strategy"] {
         let v = step(
             &mut s,
@@ -1034,7 +1034,7 @@ fn scripted_session_drives_full_work_loop() {
     s.session = "mcp-other-session".to_string();
     let v = step(&mut s, "status", serde_json::json!({}));
     let status = text_of(&v);
-    assert!(status.contains("Id: W-01"), "{status}");
+    assert!(status.contains("ID: W-01"), "{status}");
     assert!(
         status.contains("Options hint: resume, revert, or handoff the claim"),
         "{status}"

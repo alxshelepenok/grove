@@ -119,7 +119,7 @@ end
         end
         r, txt = capture(["add", "a", "--title=Area", "--root=$tmp", "--quiet"])
         @test r == 0
-        @test txt == "Id: A-01\nKind: a\n"
+        @test txt == "ID: A-01\nKind: a\n"
         r, txt = capture(["add", "g", "--title=G", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet", "--json"])
         @test r == 0
         d = JSON.parse(txt)

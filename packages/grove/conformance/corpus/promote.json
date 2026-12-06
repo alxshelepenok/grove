@@ -7,10 +7,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -19,10 +19,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -30,10 +30,10 @@
         "src/auth.jl"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -42,10 +42,10 @@
         "| auth | source term | test |"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -54,10 +54,10 @@
         "| seams | source term | test |"
       ],
       "exit": 0,
-      "journal": "",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
     },
     {
       "args": [
@@ -67,10 +67,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
+      "stdout": "ID: D-01\nKind: d\n",
       "stderr": "",
-      "stdout": "Id: D-01\nKind: d\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -83,10 +83,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "stdout": "ID: Y-01\nKind: y\n",
       "stderr": "",
-      "stdout": "Id: Y-01\nKind: y\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -97,10 +97,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "stdout": "{\"version\":1,\"command\":\"promote\",\"exitCode\":0,\"data\":{\"id\":\"Y-01\",\"origin_project\":\"main\",\"origin_id\":\"Y-01\"},\"diagnostics\":[]}",
       "stderr": "",
-      "stdout": "{\"version\":1,\"command\":\"promote\",\"exitCode\":0,\"data\":{\"id\":\"Y-01\",\"origin_project\":\"main\",\"origin_id\":\"Y-01\"},\"diagnostics\":[]}"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -110,10 +110,10 @@
         "--quiet"
       ],
       "exit": 4,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: already promoted as Y-01\n",
       "stderr": "",
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: already promoted as Y-01\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -122,10 +122,10 @@
         "src/auth.jl"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "stdout": "",
       "stderr": "",
-      "stdout": ""
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -134,10 +134,10 @@
         "--quiet"
       ],
       "exit": 3,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "stdout": "Ok: false\nErrors:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n",
       "stderr": "",
-      "stdout": "Ok: false\nErrors:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: Y-01 has no provenance edge (needs produces from a W or distills to a D, Q or B)\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -146,10 +146,10 @@
         ".grove/glossary.md"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "stdout": "# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n| auth | copied from main |\n| seams | copied from main |\n",
       "stderr": "",
-      "stdout": "# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n| auth | copied from main |\n| seams | copied from main |\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -158,10 +158,10 @@
         "Y-01"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "stdout": "Record:\n    Kind: y\n    Fields:\n        Tags:\n            - auth\n            - seams\n        Surface:\n            - src/auth.jl\n    Status: proposed\n    Archived: false\n    Attributes:\n        Origin project: main\n        Created at: <ts>\n        Updated at: <ts>\n        Origin version: <ts>\n        Origin ID: Y-01\n    ID: Y-01\n    Title: AuthNote\n",
       "stderr": "",
-      "stdout": "Record:\n    Kind: y\n    Fields:\n        Tags:\n            - auth\n            - seams\n        Surface:\n            - src/auth.jl\n    Status: proposed\n    Archived: false\n    Attrs:\n        Origin project: main\n        T created: <ts>\n        T updated: <ts>\n        Origin version: <ts>\n        Origin id: Y-01\n    Id: Y-01\n    Title: AuthNote\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ny Y-01 status=proposed origin_id=Y-01 origin_project=main origin_version=<ts> t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"promote\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     },
     {
       "args": [
@@ -170,10 +170,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "Steps: 1\n",
       "stderr": "",
-      "stdout": "Steps: 1\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
     },
     {
       "args": [
@@ -182,10 +182,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "stdout": "Ok: true\nErrors: []\n",
       "stderr": "",
-      "stdout": "Ok: true\nErrors: []\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
     },
     {
       "args": [
@@ -193,10 +193,10 @@
         "--quiet"
       ],
       "exit": 0,
-      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n",
-      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "stdout": "Ok: true\nErrors: []\n",
       "stderr": "",
-      "stdout": "Ok: true\nErrors: []\n"
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n\ny Y-01 status=proposed t_created=<ts> t_updated=<ts> \"AuthNote\"\n  tags: auth, seams\n  surface: src/auth.jl\n\ne Y-01 distills D-01 t_created=<ts>\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Y-01\",\"op\":\"rm_node\"}}\n"
     }
   ]
 }

@@ -430,6 +430,169 @@
             "diagnostics": [],
             "json": "{\"version\":1,\"command\":\"dor\",\"exitCode\":0,\"data\":{\"work\":\"W-09\",\"conjuncts\":[{\"label\":\"AC(w) ≠ ∅\",\"ok\":false,\"detail\":\"0 entries\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"}],\"dor\":false},\"diagnostics\":[]}",
             "nestedText": "Work: W-09\nDefinition of Ready:\n    - ⊥, AC(w) ≠ ∅ (0 entries)\n    - ⊤, BChain validated\n    - Ready: ⊥ (false)\n"
+        },
+        {
+            "name": "contextual-label-catalog",
+            "command": "show",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "record",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                [
+                                    "kind",
+                                    {
+                                        "kind": "string",
+                                        "value": "w"
+                                    }
+                                ],
+                                [
+                                    "attrs",
+                                    {
+                                        "kind": "dictionary",
+                                        "entries": [
+                                            [
+                                                "t_created",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-01T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "t_updated",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-02T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "session_at",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-03T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "custom_key",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "fallback"
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
+                                [
+                                    "fields",
+                                    {
+                                        "kind": "dictionary",
+                                        "entries": [
+                                            [
+                                                "ac",
+                                                {
+                                                    "kind": "list",
+                                                    "values": [
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "accepted"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            [
+                                                "vm",
+                                                {
+                                                    "kind": "list",
+                                                    "values": [
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "observe"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            [
+                                                "fallback_key",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "value"
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ]
+                            ]
+                        }
+                    ],
+                    [
+                        "id_filter",
+                        {
+                            "kind": "string",
+                            "value": "W-01"
+                        }
+                    ],
+                    [
+                        "linked_das",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "string",
+                                    "value": "D-01"
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "tw_now",
+                        {
+                            "kind": "integer",
+                            "value": 2
+                        }
+                    ],
+                    [
+                        "cv_series",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "ts",
+                                            {
+                                                "kind": "string",
+                                                "value": "2026-01-01T00:00:00Z"
+                                            }
+                                        ],
+                                        [
+                                            "c",
+                                            {
+                                                "kind": "integer",
+                                                "value": 3
+                                            }
+                                        ],
+                                        [
+                                            "v",
+                                            {
+                                                "kind": "integer",
+                                                "value": 4
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"record\":{\"kind\":\"w\",\"attrs\":{\"t_created\":\"2026-01-01T00:00:00Z\",\"t_updated\":\"2026-01-02T00:00:00Z\",\"session_at\":\"2026-01-03T00:00:00Z\",\"custom_key\":\"fallback\"},\"fields\":{\"ac\":[\"accepted\"],\"vm\":[\"observe\"],\"fallback_key\":\"value\"}},\"id_filter\":\"W-01\",\"linked_das\":[\"D-01\"],\"tw_now\":2,\"cv_series\":[{\"ts\":\"2026-01-01T00:00:00Z\",\"c\":3,\"v\":4}]},\"diagnostics\":[]}",
+            "nestedText": "Record:\n    Kind: w\n    Attributes:\n        Created at: 2026-01-01T00:00:00Z\n        Updated at: 2026-01-02T00:00:00Z\n        Session claimed at: 2026-01-03T00:00:00Z\n        Custom key: fallback\n    Fields:\n        Acceptance criteria:\n            - accepted\n        Validation method:\n            - observe\n        Fallback key: value\nID filter: W-01\nLinked decisions and assumptions:\n    - D-01\nTreewidth now: 2\nCoefficient of variation series:\n    -\n        Timestamp: 2026-01-01T00:00:00Z\n        C: 3\n        V: 4\n"
         }
     ]
 }

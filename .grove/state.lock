@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:0266214180bb9f705fe8cf9bad2c572ab9c343a1561a802dac11389505466580
+# checksum: sha256:c33e9ee9cc3aab43c0f5813bdc20108218fda9e62ec349872db9351bfa73d695
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1051,7 +1051,7 @@ w W-252 type=feature status=done cynefin=complicated t_created=2026-12-06T15:46:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
-w W-253 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T18:57:44Z "Complete contextual display labels for command output"
+w W-253 type=feature status=done cynefin=complicated t_created=2026-12-06T18:56:51Z t_updated=2026-12-06T20:08:34Z "Complete contextual display labels for command output"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/command_result.rs, packages/core/src/report.rs, packages/core/tests, packages/grove/src/command_result.jl, packages/grove/test, packages/grove/conformance, docs/specification.md
@@ -1065,6 +1065,11 @@ w W-253 type=feature status=ready cynefin=complicated t_created=2026-12-06T18:56
   evidence_strategy:
     | Inventory canonical command keys and node field and attribute catalogs, classify explicit path aliases versus fallback labels, and pin the mapping in shared Rust and Julia fixtures.
     | Exercise show for every record kind and populated field, scan all 38 text-mode conformance scenarios for internal abbreviations, prove JSON bytes unchanged, and run all project-wide checks.
+  evidence:
+    | AC 1: Rust and Julia shared renderer fixtures passed with equivalent 30-entry alias mappings, all 11 corpus JSON-mode outputs remained byte-identical, and MCP structured-result tests passed.
+    | AC 2: Show-label coverage passed for every record kind and authored field, observing `Attributes`, `Created at`, `Updated at`, and `Acceptance criteria` while typed JSON snapshots passed.
+    | AC 3: Both renderers passed the same shared fixtures covering field abbreviations, metadata attributes, nested records, lists, diagnostics, and fallback labels.
+    | AC 4: The 38-file corpus audit found no exposed internal or malformed labels in 1,304 text streams, and all required Rust, Julia, MCP, conformance, formatting, lint, coupling, and Grove checks passed.
   plan:
     | Audit every public key, add context-specific aliases to both renderers, expand show and shared renderer coverage, and regenerate only human-output fixtures.
   why:

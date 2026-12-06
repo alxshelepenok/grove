@@ -169,16 +169,17 @@ end
 
 function render_result(::NestedTextResultRenderer, result::CommandResult)::String
     io = IOBuffer()
+    path = String[]
     if result.data isa CommandDictionary
         if result.command == "dor"
-            write_dor_dictionary(io, result.data.entries)
+            write_dor_dictionary(io, result.data.entries, path)
         else
-            write_nested_dictionary(io, result.data.entries, 0)
+            write_nested_dictionary(io, result.data.entries, 0, path)
         end
     end
     if !isempty(result.diagnostics)
         values = CommandValue[diagnostic_command_value(d) for d in result.diagnostics]
-        write_nested_entry(io, "diagnostics", CommandList(values), 0)
+        write_nested_entry(io, "diagnostics", CommandList(values), 0, path)
     end
     String(take!(io))
 end
@@ -199,14 +200,15 @@ function diagnostic_command_value(diagnostic::Diagnostic)::CommandDictionary
 end
 
 function write_nested_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}},
-                                 depth::Int)::Nothing
+                                  depth::Int, path::Vector{String})::Nothing
     for (key, value) in entries
-        write_nested_entry(io, key, value, depth)
+        write_nested_entry(io, key, value, depth, path)
     end
     nothing
 end
 
-function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}})::Nothing
+function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}},
+                              path::Vector{String})::Nothing
     conjuncts = dictionary_value(entries, "conjuncts")
     ready = dictionary_value(entries, "dor")
     readiness = conjuncts isa CommandList && ready isa CommandBool &&
@@ -215,27 +217,30 @@ function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}}
 
     for (key, value) in entries
         if key == "conjuncts" && readiness !== nothing
-            write_readiness(io, "readiness", readiness[1], readiness[2], 0)
+            write_readiness(io, "readiness", readiness[1], readiness[2], 0, path)
         elseif key != "dor" || readiness === nothing
-            write_nested_entry(io, key, value, 0)
+            write_nested_entry(io, key, value, 0, path)
         end
     end
     nothing
 end
 
-function write_nested_entry(io::IO, key::String, value::CommandValue, depth::Int)::Nothing
+function write_nested_entry(io::IO, key::String, value::CommandValue, depth::Int,
+                            path::Vector{String})::Nothing
     if key == "readiness"
         parts = readiness_parts(value)
         if parts !== nothing
-            write_readiness(io, key, parts[1], parts[2], depth)
+            write_readiness(io, key, parts[1], parts[2], depth, path)
             return nothing
         end
     end
 
-    label = display_label(key)
+    label = display_label(path, key)
     if !is_inline_key(label)
         write_multiline_key(io, label, depth)
-        write_nested_key_value(io, value, depth + 1)
+        push!(path, key)
+        write_nested_key_value(io, value, depth + 1, path)
+        pop!(path)
         return nothing
     end
     write_indent(io, depth)
@@ -243,7 +248,9 @@ function write_nested_entry(io::IO, key::String, value::CommandValue, depth::Int
     inline = inline_command_value(value)
     if inline === nothing
         write(io, '\n')
-        write_nested_value(io, value, depth + 1)
+        push!(path, key)
+        write_nested_value(io, value, depth + 1, path)
+        pop!(path)
     else
         print(io, ' ', inline, '\n')
     end
@@ -265,11 +272,11 @@ function dictionary_value(entries::Vector{Pair{String,CommandValue}}, key::Strin
 end
 
 function write_readiness(io::IO, key::String, conjuncts::Vector{CommandValue}, ready::Bool,
-                         depth::Int)::Nothing
+                          depth::Int, path::Vector{String})::Nothing
     lines = String[readiness_line(value)::String for value in conjuncts]
 
     write_indent(io, depth)
-    print(io, display_label(key), ":\n")
+    print(io, display_label(path, key), ":\n")
     for line in lines
         write_indent(io, depth + 1)
         print(io, "- ", line, '\n')
@@ -289,12 +296,50 @@ function readiness_line(value::CommandValue)::Union{Nothing,String}
     "$(ok.value ? "⊤" : "⊥"), $(label.value)$suffix"
 end
 
-function display_label(key::String)::String
+function display_label(path::Vector{String}, key::String)::String
+    if path == ["record", "attrs"]
+        aliases = (
+            "t_created" => "Created at",
+            "t_updated" => "Updated at",
+            "session_at" => "Session claimed at",
+            "origin_id" => "Origin ID",
+        )
+        alias = findfirst(entry -> first(entry) == key, aliases)
+        alias === nothing || return last(aliases[alias])
+    elseif path == ["record", "fields"]
+        aliases = (
+            "ac" => "Acceptance criteria",
+            "vm" => "Validation method",
+        )
+        alias = findfirst(entry -> first(entry) == key, aliases)
+        alias === nothing || return last(aliases[alias])
+    end
+
     aliases = (
         "acceptance" => "Acceptance criteria",
+        "attrs" => "Attributes",
+        "cv_series" => "Coefficient of variation series",
+        "done_w" => "Completed work items",
+        "dones" => "Completed work items",
+        "dor" => "Definition of Ready",
+        "exit" => "Exit criteria",
         "fitness" => "Fitness contribution",
+        "id" => "ID",
+        "id_filter" => "ID filter",
+        "linked_das" => "Linked decisions and assumptions",
         "linked_decisions" => "Linked decisions",
+        "n" => "Done threshold",
+        "origin_id" => "Origin ID",
+        "per_w" => "Per work item",
         "readiness" => "Definition of Ready",
+        "repro" => "Reproduction",
+        "stale_after_s" => "Stale after seconds",
+        "ts" => "Timestamp",
+        "tw" => "Treewidth",
+        "tw_delta" => "Treewidth delta",
+        "tw_now" => "Treewidth now",
+        "w" => "Work",
+        "waited_s" => "Waited seconds",
     )
     alias = findfirst(entry -> first(entry) == key, aliases)
     alias === nothing || return last(aliases[alias])
@@ -312,10 +357,11 @@ function write_multiline_key(io::IO, key::String, depth::Int)::Nothing
     nothing
 end
 
-function write_nested_key_value(io::IO, value::CommandValue, depth::Int)::Nothing
+function write_nested_key_value(io::IO, value::CommandValue, depth::Int,
+                                path::Vector{String})::Nothing
     inline = inline_command_value(value)
     if inline === nothing
-        write_nested_value(io, value, depth)
+        write_nested_value(io, value, depth, path)
     elseif value isa Union{CommandList,CommandDictionary}
         write_indent(io, depth)
         print(io, inline, '\n')
@@ -333,27 +379,29 @@ function is_inline_key(key::String)::Bool
     true
 end
 
-function write_nested_value(io::IO, value::CommandValue, depth::Int)::Nothing
+function write_nested_value(io::IO, value::CommandValue, depth::Int,
+                            path::Vector{String})::Nothing
     if value isa CommandString
         write_block_string(io, value.value, depth)
     elseif value isa CommandList
-        write_nested_list(io, value.values, depth)
+        write_nested_list(io, value.values, depth, path)
     elseif value isa CommandDictionary
-        write_nested_dictionary(io, value.entries, depth)
+        write_nested_dictionary(io, value.entries, depth, path)
     else
         error("non-inline command value")
     end
     nothing
 end
 
-function write_nested_list(io::IO, values::Vector{CommandValue}, depth::Int)::Nothing
+function write_nested_list(io::IO, values::Vector{CommandValue}, depth::Int,
+                           path::Vector{String})::Nothing
     for value in values
         write_indent(io, depth)
         write(io, '-')
         inline = inline_command_value(value)
         if inline === nothing
             write(io, '\n')
-            write_nested_value(io, value, depth + 1)
+            write_nested_value(io, value, depth + 1, path)
         else
             print(io, ' ', inline, '\n')
         end

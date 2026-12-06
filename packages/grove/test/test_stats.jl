@@ -59,7 +59,7 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
         @test occursin("Cycle time:", txt)
-        @test occursin("Cv series:", txt)
+        @test occursin("Coefficient of variation series:", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end

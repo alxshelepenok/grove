@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 67 | validated B 1 · answered Q 6 · accepted D 40 · active Discovery 20 |
-| V (uncertainty) | 13 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 4 |
+| V (uncertainty) | 12 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 3 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 18 | 3 | C: validated B 0 · answered Q 0 · accepted D 14 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 3 |
+| A-03 | Rust core | 18 | 2 | C: validated B 0 · answered Q 0 · accepted D 14 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 2 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -90,7 +90,7 @@
 | W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | done |  |
 | W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | done |  |
 | W-252 | feature | Render human labels and compact readiness in NestedText | G-53 | complicated | ⊤ | done |  |
-| W-253 | feature | Complete contextual display labels for command output | G-53 | complicated | ⊤ | ready | ★ |
+| W-253 | feature | Complete contextual display labels for command output | G-53 | complicated | ⊤ | done |  |
 | W-254 | feature | Replace log presentation rows with structured events | G-53 | complicated | ⊤ | ready | ★ |
 | W-255 | feature | Render canonical NestedText in the desktop Packet view | G-53 | clear | ⊤ | ready | ★ |
 
@@ -305,7 +305,7 @@ graph TD
   W_250["W-250: Align MCP tools with canonical command results"]:::done
   W_251["W-251: Mirror canonical command results in Julia"]:::done
   W_252["W-252: Render human labels and compact readiness in NestedText"]:::done
-  W_253["W-253: Complete contextual display labels for command output"]:::ready,critical
+  W_253["W-253: Complete contextual display labels for command output"]:::done
   W_254["W-254: Replace log presentation rows with structured events"]:::ready,critical
   W_255["W-255: Render canonical NestedText in the desktop Packet view"]:::ready,critical
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
@@ -742,7 +742,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_253,W_254,W_255 critical
+  class W_254,W_255 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

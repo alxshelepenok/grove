@@ -422,7 +422,7 @@ fn cmd_gate_text_baseline_and_negative_delta() {
     assert_eq!(r.err_rendered(false), "");
     assert_eq!(
         r.out,
-        "Dones: 0\nDue: false\nOverflows: []\nTw now: 0\nEmpty: false\nTheta: 0\nInvalidated: []\nTw delta: -3\nAccepted: []\nBaseline:\n    Dones: 7\n    Tw: 3\n    Ts: 2030-12-31T00:00:00Z\nN: 5\n"
+        "Completed work items: 0\nDue: false\nOverflows: []\nTreewidth now: 0\nEmpty: false\nTheta: 0\nInvalidated: []\nTreewidth delta: -3\nAccepted: []\nBaseline:\n    Completed work items: 7\n    Treewidth: 3\n    Timestamp: 2030-12-31T00:00:00Z\nDone threshold: 5\n"
     );
     let lines = journal_lines(&dir);
     assert_eq!(lines.len(), 2);
@@ -446,7 +446,7 @@ fn cmd_gate_due_true_and_quiet_still_prints() {
     assert_eq!(r.err_rendered(false), "");
     assert_eq!(
         r.out,
-        "Dones: 1\nDue: true\nOverflows: []\nTw now: 0\nEmpty: true\nTheta: 0\nInvalidated: []\nTw delta: 0\nAccepted: []\nBaseline: null\nN: 1\n"
+        "Completed work items: 1\nDue: true\nOverflows: []\nTreewidth now: 0\nEmpty: true\nTheta: 0\nInvalidated: []\nTreewidth delta: 0\nAccepted: []\nBaseline: null\nDone threshold: 1\n"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }

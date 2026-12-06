@@ -49,9 +49,9 @@ distill_jlines(jp::AbstractString) = [JSON.parse(l) for l in readlines(jp) if !i
         @test rc == 0
         @test occursin("Goal: G-01", out)
         @test occursin("Precondition met: false", out)
-        @test occursin("Id: B-01", out)
-        @test occursin("Id: Q-01", out)
-        @test occursin("Id: D-01", out)
+        @test occursin("ID: B-01", out)
+        @test occursin("ID: Q-01", out)
+        @test occursin("ID: D-01", out)
         @test occursin("create a discovery from B-01", out)
         @test occursin("create a discovery from Q-01", out)
         @test occursin("create a discovery from D-01", out)

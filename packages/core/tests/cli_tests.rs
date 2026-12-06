@@ -78,7 +78,7 @@ fn global_flags_work_on_either_side_of_the_command() {
     assert_success(&add);
     assert_eq!(
         String::from_utf8_lossy(&add.stdout).trim(),
-        "Id: Q-01\nKind: q"
+        "ID: Q-01\nKind: q"
     );
 
     let show = run(&[arg("show"), arg("Q-01"), arg("--json=false"), root_flag]);

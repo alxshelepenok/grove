@@ -33,7 +33,7 @@ end
         cone_fixture(tmp)
         rc, text = cone_run_cli(["packet", "W-04", "--cone", "--root=$tmp"])
         @test rc == 0
-        @test startswith(text, "Work:\n    Id: W-04\n")
+        @test startswith(text, "Work:\n    ID: W-04\n")
         @test occursin("    Order:\n        - G-01\n        - W-01\n        - W-02\n        - W-03\n", text)
         @test occursin("    Forward: []\n", text)
         @test occursin("    Truncated: false\n", text)

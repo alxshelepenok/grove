@@ -75,7 +75,7 @@ end
         rc1, out1 = gate_test_capture(["gate", "--root=$tmp", "--n=1"])
         @test rc1 == 0
         @test occursin("Baseline: null", out1)
-        @test occursin("Dones: 1", out1)
+        @test occursin("Completed work items: 1", out1)
         @test occursin("Due: true", out1)
         @test read(lk, String) == lock_before
         @test length(readlines(jp)) == nlines + 1
@@ -88,7 +88,7 @@ end
         @test rc2 == 0
         @test !occursin("Baseline: null", out2)
         @test occursin("Baseline:\n", out2)
-        @test occursin("Tw now: ", out2)
+        @test occursin("Treewidth now: ", out2)
         @test occursin("Due: false", out2)
         @test length(readlines(jp)) == nlines + 2
         rec2 = gate_test_jlines(jp)[end]
@@ -110,8 +110,8 @@ end
         @test M.main(["set", "D-01", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         rc, out = gate_test_capture(["gate", "--root=$tmp"])
         @test rc == 0
-        @test occursin("Id: B-01", out)
-        @test occursin("Id: D-01", out)
+        @test occursin("ID: B-01", out)
+        @test occursin("ID: D-01", out)
         rcj, outj = gate_test_capture(["gate", "--root=$tmp", "--json"])
         @test rcj == 0
         d = JSON.parse(outj)
@@ -136,7 +136,7 @@ end
         end
         rc1, out1 = gate_test_capture(["gate", "--root=$tmp"])
         @test rc1 == 0
-        @test occursin("Dones: 0", out1)
+        @test occursin("Completed work items: 0", out1)
         @test occursin("Empty: true", out1)
         open(jp, "a") do io
             println(io, JSON.json(Dict{String,Any}(
@@ -145,7 +145,7 @@ end
         end
         rc2, out2 = gate_test_capture(["gate", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("Dones: 1", out2)
+        @test occursin("Completed work items: 1", out2)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -216,7 +216,7 @@ if Sys.which("git") !== nothing
             rm(jp)
             rc0, out0 = gate_test_capture(["gate", "--root=$tmp", "--theta=0"])
             @test rc0 == 0
-            @test occursin("W: W-01", out0)
+            @test occursin("Work: W-01", out0)
             @test occursin("- b.txt", out0)
             @test !occursin("a.txt", out0)
         finally
