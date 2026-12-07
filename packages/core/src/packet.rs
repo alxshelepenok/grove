@@ -241,7 +241,7 @@ pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Str
             .cmp(&(b.0, b.1))
             .then_with(|| id_cmp(&a.2.id, &b.2.id))
     });
-    let items = rs
+    let rows = rs
         .into_iter()
         .map(|(_, _, work)| {
             CommandValue::dictionary(vec![
@@ -261,8 +261,8 @@ pub fn cmd_ready(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Str
         "ready",
         ctx.json(),
         OpResult::ok().with_data(CommandValue::dictionary(vec![(
-            "items".to_string(),
-            CommandValue::List(items),
+            "rows".to_string(),
+            CommandValue::List(rows),
         )])),
     )
 }

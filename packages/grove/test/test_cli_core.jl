@@ -71,7 +71,7 @@ end
         @test r == 0
         @test d["command"] == "dor"
         @test d["data"]["work"] == "W-01"
-        @test d["data"]["dor"] isa Bool
+        @test d["data"]["ready"] isa Bool
         @test length(d["data"]["conjuncts"]) >= 3
         r, d = run_json_cmd(["status", "--root=$tmp", "--json"])
         @test r == 0

@@ -248,7 +248,7 @@ fn write_dor_dictionary(
     path: &mut Vec<String>,
 ) {
     let conjuncts = dictionary_value(entries, "conjuncts");
-    let ready = dictionary_value(entries, "dor");
+    let ready = dictionary_value(entries, "ready");
     let readiness = match (conjuncts, ready) {
         (Some(CommandValue::List(conjuncts)), Some(CommandValue::Bool(ready)))
             if conjuncts
@@ -267,7 +267,7 @@ fn write_dor_dictionary(
                 continue;
             }
         }
-        if key == "dor" && readiness.is_some() {
+        if key == "ready" && readiness.is_some() {
             continue;
         }
         write_nested_entry(output, key, value, 0, path);
@@ -347,14 +347,16 @@ fn write_readiness(
     write_indent(output, depth);
     output.push_str(&display_label(path, key));
     output.push_str(":\n");
+    write_indent(output, depth + 1);
+    output.push_str("Conjuncts:\n");
     for line in conjuncts.iter().filter_map(readiness_line) {
-        write_indent(output, depth + 1);
+        write_indent(output, depth + 2);
         output.push_str("- ");
         output.push_str(&line);
         output.push('\n');
     }
     write_indent(output, depth + 1);
-    output.push_str("- Ready: ");
+    output.push_str("Ready: ");
     output.push_str(if ready {
         "⊤ (true)\n"
     } else {
@@ -379,13 +381,22 @@ fn readiness_line(value: &CommandValue) -> Option<String> {
         return None;
     };
 
-    let mut line = format!("{}, {label}", if *ok { "⊤" } else { "⊥" });
-    if !detail.is_empty() {
+    let normalized_detail = normalize_readiness_detail(detail);
+    let mut line = format!("{} [{label}", if *ok { "⊤" } else { "⊥" });
+    if !normalized_detail.is_empty() {
         line.push_str(" (");
-        line.push_str(detail);
+        line.push_str(normalized_detail);
         line.push(')');
     }
+    line.push(']');
     Some(line)
+}
+
+fn normalize_readiness_detail(detail: &str) -> &str {
+    detail
+        .strip_prefix('(')
+        .and_then(|inner| inner.strip_suffix(')'))
+        .unwrap_or(detail)
 }
 
 fn display_label(path: &[String], key: &str) -> String {

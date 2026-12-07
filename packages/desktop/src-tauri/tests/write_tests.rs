@@ -103,7 +103,7 @@ fn desktop_packet_text_matches_direct_cli_for_ready_and_not_ready_work() {
         run_read_with_output(&root, "packet", &["W-01".to_string()], ReadOutput::Text).unwrap();
     assert!(ready.contains("Title: <script>ready & safe</script>\n"));
     assert!(ready.contains("    - second <b>line</b> & value\n"));
-    assert!(ready.contains("    - Ready: ⊤ (true)\n"));
+    assert!(ready.contains("    Ready: ⊤ (true)\n"));
     let templates = Templates::load(&ui_dir()).unwrap();
     let html = grove_desktop_lib::views::render_view(
         &templates,
@@ -119,7 +119,7 @@ fn desktop_packet_text_matches_direct_cli_for_ready_and_not_ready_work() {
 
     let not_ready =
         run_read_with_output(&root, "packet", &["W-02".to_string()], ReadOutput::Text).unwrap();
-    assert!(not_ready.contains("    - Ready: ⊥ (false)\n"));
+    assert!(not_ready.contains("    Ready: ⊥ (false)\n"));
 }
 
 #[test]

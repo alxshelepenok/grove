@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:dc542b8840290eb5fb6ada69f954dd05ae296c6ec2adafd98acb8344803d9604
+# checksum: sha256:e55d1f5ae72a42979e04f31f5c1cccee720a1fea9762778d9eee0ce90db4f394
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1123,6 +1123,68 @@ w W-255 type=feature status=done cynefin=clear t_created=2026-12-06T18:56:52Z t_
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
+w W-256 type=feature status=done cynefin=clear t_created=2026-12-07T11:46:55Z t_updated=2026-12-07T13:18:14Z "Separate readiness conjuncts and normalize ready output"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/command_result.rs, packages/core/src/packet.rs, packages/core/src/report.rs, packages/core/tests, packages/grove/src/command_result.jl, packages/grove/src/algebra.jl, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
+  ac:
+    | Packet, next, and dor NestedText render `Definition of Ready` with a nested `Conjuncts` list and sibling scalar `Ready`, never as one flattened list.
+    | Each conjunct renders exactly `<⊤|⊥> [<label> [(<detail>)]]`; empty detail is omitted, one pre-existing outer parenthesis pair is normalized, and aggregate readiness renders `Ready: <⊤|⊥> (<true|false>)`.
+    | Standalone dor JSON uses `ready` rather than `dor`, and ready command data uses `rows` rather than `items`, with Rust, Julia, MCP schemas, help, specification, and clients migrated together.
+    | Shared fixtures cover ready and not-ready work, all detail shapes and labels, packet, next, dor, and ready; full Rust, Julia, MCP, 38-scenario conformance, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | A nested readiness projection with normalized logical expressions will match the typed model and remove ambiguous punctuation without losing machine detail.
+  evidence_strategy:
+    | Add shared renderer and command fixtures for empty, ordinary, and parenthesized detail, labels beginning with parentheses, true and false aggregates, standalone dor JSON, and ready rows.
+    | Compare Rust, Julia, CLI, and MCP bytes, search retired flattened readiness and `items`/`dor` schemas, and run every project-wide quality suite.
+  evidence:
+    | AC 1: Rust, Julia, CLI, and MCP verification confirmed packet, next, and dor render nested `Conjuncts` with sibling `Ready`, and byte-parity tests passed.
+    | AC 2: Shared fixtures and direct dor output confirmed exact bracketed conjunct syntax, omitted empty detail, normalized parenthesized detail, parenthesized labels, and true and false aggregate forms.
+    | AC 3: Direct JSON, help, specification, client, and MCP checks confirmed dor uses `ready` and ready uses `rows`; the retired-schema search returned no matches.
+    | AC 4: Required shared fixtures were present, and Rust, Julia, MCP, 38-scenario conformance, formatting, lint, coupling, and Grove integrity checks all passed.
+  plan:
+    | Refine the shared readiness renderer, align dor and ready data keys in Rust and Julia, migrate schemas and fixtures, and pin parity across CLI and MCP.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
+w W-257 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T11:47:58Z "Replace diff detail lines with typed changes"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/lockdiff.rs, packages/core/tests, packages/grove/src/lockdiff.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
+  ac:
+    | Every changed diff node contains `id` and ordered `changes`, and every change contains exactly `path`, typed `before`, and typed `after`; `detail_lines` is absent from JSON and NestedText.
+    | Change extraction emits deterministic canonical paths for title, status, type, cynefin, archived, individual attributes, and every authored field form, using null for absence and actual typed values rather than summaries.
+    | Added and removed node and edge structures, semantic-change detection, baseline behavior, path ordering, and no-change behavior remain stable in Rust and Julia.
+    | Specification, CLI and MCP schemas, shared corpus, comprehensive scalar, attribute, and field regressions, full Rust and Julia suites, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | Typed path changes will make diff directly consumable while retaining exact semantic comparisons and deterministic ordering.
+  evidence_strategy:
+    | Construct before and after locks covering each scalar, attribute add/remove/change, prose, reference-list, single, and fitness field change plus multiple simultaneous ordered changes.
+    | Assert no derived header, generic attribute summary, line-count summary, quoting artifact, or detail_lines remains; compare Rust and Julia JSON and NestedText bytes and run all project-wide checks.
+  plan:
+    | Replace formatted change descriptions with shared typed extraction rules, project them into command data in Rust and Julia, and migrate specification and fixtures.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
+w W-258 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T11:47:58Z "Return automatic validator findings as typed data"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/validators.rs, packages/core/src/transaction, packages/core/src/ops.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
+  ac:
+    | Automatic validator denial returns nonzero command data `validators:[{name,status,details}]` using the full-state validate finding schema, while diagnostics contain only the summary invariant failure and never duplicate findings.
+    | Numbered `diagnostic_000`-style keys and multiline key-value finding strings are removed from Rust and Julia automatic validation, without expanding the flat string-valued Diagnostic.details contract.
+    | Every mutation family and audit-only gate preserve atomicity and journal semantics, emit ordered validator data through CLI and MCP, and validate only differential before-and-candidate findings; explicit validate remains full-state.
+    | One and multiple validators, ordered and duplicate findings, runner errors, legacy findings, gate audit, JSON, NestedText, MCP parity, transaction recovery, full Rust and Julia suites, 38-scenario conformance, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | Reusing validator result data for automatic denials will remove flattened diagnostics while preserving the closed diagnostic contract and transaction semantics.
+  evidence_strategy:
+    | Exercise automatic denial through representative mutation families and gate with conforming differential validators, compare managed artifacts after denial, and prove findings occur once in typed data.
+    | Search Rust, Julia, JSON, NestedText, and MCP output for numbered finding keys and flattened strings, verify runner diagnostics remain flat, and run all project-wide suites.
+  plan:
+    | Introduce a structured validation-denial result across transaction and operation boundaries, reuse validator finding projections, preserve summary diagnostics, and migrate Rust, Julia, MCP, specification, and conformance.
+  why:
+    | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1682,6 +1744,60 @@ d D-73 status=accepted t_created=2026-12-06T18:56:18Z t_updated=2026-12-06T18:57
     | Rust and Julia log builders, specification, MCP, desktop or other consumers, and conformance fixtures must migrate together.
   validation:
     | Cover node-created, node-updated, edge-created, and journal rows, filtering, limits, equal-date ordering, JSON and NestedText parity, and absence of public `sort`, `line`, and `ts` keys.
+
+d D-74 status=accepted t_created=2026-12-07T11:45:54Z t_updated=2026-12-07T11:47:32Z "Normalize readiness presentation and ready rows"
+  context:
+    | Definition-of-Ready text currently flattens conjuncts and the aggregate into one list, adds a second pair of parentheses around pre-parenthesized details, and uses comma-separated logical lines.
+    | The ready command names its collection `items` while other tabular read commands use `rows`.
+  options:
+    | OC1: Preserve the current readiness projection and ready collection key.
+    | OC2: Change only cosmetic punctuation while preserving the flattened list.
+    | OC3: Render nested `Conjuncts` plus scalar `Ready`, use bracketed logical expressions with normalized detail parentheses, unify standalone dor JSON on `ready`, and rename ready `items` to `rows`.
+  decision:
+    | Use OC3. Readiness conjunct text is `<⊤|⊥> [<label> [(<normalized-detail>)]]`; one existing outer parenthesis pair is removed from detail before presentation.
+    | Definition of Ready contains a `Conjuncts` list and sibling `Ready: <⊤|⊥> (<true|false>)` using the same logical symbols.
+    | Standalone dor uses the machine key `ready` rather than `dor`, and ready command data uses `rows` rather than `items`.
+  consequences:
+    | Packet, next, dor, ready, JSON schemas, Rust, Julia, MCP, specification, and conformance fixtures change together.
+    | Typed conjunct objects and raw detail strings remain available in JSON; bracket and parenthesis normalization is presentation-only.
+  validation:
+    | Cover true and false readiness, empty detail, already-parenthesized detail, ordinary detail, labels beginning with parentheses, packet, next, dor, ready rows, JSON schema parity, and Rust and Julia byte parity.
+
+d D-75 status=accepted t_created=2026-12-07T11:45:55Z t_updated=2026-12-07T11:47:38Z "Represent diffs as typed path changes"
+  context:
+    | Diff changed-node entries expose `detail_lines`, which are pre-rendered strings containing derived headers, generic attribute summaries, quoted line-count summaries, and indentation.
+    | Structured command results should expose actual typed semantic changes rather than presentation artifacts.
+  options:
+    | OC1: Preserve detail_lines.
+    | OC2: Split the existing summaries into named string fields.
+    | OC3: Replace detail_lines with ordered typed changes containing canonical path, before value, and after value.
+  decision:
+    | Use OC3. Each changed node contains `id` and ordered `changes`; each change contains exactly `path`, `before`, and `after`.
+    | Paths identify scalar properties, individual attributes, and authored fields. Missing values are null and field values preserve strings, lists, dictionaries, integers, booleans, and null.
+    | Derived header strings, generic `attrs changed`, prose-line counts, quoting artifacts, and pre-rendered indentation are removed from JSON and NestedText.
+  consequences:
+    | Diff JSON changes intentionally, while added and removed nodes, edges, semantic-change detection, baseline handling, and ordering remain semantically stable.
+    | Rust and Julia change extraction must use identical path and ordering rules.
+  validation:
+    | Cover every scalar property, added, removed, and changed attributes, every field form, missing values, multiple ordered changes, added and removed nodes and edges, no-change output, and Rust and Julia byte parity.
+
+d D-76 status=accepted t_created=2026-12-07T11:45:56Z t_updated=2026-12-07T11:47:45Z "Return automatic validator findings as command data"
+  context:
+    | Automatic validator denial currently flattens findings into numbered string detail keys on one diagnostic, even though full-state validate already models findings as ordered validator data.
+    | Diagnostic details have a deliberate flat string-map contract and should not become an arbitrary nested data channel.
+  options:
+    | OC1: Keep numbered diagnostic detail keys.
+    | OC2: Expand every Diagnostic.details value to an arbitrary nested command value.
+    | OC3: Return ordered validator results as nonzero command data and keep one summary diagnostic with flat or empty details.
+  decision:
+    | Use OC3. Automatic mutation denial returns `data.validators` with the same `name`, `status`, and ordered `details` schema used by validate.
+    | The diagnostics array contains the summary invariant failure and never duplicates findings or creates numbered diagnostic keys.
+    | Audit-only gate remains transactionally validated because it appends a journal record; validators are responsible for differential before-and-candidate semantics, while explicit validate remains full-state.
+  consequences:
+    | Mutation failures may carry typed nonzero data through CLI and MCP without changing the closed diagnostic schema.
+    | The separate reference policy implementation is outside this work; core tests use conforming differential validators.
+  validation:
+    | Exercise every mutation family plus gate with one and multiple validators, ordered findings, duplicate findings, runner errors, differential legacy findings, JSON, NestedText, MCP parity, atomicity, and absence of numbered or duplicated findings.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -2365,6 +2481,11 @@ e W-253 implements D-71 t_created=2026-12-06T18:57:28Z
 e W-254 blocks W-255 t_created=2026-12-06T18:57:43Z
 e W-254 implements D-73 t_created=2026-12-06T18:57:32Z
 e W-255 implements D-72 t_created=2026-12-06T18:57:36Z
+e W-256 blocks W-257 t_created=2026-12-07T11:47:56Z
+e W-256 implements D-74 t_created=2026-12-07T11:47:32Z
+e W-257 blocks W-258 t_created=2026-12-07T11:47:56Z
+e W-257 implements D-75 t_created=2026-12-07T11:47:38Z
+e W-258 implements D-76 t_created=2026-12-07T11:47:45Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z

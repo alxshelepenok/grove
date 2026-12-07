@@ -303,7 +303,7 @@ end
         @test M.main(["set", "G-01", "requires_coverage=true", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("⊥, coverage(w) ≥ θ (0.00 < 0.50; uncovered: src/a.jl, src/b.jl)", txt)
+        @test occursin("⊥ [coverage(w) ≥ θ (0.00 < 0.50; uncovered: src/a.jl, src/b.jl)]", txt)
         @test occursin("Ready: ⊥ (false)", txt)
         @test M.main(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"]) != 0
 
@@ -312,14 +312,14 @@ end
         @test M.main(["set", "Y-01", "status=active", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("⊤, coverage(w) ≥ θ (1.00 ≥ 0.50)", txt)
+        @test occursin("⊤ [coverage(w) ≥ θ (1.00 ≥ 0.50)]", txt)
         @test occursin("Ready: ⊤ (true)", txt)
         @test M.main(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"]) == 0
 
         @test M.main(["set", "Y-01", "status=stale", "--root=$tmp", "--quiet"]) == 0
         rc, txt = run_cmd(["dor", "W-01", "--root=$tmp"])
         @test rc == 0
-        @test occursin("⊥, coverage(w) ≥ θ", txt)
+        @test occursin("⊥ [coverage(w) ≥ θ", txt)
         @test M.read_lock(lock).nodes["W-01"].status === :progress
     finally
         rm(tmp; recursive=true, force=true)
@@ -383,7 +383,7 @@ end
 
         rc, d = run_json_cmd(["dor", "W-01", "--root=$tmp", "--json"])
         @test rc == 0
-        @test d["data"]["dor"] == false
+        @test d["data"]["ready"] == false
 
         @test M.main(["add", "w", "--type=feature", "--cynefin=complex", "--goals=G-01",
                       "--title=F2", "--surface=src/a.jl",

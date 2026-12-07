@@ -624,15 +624,30 @@ fn prop_schema_json(prop: &Prop) -> String {
 }
 
 fn tool_output_schema_json(command: &str) -> String {
+    let data_schema = match command {
+        "ready" => concat!(
+            r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"id":{"type":"string"},"title":{"type":"string"},"critical":{"type":"boolean"}},"#,
+            r#""required":["id","title","critical"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
+        ),
+        "dor" => concat!(
+            r#"{"type":"object","properties":{"work":{"type":"string"},"conjuncts":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"label":{"type":"string"},"ok":{"type":"boolean"},"detail":{"type":"string"}},"#,
+            r#""required":["label","ok","detail"],"additionalProperties":false}},"ready":{"type":"boolean"}},"#,
+            r#""required":["work","conjuncts","ready"],"additionalProperties":false}"#,
+        ),
+        _ => r#"{"type":"object"}"#,
+    };
     format!(
         concat!(
             r#"{{"type":"object","properties":{{"version":{{"type":"integer","const":1}},"command":{{"type":"string","const":{}}},"#,
-            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{{"type":"object"}},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{{"type":"object","#,
+            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{{"type":"object","#,
             r#""properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"details":{{"type":"object","additionalProperties":{{"type":"string"}}}}}},"#,
             r#""required":["severity","code","text"],"additionalProperties":false}}}}}},"#,
             r#""required":["version","command","exitCode","data","diagnostics"],"additionalProperties":false}}"#,
         ),
-        jstr(command)
+        jstr(command),
+        data_schema,
     )
 }
 

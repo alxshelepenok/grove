@@ -324,6 +324,32 @@
                                                         }
                                                     ]
                                                 ]
+                                            },
+                                            {
+                                                "kind": "dictionary",
+                                                "entries": [
+                                                    [
+                                                        "label",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "(A, causes, w) via materialised A"
+                                                        }
+                                                    ],
+                                                    [
+                                                        "ok",
+                                                        {
+                                                            "kind": "bool",
+                                                            "value": true
+                                                        }
+                                                    ],
+                                                    [
+                                                        "detail",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "(non-refactor)"
+                                                        }
+                                                    ]
+                                                ]
                                             }
                                         ]
                                     }
@@ -341,8 +367,8 @@
                 ]
             },
             "diagnostics": [],
-            "json": "{\"version\":1,\"command\":\"packet\",\"exitCode\":0,\"data\":{\"fitness\":{\"G-53\":0},\"acceptance\":[\"accepted\"],\"evidence_strategy\":[\"verify bytes\"],\"linked_decisions\":[],\"readiness\":{\"conjuncts\":[{\"label\":\"goals(w) ≠ ∅\",\"ok\":true,\"detail\":\"G-53\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"}],\"ready\":true}},\"diagnostics\":[]}",
-            "nestedText": "Fitness contribution:\n    G-53: 0\nAcceptance criteria:\n    - accepted\nEvidence strategy:\n    - verify bytes\nLinked decisions: []\nDefinition of Ready:\n    - ⊤, goals(w) ≠ ∅ (G-53)\n    - ⊤, BChain validated\n    - Ready: ⊤ (true)\n"
+            "json": "{\"version\":1,\"command\":\"packet\",\"exitCode\":0,\"data\":{\"fitness\":{\"G-53\":0},\"acceptance\":[\"accepted\"],\"evidence_strategy\":[\"verify bytes\"],\"linked_decisions\":[],\"readiness\":{\"conjuncts\":[{\"label\":\"goals(w) ≠ ∅\",\"ok\":true,\"detail\":\"G-53\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"},{\"label\":\"(A, causes, w) via materialised A\",\"ok\":true,\"detail\":\"(non-refactor)\"}],\"ready\":true}},\"diagnostics\":[]}",
+            "nestedText": "Fitness contribution:\n    G-53: 0\nAcceptance criteria:\n    - accepted\nEvidence strategy:\n    - verify bytes\nLinked decisions: []\nDefinition of Ready:\n    Conjuncts:\n        - ⊤ [goals(w) ≠ ∅ (G-53)]\n        - ⊤ [BChain validated]\n        - ⊤ [(A, causes, w) via materialised A (non-refactor)]\n    Ready: ⊤ (true)\n"
         },
         {
             "name": "dor-not-ready",
@@ -419,7 +445,7 @@
                         }
                     ],
                     [
-                        "dor",
+                        "ready",
                         {
                             "kind": "bool",
                             "value": false
@@ -428,8 +454,55 @@
                 ]
             },
             "diagnostics": [],
-            "json": "{\"version\":1,\"command\":\"dor\",\"exitCode\":0,\"data\":{\"work\":\"W-09\",\"conjuncts\":[{\"label\":\"AC(w) ≠ ∅\",\"ok\":false,\"detail\":\"0 entries\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"}],\"dor\":false},\"diagnostics\":[]}",
-            "nestedText": "Work: W-09\nDefinition of Ready:\n    - ⊥, AC(w) ≠ ∅ (0 entries)\n    - ⊤, BChain validated\n    - Ready: ⊥ (false)\n"
+            "json": "{\"version\":1,\"command\":\"dor\",\"exitCode\":0,\"data\":{\"work\":\"W-09\",\"conjuncts\":[{\"label\":\"AC(w) ≠ ∅\",\"ok\":false,\"detail\":\"0 entries\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"}],\"ready\":false},\"diagnostics\":[]}",
+            "nestedText": "Work: W-09\nDefinition of Ready:\n    Conjuncts:\n        - ⊥ [AC(w) ≠ ∅ (0 entries)]\n        - ⊤ [BChain validated]\n    Ready: ⊥ (false)\n"
+        },
+        {
+            "name": "ready-rows",
+            "command": "ready",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "rows",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "id",
+                                            {
+                                                "kind": "string",
+                                                "value": "W-09"
+                                            }
+                                        ],
+                                        [
+                                            "title",
+                                            {
+                                                "kind": "string",
+                                                "value": "Ready work"
+                                            }
+                                        ],
+                                        [
+                                            "critical",
+                                            {
+                                                "kind": "bool",
+                                                "value": true
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"ready\",\"exitCode\":0,\"data\":{\"rows\":[{\"id\":\"W-09\",\"title\":\"Ready work\",\"critical\":true}]},\"diagnostics\":[]}",
+            "nestedText": "Rows:\n    -\n        ID: W-09\n        Title: Ready work\n        Critical: true\n"
         },
         {
             "name": "contextual-label-catalog",

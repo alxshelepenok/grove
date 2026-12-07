@@ -205,7 +205,7 @@ pub fn cmd_dor(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String
     OpResult::ok().with_data(CommandValue::dictionary(vec![
         ("work".to_string(), CommandValue::String(n.id.clone())),
         ("conjuncts".to_string(), CommandValue::List(conjuncts)),
-        ("dor".to_string(), CommandValue::Bool(dor(&st, n, false))),
+        ("ready".to_string(), CommandValue::Bool(dor(&st, n, false))),
     ]))
 }
 

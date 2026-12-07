@@ -216,6 +216,11 @@ fn packet_and_next_render_canonical_json_envelopes_and_nested_text() {
     assert!(json["diagnostics"].as_array().unwrap().is_empty());
     assert!(json["data"].get("work").is_some());
 
+    let result = cmd_ready(&json_context, &[], &[]);
+    let json: Value = serde_json::from_str(&result.out).unwrap();
+    assert!(json["data"].get("rows").is_some());
+    assert!(json["data"].get("items").is_none());
+
     let text_context = ctx_with_state("text", &state, false);
     let result = cmd_packet(
         &text_context,
@@ -231,9 +236,9 @@ fn packet_and_next_render_canonical_json_envelopes_and_nested_text() {
     assert!(result.out.contains("Linked decisions: []\n"));
     assert!(result
         .out
-        .contains("Definition of Ready:\n    - ⊤, goals(w) ≠ ∅ (G-01)\n"));
-    assert!(result.out.contains("    - ⊤, BChain validated\n"));
-    assert!(result.out.contains("    - Ready: ⊤ (true)\n"));
+        .contains("Definition of Ready:\n    Conjuncts:\n        - ⊤ [goals(w) ≠ ∅ (G-01)]\n"));
+    assert!(result.out.contains("        - ⊤ [BChain validated]\n"));
+    assert!(result.out.contains("    Ready: ⊤ (true)\n"));
     assert!(!result.out.contains("\nevidence_strategy:"));
     assert!(!result.out.contains("\nlinked_decisions:"));
     assert!(!result.out.contains("\nconjuncts:"));
@@ -242,7 +247,7 @@ fn packet_and_next_render_canonical_json_envelopes_and_nested_text() {
 
     let result = cmd_next(&text_context, &[], &[]);
     assert!(result.out.contains("Definition of Ready:\n"));
-    assert!(result.out.contains("    - Ready: ⊤ (true)\n"));
+    assert!(result.out.contains("    Ready: ⊤ (true)\n"));
 
     let result = cmd_next(&json_context, &[], &[]);
     let json: Value = serde_json::from_str(&result.out).unwrap();

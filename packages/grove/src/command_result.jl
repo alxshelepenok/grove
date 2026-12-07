@@ -210,7 +210,7 @@ end
 function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}},
                               path::Vector{String})::Nothing
     conjuncts = dictionary_value(entries, "conjuncts")
-    ready = dictionary_value(entries, "dor")
+    ready = dictionary_value(entries, "ready")
     readiness = conjuncts isa CommandList && ready isa CommandBool &&
         all(value -> readiness_line(value) !== nothing, conjuncts.values) ?
         (conjuncts.values, ready.value) : nothing
@@ -218,7 +218,7 @@ function write_dor_dictionary(io::IO, entries::Vector{Pair{String,CommandValue}}
     for (key, value) in entries
         if key == "conjuncts" && readiness !== nothing
             write_readiness(io, "readiness", readiness[1], readiness[2], 0, path)
-        elseif key != "dor" || readiness === nothing
+        elseif key != "ready" || readiness === nothing
             write_nested_entry(io, key, value, 0, path)
         end
     end
@@ -277,12 +277,14 @@ function write_readiness(io::IO, key::String, conjuncts::Vector{CommandValue}, r
 
     write_indent(io, depth)
     print(io, display_label(path, key), ":\n")
+    write_indent(io, depth + 1)
+    print(io, "Conjuncts:\n")
     for line in lines
-        write_indent(io, depth + 1)
+        write_indent(io, depth + 2)
         print(io, "- ", line, '\n')
     end
     write_indent(io, depth + 1)
-    print(io, "- Ready: ", ready ? "⊤ (true)\n" : "⊥ (false)\n")
+    print(io, "Ready: ", ready ? "⊤ (true)\n" : "⊥ (false)\n")
     nothing
 end
 
@@ -292,8 +294,14 @@ function readiness_line(value::CommandValue)::Union{Nothing,String}
     ok = dictionary_value(value.entries, "ok")
     detail = dictionary_value(value.entries, "detail")
     label isa CommandString && ok isa CommandBool && detail isa CommandString || return nothing
-    suffix = isempty(detail.value) ? "" : " ($(detail.value))"
-    "$(ok.value ? "⊤" : "⊥"), $(label.value)$suffix"
+    normalized_detail = normalize_readiness_detail(detail.value)
+    suffix = isempty(normalized_detail) ? "" : " ($normalized_detail)"
+    "$(ok.value ? "⊤" : "⊥") [$(label.value)$suffix]"
+end
+
+function normalize_readiness_detail(detail::String)::String
+    startswith(detail, '(') && endswith(detail, ')') ? detail[2:prevind(detail, lastindex(detail))] :
+    detail
 end
 
 function display_label(path::Vector{String}, key::String)::String

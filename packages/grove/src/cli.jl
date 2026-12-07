@@ -1295,13 +1295,13 @@ function cmd_ready(ctx::CliCtx, pos, kw)
     cp = Set(critical_path(st))
     rs = ready(st)
     sort!(rs; by=w -> ((w.id in cp) ? 0 : 1, -length(impact(st, w.id)), id_key(w.id)))
-    items = CommandValue[command_dictionary(Pair{String,CommandValue}[
+    rows = CommandValue[command_dictionary(Pair{String,CommandValue}[
         "id" => CommandString(w.id),
         "title" => CommandString(w.title),
         "critical" => CommandBool(w.id in cp),
     ]) for w in rs]
     CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
-        "items" => CommandList(items),
+        "rows" => CommandList(rows),
     ])
     EXIT_OK
 end
@@ -1419,7 +1419,7 @@ function cmd_dor(ctx::CliCtx, pos, kw)
     CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
         "work" => CommandString(n.id),
         "conjuncts" => CommandList(conjuncts),
-        "dor" => CommandBool(dor(st, n)),
+        "ready" => CommandBool(dor(st, n)),
     ])
     EXIT_OK
 end
@@ -2035,8 +2035,8 @@ Global flags: --root=<path> --project=<name|path> --quiet --json --no-render [--
 Root resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.
 
 Canonical read data:
-  check {ok,errors}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants}; ready {items}; next/packet {structured packet[,cone]}
-  deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,dor}; triage {rows}
+  check {ok,errors}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants}; ready {rows}; next/packet {structured packet[,cone]}
+  deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,ready}; ready {rows}; triage {rows}
   show {record}; list {kind,rows,filter_*}; log {limit,rows,id_filter}; gate {baseline,tw_now,tw_delta,dones,due,...}
   stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {projects}
   Default output is NestedText data; --json emits the versioned command result envelope.

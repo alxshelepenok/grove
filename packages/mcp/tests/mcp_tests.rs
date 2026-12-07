@@ -519,8 +519,8 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
             t["name"]
         );
         assert_eq!(
-            schema["properties"]["data"]["anyOf"],
-            serde_json::json!([{"type": "object"}, {"type": "null"}])
+            schema["properties"]["data"]["anyOf"][1],
+            serde_json::json!({"type": "null"})
         );
         assert_eq!(schema["properties"]["exitCode"]["type"], "integer");
         let diagnostic = &schema["properties"]["diagnostics"]["items"];
@@ -532,6 +532,15 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         );
     }
     let find = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap().clone();
+    let ready_data = &find("ready")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(ready_data["required"], serde_json::json!(["rows"]));
+    assert!(ready_data["properties"].get("items").is_none());
+    let dor_data = &find("dor")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(
+        dor_data["required"],
+        serde_json::json!(["work", "conjuncts", "ready"])
+    );
+    assert!(dor_data["properties"].get("dor").is_none());
     let show = find("show");
     assert_eq!(show["annotations"]["readOnlyHint"], true);
     assert_eq!(show["annotations"]["idempotentHint"], true);
@@ -821,10 +830,20 @@ fn tools_call_maps_arguments_to_cli() {
     );
     assert!(!is_error(&v), "{}", text_of(&v));
     assert!(text_of(&v).contains("Backward"), "{}", text_of(&v));
-    let v = call(&mut s, 21, "check", serde_json::json!({}));
+    let v = call(&mut s, 21, "dor", serde_json::json!({"id": "W-01"}));
+    assert!(v["result"]["structuredContent"]["data"]["ready"].is_boolean());
+    assert!(v["result"]["structuredContent"]["data"]
+        .get("dor")
+        .is_none());
+    let v = call(&mut s, 22, "ready", serde_json::json!({}));
+    assert!(v["result"]["structuredContent"]["data"]["rows"].is_array());
+    assert!(v["result"]["structuredContent"]["data"]
+        .get("items")
+        .is_none());
+    let v = call(&mut s, 23, "check", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
     assert!(text_of(&v).contains("Ok"), "{}", text_of(&v));
-    let v = call(&mut s, 22, "stats", serde_json::json!({}));
+    let v = call(&mut s, 24, "stats", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
     assert!(text_of(&v).contains("Cycle time:"), "{}", text_of(&v));
 }

@@ -853,23 +853,26 @@ fields, `acceptance`, `evidence_strategy`, `plan`, `evidence`,
 `linked_decisions`, `dependencies`, and `readiness`. Dependencies contain the
 BChain assumptions and outcomes of questions linked by `asks`. Readiness
 contains the conjunct breakdown and aggregate result. The canonical human
-projection renders this value as `Definition of Ready`, with one list item per
-conjunct in the form `<⊤|⊥>, <label> [(<detail>)]`. Empty detail is omitted. The
-final list item is `Ready: <⊤|⊥> (<true|false>)`. `dor` uses the same
-projection.
+projection renders this value as `Definition of Ready`, with a nested
+`Conjuncts` list whose items have the form `<⊤|⊥> [<label> [(<detail>)]]`, and a
+sibling scalar `Ready: <⊤|⊥> (<true|false>)`. Empty detail is omitted, and one
+pre-existing outer parenthesis pair is removed before detail is enclosed for
+presentation. `dor` uses the same projection and names its aggregate machine
+field `ready`.
 
 `packet --cone` adds a `cone` dictionary with backward and forward `blocks` node
 lists, contraction-order IDs, depth, maximum, truncation, per-goal
 vertex-disjoint-path fragility, and relevant active discovery nodes. Defaults
 are depth 4 and maximum 50 nodes.
 
-`ready` contains only status-ready work with cleared predecessors and current
-DoR. `next` chooses the first critical-path member from that set, otherwise its
-first member. `triage` ranks nonterminal work by ascending active-discovery
-coverage, descending uncertainty, then ID. Uncertainty combines open `Q`,
-unresolved `BChain`, and failed DoR conjuncts. Declared coverage is `0.00` when
-no surface is declared. Fragility means at most one vertex-disjoint `blocks`
-path from a goal. Triage never feeds `next` or an invariant.
+`ready` contains a `rows` list of only status-ready work with cleared
+predecessors and current DoR. `next` chooses the first critical-path member from
+that set, otherwise its first member. `triage` ranks nonterminal work by
+ascending active-discovery coverage, descending uncertainty, then ID.
+Uncertainty combines open `Q`, unresolved `BChain`, and failed DoR conjuncts.
+Declared coverage is `0.00` when no surface is declared. Fragility means at most
+one vertex-disjoint `blocks` path from a goal. Triage never feeds `next` or an
+invariant.
 
 `gate` computes active-graph treewidth using a min-fill upper bound, its delta
 from the previous gate record, and done-work count. The done threshold defaults
@@ -1050,12 +1053,12 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `undo`           | `steps`.                                                                                                         |
 | `revalidate`     | `id`, `status`, `line`, `surface`, `from`.                                                                       |
 | `glossary`       | `old`, `new`.                                                                                                    |
-| `ready`          | `items: [{id,title,critical}]`.                                                                                  |
+| `ready`          | `rows: [{id,title,critical}]`.                                                                                   |
 | `next`, `packet` | Structured packet data from section 8.4; `packet` optionally adds `cone`.                                        |
 | `deps`           | `id`, `predecessors`.                                                                                            |
 | `impact`         | `id`, `successors`.                                                                                              |
 | `path`           | `chain`.                                                                                                         |
-| `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `dor`.                                                                  |
+| `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `ready`.                                                                |
 | `show`           | `record` with `kind`, `id`, `title`, `status`, `archived`, optional `type`/`cynefin`, `attrs`, and `fields`.     |
 | `list`           | `kind`, `rows`, optional `filter_*`.                                                                             |
 | `log`            | `limit`, `rows:[{date,source,action,subject,details}]`, optional `id_filter`.                                    |
