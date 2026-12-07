@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:8dc637af0319f2f37f2ee211dcc98e6b2bdc61b7d915253f0ba67dcd46a85110
+# checksum: sha256:fb71d5da27e10d9abff8e4e787558f5a97cbf4d4f968a8a99b528efc4b22cf35
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -32,6 +32,11 @@ g G-53 status=verified fitness_kind=count t_created=2026-12-03T13:53:47Z t_updat
   area: A-03
   fitness_target: 4
   fitness_current: 4
+
+g G-54 status=verified fitness_kind=boolean t_created=2026-12-07T21:31:01Z t_updated=2026-12-07T23:19:35Z "Validator integration tests remain reliable on CI runners"
+  area: A-03
+  fitness_target: true
+  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -1195,6 +1200,32 @@ w W-258 type=feature status=done cynefin=complicated t_created=2026-12-07T11:46:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
+w W-259 type=bug status=done cynefin=clear t_created=2026-12-07T21:31:01Z t_updated=2026-12-07T23:19:35Z "Prevent Julia validator fixture startup timeouts in CI"
+  goals: G-54
+  fitness: G-54=+1
+  surface: packages/grove/test/test_validators.jl, packages/grove/conformance/run.jl, packages/grove/conformance/compare_validator_requests.jl, docs/specification.md
+  ac:
+    | Julia validator integration helpers that launch a nested Julia process use an explicit CI-safe timeout without changing the production validator default.
+    | The canonical-request, validator conformance, and Rust-versus-Julia request comparison paths retain their existing behavior and no longer depend on the 10-second default startup budget.
+    | Focused validator tests, full Julia tests, 38-scenario conformance, Rust workspace checks, formatting, lint, coupling, and Grove integrity checks pass.
+    | The user-authored wording and semantics in `docs/specification.md` remain unchanged; canonical formatter-only wrapping is allowed and the whitespace-delimited token sequence remains identical.
+  hypothesis:
+    | The failure is caused by cold nested Julia startup exceeding the production 10-second default on GitHub runners; an explicit test-fixture timeout will remove the environmental race without weakening runtime defaults.
+  repro:
+    | On GitHub Actions with Julia 1.12.7, `packages/grove/test/test_validators.jl` times out the nested `capture` validator after the default 10 seconds, returns exit 1 instead of 0, and never creates the request capture file.
+  evidence_strategy:
+    | Pin an explicit timeout in every Julia test or conformance configuration that starts the Julia validator helper, then verify the generated configuration and successful request capture.
+    | Run focused validator tests, the complete Julia suite and conformance replay, and project-wide Rust, formatting, lint, coupling, and Grove integrity checks; verify the `docs/specification.md` token sequence is unchanged and any diff is formatting-only.
+  evidence:
+    | AC 1: All three Julia validator-helper configurations emitted an explicit 60000 ms timeout, 61 focused validator assertions passed with successful request capture, and both production defaults remained 10000.
+    | AC 2: All 38 conformance scenarios passed, including validator behavior, and the canonical Rust and Julia validator requests were byte-identical.
+    | AC 3: Focused and complete Julia tests, Rust workspace tests, conformance, canonical comparison, Rust and Markdown formatting, Clippy, coupling, test-layout, whitespace, and Grove integrity checks all exited successfully.
+    | AC 4: The specification retained the identical ordered 7,966-token sequence; its diff contained only paragraph wrapping, and the Markdown formatter check passed.
+  plan:
+    | Centralize or consistently emit a CI-safe timeout for Julia-spawned validator fixtures, add a regression assertion for the generated configuration, and leave production validator timeout semantics unchanged.
+  why:
+    | This is a test-harness reliability correction; the goal advances when the CI-sensitive validator paths pass deterministically.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1808,6 +1839,23 @@ d D-76 status=accepted t_created=2026-12-07T11:45:56Z t_updated=2026-12-07T11:47
     | The separate reference policy implementation is outside this work; core tests use conforming differential validators.
   validation:
     | Exercise every mutation family plus gate with one and multiple validators, ordered findings, duplicate findings, runner errors, differential legacy findings, JSON, NestedText, MCP parity, atomicity, and absence of numbered or duplicated findings.
+
+d D-77 status=accepted t_created=2026-12-07T22:59:53Z t_updated=2026-12-07T23:00:14Z "Preserve specification content while allowing canonical formatting"
+  context:
+    | The user requires their existing `docs/specification.md` edits to be preserved, while the mandatory Markdown gate requires canonical paragraph wrapping.
+    | Byte-for-byte preservation and a clean formatter check conflict because the existing content is not formatter-clean.
+  options:
+    | OC1: Preserve bytes and accept a failing Markdown gate.
+    | OC2: Revert the user-authored specification edits.
+    | OC3: Preserve the complete token sequence and semantics while allowing formatter-only line reflow.
+  decision:
+    | Use OC3. User-authored wording and semantics must remain unchanged, but canonical whitespace and line wrapping may change.
+    | Verify preservation by comparing the whitespace-delimited token sequence and inspecting the specification diff for formatting-only changes.
+  consequences:
+    | The work item may include a formatting-only `docs/specification.md` diff.
+    | The Markdown quality gate can pass without discarding or rewriting the user's specification content.
+  validation:
+    | Require an unchanged whitespace-delimited token sequence, a formatting-only diff, and a passing project Markdown formatter check.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -2496,6 +2544,7 @@ e W-256 implements D-74 t_created=2026-12-07T11:47:32Z
 e W-257 blocks W-258 t_created=2026-12-07T11:47:56Z
 e W-257 implements D-75 t_created=2026-12-07T11:47:38Z
 e W-258 implements D-76 t_created=2026-12-07T11:47:45Z
+e W-259 implements D-77 t_created=2026-12-07T23:00:14Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z

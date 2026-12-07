@@ -5,11 +5,14 @@ using grove
 using JSON
 
 const G = grove
+const VALIDATOR_FIXTURE_TIMEOUT_MS = 60_000
 
 function validator_config(helper::String, capture::String)::String
     julia = joinpath(Sys.BINDIR, Base.julia_exename())
+    project = normpath(joinpath(@__DIR__, ".."))
     "[[validators]]\nname = \"capture\"\ncommand = " *
-        repr([julia, "--startup-file=no", helper, "allow", capture]) * "\n"
+        repr([julia, "--startup-file=no", "--project=$project", helper, "allow", capture]) *
+        "\ntimeout_ms = $(VALIDATOR_FIXTURE_TIMEOUT_MS)\n"
 end
 
 function materialize_fixture(root::String, fixture)::Nothing

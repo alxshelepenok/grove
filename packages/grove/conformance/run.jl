@@ -10,6 +10,7 @@ using JSON
 using Dates
 
 const G = grove
+const VALIDATOR_FIXTURE_TIMEOUT_MS = 60_000
 
 include("scenarios.jl")
 
@@ -192,6 +193,7 @@ function run_pseudo(step::Vector{String}, target::AbstractString)
             println(io, "name = ", repr("validator-$index"))
             println(io, "command = ",
                 repr([julia, "--startup-file=no", "--project=$project", helper, mode]))
+            println(io, "timeout_ms = ", VALIDATOR_FIXTURE_TIMEOUT_MS)
         end
         write(joinpath(home, "validators.toml"), String(take!(io)))
         return 0, "", ""

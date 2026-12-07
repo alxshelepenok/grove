@@ -969,12 +969,12 @@ The canonical human renderer is the Grove profile of NestedText v3.8. It omits
 appends a `Diagnostics` list when diagnostics are nonempty. When `data` is null,
 only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
 emits no data lines. Output is UTF-8 with LF line endings and a final LF when
-nonempty. Each nesting level is four spaces.
-Keys that cannot use NestedText's inline-key form use `:` key-item lines. List
-items use `-`, and multiline or empty strings use `>` lines. Only empty lists
-and empty dictionaries use inline collection syntax, as `[]` and `{}`
-respectively. Null, booleans, integers, and finite floating-point values have
-the same lowercase textual projection used by canonical JSON.
+nonempty. Each nesting level is four spaces. Keys that cannot use NestedText's
+inline-key form use `:` key-item lines. List items use `-`, and multiline or
+empty strings use `>` lines. Only empty lists and empty dictionaries use inline
+collection syntax, as `[]` and `{}` respectively. Null, booleans, integers, and
+finite floating-point values have the same lowercase textual projection used by
+canonical JSON.
 
 A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
 optional `details`. No other fields are permitted. Severity is `error`,

@@ -1,3 +1,5 @@
+const VALIDATOR_FIXTURE_TIMEOUT_MS = 60_000
+
 function validator_fixture_config(home::AbstractString, entries)
     helper = joinpath(@__DIR__, "fixtures", "validator_helper.jl")
     julia = joinpath(Sys.BINDIR, Base.julia_exename())
@@ -10,6 +12,7 @@ function validator_fixture_config(home::AbstractString, entries)
             [julia, "--startup-file=no", "--project=$project", helper, mode] :
             [julia, "--startup-file=no", "--project=$project", helper, mode, capture]
         println(io, "command = ", repr(command))
+        println(io, "timeout_ms = ", VALIDATOR_FIXTURE_TIMEOUT_MS)
     end
     write(joinpath(home, "validators.toml"), String(take!(io)))
 end
@@ -29,6 +32,8 @@ end
         ENV["GROVE_HOME"] = home
         @test M.main(["init", "--root=$root", "--quiet"]) == M.EXIT_OK
         validator_fixture_config(home, [("capture", "allow", capture)])
+        config = read(joinpath(home, "validators.toml"), String)
+        @test occursin("timeout_ms = 60000", config)
         @test M.main(["add", "q", "--title=allowed", "--root=$root", "--quiet"]) == M.EXIT_OK
         request = read(capture, String)
         payload = JSON.parse(request)

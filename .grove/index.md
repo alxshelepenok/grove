@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 70 | validated B 1 · answered Q 6 · accepted D 43 · active Discovery 20 |
+| C (content) | 71 | validated B 1 · answered Q 6 · accepted D 44 · active Discovery 20 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 21 | 0 | C: validated B 0 · answered Q 0 · accepted D 17 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 23 | 0 | C: validated B 0 · answered Q 0 · accepted D 18 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -35,6 +35,7 @@
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
 | G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
 | G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=4 target=4 | verified |
+| G-54 | Validator integration tests remain reliable on CI runners | boolean; current=true target=true | verified |
 
 ## Work items
 
@@ -96,6 +97,7 @@
 | W-256 | feature | Separate readiness conjuncts and normalize ready output | G-53 | clear | ⊤ | done |  |
 | W-257 | feature | Replace diff detail lines with typed changes | G-53 | complicated | ⊤ | done |  |
 | W-258 | feature | Return automatic validator findings as typed data | G-53 | complicated | ⊤ | done |  |
+| W-259 | bug | Prevent Julia validator fixture startup timeouts in CI | G-54 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -145,6 +147,7 @@
 | D-74 | Normalize readiness presentation and ready rows | accepted |  |
 | D-75 | Represent diffs as typed path changes | accepted |  |
 | D-76 | Return automatic validator findings as command data | accepted |  |
+| D-77 | Preserve specification content while allowing canonical formatting | accepted |  |
 
 ## Open questions
 
@@ -261,6 +264,7 @@ graph TD
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
+  G_54["G-54: Validator integration tests remain reliable on CI runners"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -317,6 +321,7 @@ graph TD
   W_256["W-256: Separate readiness conjuncts and normalize ready output"]:::done
   W_257["W-257: Replace diff detail lines with typed changes"]:::done
   W_258["W-258: Return automatic validator findings as typed data"]:::done
+  W_259["W-259: Prevent Julia validator fixture startup timeouts in CI"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -361,6 +366,7 @@ graph TD
   D_74["D-74: Normalize readiness presentation and ready rows"]:::decision
   D_75["D-75: Represent diffs as typed path changes"]:::decision
   D_76["D-76: Return automatic validator findings as command data"]:::decision
+  D_77["D-77: Preserve specification content while allowing canonical formatting"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -685,6 +691,7 @@ graph TD
   W_257 ==>|blocks| W_258
   W_257 -->|implements| D_75
   W_258 -->|implements| D_76
+  W_259 -->|implements| D_77
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
