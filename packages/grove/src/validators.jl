@@ -406,28 +406,27 @@ function run_validator(config::ValidatorConfig, config_dir::AbstractString,
     validator_result(config, execute_validator(runner, config, config_dir, request))
 end
 
-function denial_diagnostic(config::ValidatorConfig, text::String,
-                           findings::Vector{ValidatorFinding})::Diagnostic
-    details = Pair{String,String}["validator" => config.name]
-    for (index, finding) in enumerate(findings)
-        rendered = finding.text
-        for (key, value) in finding.details
-            rendered *= "\n  $key=$value"
-        end
-        push!(details, "diagnostic_$(lpad(index - 1, 3, '0'))" => rendered)
-    end
-    invariant_error(text, details)
-end
-
 function enforce_validators(command::AbstractString, root::AbstractString, before,
                             candidate)::Nothing
     validators, config_dir = load_validator_set()
     isempty(validators) && return nothing
     request = validator_request(command, root, before, candidate)
+    results = ValidatorResult[]
     for validator in validators
-        findings = run_validator(validator, config_dir, request)
-        findings === nothing || throw(CliFailure(EXIT_ERR,
-            denial_diagnostic(validator, "external validator denied candidate", findings)))
+        findings = try
+            run_validator(validator, config_dir, request)
+        catch e
+            e isa CliFailure || rethrow()
+            push!(results, ValidatorResult(validator.name, "error", ValidatorFinding[]))
+            throw(CliFailure(e.code, e.diag, validation_data(results)))
+        end
+        if findings === nothing
+            push!(results, ValidatorResult(validator.name, "allow", ValidatorFinding[]))
+        else
+            push!(results, ValidatorResult(validator.name, "deny", findings))
+            throw(CliFailure(EXIT_ERR, invariant_error("external validator denied candidate"),
+                validation_data(results)))
+        end
     end
     nothing
 end
@@ -453,13 +452,17 @@ function validator_result_value(result::ValidatorResult)::CommandDictionary
     ])
 end
 
-function emit_validation_result(ctx::CliCtx, code::Int, results::Vector{ValidatorResult},
-                                diagnostics::Vector{Diagnostic})::Int
-    data = CommandDictionary(Pair{String,CommandValue}[
+function validation_data(results::Vector{ValidatorResult})::CommandDictionary
+    CommandDictionary(Pair{String,CommandValue}[
         "validators" => CommandList(CommandValue[
             validator_result_value(result) for result in results
         ]),
     ])
+end
+
+function emit_validation_result(ctx::CliCtx, code::Int, results::Vector{ValidatorResult},
+                                diagnostics::Vector{Diagnostic})::Int
+    data = validation_data(results)
     if CANONICAL_COMMAND[] !== nothing
         CANONICAL_DATA[] = data
         append!(CANONICAL_DIAGNOSTICS[], diagnostics)

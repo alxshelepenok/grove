@@ -2,7 +2,7 @@ use crate::checksum::checksum_bytes;
 use crate::diagnostic::Diagnostic;
 use crate::json_parse::{parse_json, Json};
 use crate::projects::user_grove_dir;
-use crate::transaction::{CandidateValidationStrategy, ManagedCandidate, ValidationContext};
+use crate::transaction::{ManagedCandidate, ValidationContext};
 use crate::transaction_paths::NAMES;
 use crate::{abspath, execution_context::CommandContext};
 use serde::Deserialize;
@@ -50,15 +50,6 @@ pub struct ValidatorSet {
     config_dir: PathBuf,
 }
 
-#[derive(Clone, Copy, Debug, Default)]
-pub struct ExternalValidatorStrategy;
-
-impl CandidateValidationStrategy for crate::transaction::DefaultCandidateValidationStrategy {
-    fn validate(&self, context: &ValidationContext<'_>) -> Result<(), Diagnostic> {
-        ExternalValidatorStrategy.validate(context)
-    }
-}
-
 trait ProcessAdapter {
     fn execute(&self, request: ExecutionRequest<'_>) -> Result<ProcessOutput, String>;
 }
@@ -94,6 +85,11 @@ pub(crate) enum ValidatorStatus {
     Allow,
     Deny,
     Error,
+}
+
+pub(crate) struct CandidateValidatorFailure {
+    pub(crate) diagnostic: Diagnostic,
+    pub(crate) results: Vec<ValidatorResult>,
 }
 
 #[derive(Clone, Debug)]
@@ -254,32 +250,56 @@ fn parse_validator_file(text: &str) -> Result<Vec<ValidatorConfig>, Diagnostic> 
     Ok(file.validators)
 }
 
-impl CandidateValidationStrategy for ExternalValidatorStrategy {
-    fn validate(&self, context: &ValidationContext<'_>) -> Result<(), Diagnostic> {
-        let set = load_validator_set()?;
-        let request = candidate_request(context);
-        for validator in &set.validators {
-            let command = resolve_command(validator, &set.config_dir);
-            let output = NativeProcessAdapter
-                .execute(ExecutionRequest {
-                    validator,
-                    command: &command,
-                    input: request.as_bytes(),
-                })
-                .map_err(|reason| runner_error(&validator.name, reason))?;
-            match validate_output(validator, output)? {
-                ValidatorDecision::Allow => {}
-                ValidatorDecision::Deny(findings) => {
-                    return Err(denial_diagnostic(
-                        validator,
-                        "external validator denied candidate",
-                        findings,
-                    ));
-                }
+pub(crate) fn validate_candidate(
+    context: &ValidationContext<'_>,
+) -> Result<(), CandidateValidatorFailure> {
+    let set = load_validator_set().map_err(|diagnostic| CandidateValidatorFailure {
+        diagnostic,
+        results: Vec::new(),
+    })?;
+    let request = candidate_request(context);
+    let mut results = Vec::with_capacity(set.validators.len());
+    for validator in &set.validators {
+        let command = resolve_command(validator, &set.config_dir);
+        let outcome = NativeProcessAdapter
+            .execute(ExecutionRequest {
+                validator,
+                command: &command,
+                input: request.as_bytes(),
+            })
+            .map_err(|reason| runner_error(&validator.name, reason))
+            .and_then(|output| validate_output(validator, output));
+        match outcome {
+            Ok(ValidatorDecision::Allow) => results.push(ValidatorResult {
+                name: validator.name.clone(),
+                status: ValidatorStatus::Allow,
+                details: Vec::new(),
+            }),
+            Ok(ValidatorDecision::Deny(findings)) => {
+                results.push(ValidatorResult {
+                    name: validator.name.clone(),
+                    status: ValidatorStatus::Deny,
+                    details: findings,
+                });
+                return Err(CandidateValidatorFailure {
+                    diagnostic: Diagnostic::invariant_error("external validator denied candidate"),
+                    results,
+                });
+            }
+            Err(diagnostic) => {
+                results.push(ValidatorResult {
+                    name: validator.name.clone(),
+                    status: ValidatorStatus::Error,
+                    details: Vec::new(),
+                });
+                return Err(CandidateValidatorFailure {
+                    diagnostic,
+                    results,
+                });
             }
         }
-        Ok(())
     }
+    Ok(())
 }
 
 pub(crate) fn validate_current_state(
@@ -1374,25 +1394,6 @@ fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<ValidatorFi
         text: text.to_string(),
         details: parsed_details,
     })
-}
-
-fn denial_diagnostic(
-    validator: &ValidatorConfig,
-    text: &str,
-    findings: Vec<ValidatorFinding>,
-) -> Diagnostic {
-    let mut details = vec![("validator".to_string(), validator.name.clone())];
-    for (index, finding) in findings.into_iter().enumerate() {
-        let mut rendered = finding.text;
-        for (key, value) in finding.details {
-            rendered.push_str("\n  ");
-            rendered.push_str(&key);
-            rendered.push('=');
-            rendered.push_str(&value);
-        }
-        details.push((format!("diagnostic_{index:03}"), rendered));
-    }
-    Diagnostic::invariant_error_details(text, details)
 }
 
 fn candidate_request(context: &ValidationContext<'_>) -> String {

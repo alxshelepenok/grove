@@ -40,6 +40,13 @@ elseif mode == "allow"
     print("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}")
 elseif mode == "deny"
     print("{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{\"text\":\"policy violation\"}]}")
+elseif mode == "deny-gate"
+    payload = JSON.parse(request)
+    if payload["intent"]["command"] == "gate"
+        print("{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{\"text\":\"gate audit finding\"}]}")
+    else
+        print("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}")
+    end
 elseif mode == "malformed"
     print("{")
 elseif mode == "fail"

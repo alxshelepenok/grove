@@ -92,7 +92,7 @@ pub fn cmd_distill(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Str
             &[stamp_journal_session(&jr, &journal_session_token(ctx, kw))],
         ) {
             Ok(value) => value,
-            Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+            Err(failure) => return OpResult::fail_transaction(failure),
         };
         let mut r = OpResult::ok();
         r.diags.extend_from_slice(outcome.diagnostics());

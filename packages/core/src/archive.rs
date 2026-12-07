@@ -13,7 +13,7 @@ use crate::json_parse::Json;
 use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
-use crate::ops::{usage_fail, OpResult, EXIT_ERR, EXIT_GUARD, EXIT_NOTFOUND};
+use crate::ops::{usage_fail, OpResult, EXIT_GUARD, EXIT_NOTFOUND};
 use crate::status::listnodes;
 use crate::{GraphRead, NodeRead};
 use std::collections::{BTreeMap, BTreeSet};
@@ -347,6 +347,6 @@ pub fn cmd_archive(ctx: &impl CommandContext, pos: &[String], kw: &[(String, Str
             result.diags.extend_from_slice(outcome.diagnostics());
             result
         }
-        Err(diag) => OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => OpResult::fail_transaction(failure),
     }
 }

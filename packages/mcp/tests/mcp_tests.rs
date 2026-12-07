@@ -214,6 +214,20 @@ fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
         serde_json::json!({"kind":"q","title":"POLICY_VIOLATION"}),
     );
     assert!(is_error(&introduced));
+    let introduced_report = &introduced["result"]["structuredContent"];
+    assert_eq!(
+        introduced_report["data"]["validators"][0]["details"][0]["details"]["severity"],
+        "low"
+    );
+    assert_eq!(
+        introduced_report["diagnostics"],
+        serde_json::json!([{
+            "severity": "error",
+            "code": "INVARIANT",
+            "text": "external validator denied candidate"
+        }])
+    );
+    assert!(!introduced_report.to_string().contains("diagnostic_000"));
     let after: Vec<_> = managed
         .iter()
         .map(|name| std::fs::read(fixture.root.join(".grove").join(name)).ok())

@@ -58,7 +58,7 @@ pub fn cmd_repair(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Str
     let mut r = OpResult::ok();
     match persist(ctx, "repair", &mut st, None) {
         Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
-        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => return OpResult::fail_transaction(failure),
     }
     if !ctx.quiet() {
         r.push_diag(Diagnostic::info_details(

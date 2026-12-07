@@ -14,7 +14,9 @@ use crate::render::render_index;
 use crate::session::effective_session_token;
 use crate::severity::Severity;
 use crate::state::State;
-use crate::transaction::{commit, ManagedCandidate, MutationIntent, TransactionOutcome};
+use crate::transaction::{
+    commit, ManagedCandidate, MutationIntent, TransactionFailure, TransactionOutcome,
+};
 
 pub const EXIT_CHECKSUM: i32 = 2;
 
@@ -135,7 +137,7 @@ pub fn persist_managed(
     journal: &[String],
     glossary: Option<&str>,
     journal_base: Option<Vec<u8>>,
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     crate::algebra::rederive_artifacts(st);
     let mut candidate = ManagedCandidate::from_current(ctx)?;
     candidate.set("state.lock", serialize(st));
@@ -163,7 +165,7 @@ pub fn persist(
     command: &str,
     st: &mut State,
     journal: Option<&str>,
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     let lines = journal
         .map(|line| vec![line.to_string()])
         .unwrap_or_default();
@@ -174,7 +176,7 @@ pub fn persist_journal(
     ctx: &impl CommandContext,
     command: &str,
     lines: &[String],
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     let mut candidate = ManagedCandidate::from_current(ctx)?;
     let base = candidate.get("journal.log").unwrap_or_default().to_vec();
     candidate.set("journal.log", append_lines(base, lines));
@@ -200,9 +202,11 @@ pub fn persist_result(
     };
     match result {
         Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
-        Err(diag) => {
-            r.code = EXIT_ERR;
-            r.push_diag(diag);
+        Err(failure) => {
+            let failed = OpResult::fail_transaction(failure);
+            r.code = failed.code;
+            r.diags = failed.diags;
+            r.data = failed.data;
         }
     }
 }
@@ -286,7 +290,7 @@ pub fn cmd_init(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Strin
     let mut r = OpResult::ok();
     match persist_managed(ctx, "init", &mut st, &[], glossary.as_deref(), None) {
         Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
-        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => return OpResult::fail_transaction(failure),
     }
     if !ctx.quiet() {
         r.push_diag(Diagnostic::info_details(
@@ -621,9 +625,11 @@ pub fn cmd_undo(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Strin
             Some(base),
         ) {
             Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
-            Err(diag) => {
-                r.code = EXIT_ERR;
-                r.push_diag(diag);
+            Err(failure) => {
+                let failed = OpResult::fail_transaction(failure);
+                r.code = failed.code;
+                r.diags = failed.diags;
+                r.data = failed.data;
             }
         }
     }
@@ -680,9 +686,11 @@ pub fn cmd_glossary_rename(
             None,
         ) {
             Ok(outcome) => r.diags.extend_from_slice(outcome.diagnostics()),
-            Err(diag) => {
-                r.code = EXIT_ERR;
-                r.push_diag(diag);
+            Err(failure) => {
+                let failed = OpResult::fail_transaction(failure);
+                r.code = failed.code;
+                r.diags = failed.diags;
+                r.data = failed.data;
             }
         }
     } else {

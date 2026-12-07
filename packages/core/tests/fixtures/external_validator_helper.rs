@@ -184,6 +184,14 @@ fn main() {
             "{{\"version\":1,\"decision\":\"maybe\",\"diagnostics\":[]}}"
         ),
         "deny" => result("deny", "[{\"text\":\"fixture denied\"}]"),
+        "deny-gate" => {
+            let request = String::from_utf8(input()).unwrap();
+            if request.contains(r#""command":"gate""#) {
+                print!("{}", r#"{"version":1,"decision":"deny","diagnostics":[{"text":"gate audit finding"}]}"#);
+            } else {
+                print!("{}", r#"{"version":1,"decision":"allow","diagnostics":[]}"#);
+            }
+        }
         "deny-details" => result(
             "deny",
             "[{\"text\":\"fixture denied\",\"details\":{\"rule\":\"one\"}}]",

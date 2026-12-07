@@ -564,7 +564,7 @@ fn promote_into_target(
         None,
     ) {
         Ok(value) => value,
-        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => return OpResult::fail_transaction(failure),
     };
     let mut r = OpResult::ok().with_data(CommandValue::dictionary(vec![
         ("id".to_string(), CommandValue::String(nid.clone())),

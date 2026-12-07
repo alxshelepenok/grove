@@ -427,11 +427,38 @@ fn differential_validation_allows_existing_findings_and_denies_positive_differen
     let introduced = run_cli(&[
         "add".to_string(),
         "q".to_string(),
-        "--title=POLICY_VIOLATION".to_string(),
+        "--title=POLICY_VIOLATION POLICY_VIOLATION".to_string(),
         format!("--root={}", root.display()),
+        "--json".to_string(),
     ]);
     assert_ne!(introduced.code, 0);
-    assert_eq!(introduced.diags[0].code, Code::Invariant);
+    let introduced_report: serde_json::Value = serde_json::from_str(&introduced.stdout).unwrap();
+    assert_eq!(
+        introduced_report["data"]["validators"],
+        serde_json::json!([{
+            "name": "fixture",
+            "status": "deny",
+            "details": [
+                {
+                    "text": "policy violation",
+                    "details": {"severity": "low"}
+                },
+                {
+                    "text": "policy violation",
+                    "details": {"severity": "low"}
+                }
+            ]
+        }])
+    );
+    assert_eq!(
+        introduced_report["diagnostics"],
+        serde_json::json!([{
+            "severity": "error",
+            "code": "INVARIANT",
+            "text": "external validator denied candidate"
+        }])
+    );
+    assert!(!introduced.stdout.contains("diagnostic_000"));
     assert_eq!(artifacts(&root), before_introduced);
 
     let before_worsened = artifacts(&root);
@@ -1358,14 +1385,56 @@ fn validators_run_in_file_order_and_stop_at_first_denial() {
     );
     std::fs::write(home.join("validators.toml"), configuration).unwrap();
     let before = artifacts(&root);
-    let result = run_cli(&args("render", &root));
+    let mut arguments = args("render", &root);
+    arguments.push("--json".to_string());
+    let result = run_cli(&arguments);
     assert_ne!(result.code, 0);
-    assert_eq!(result.diags[0].code, Code::Invariant);
+    let report: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+    assert_eq!(
+        report["data"]["validators"],
+        serde_json::json!([
+            {"name": "first", "status": "allow", "details": []},
+            {
+                "name": "second",
+                "status": "deny",
+                "details": [{"text": "ordered denial"}]
+            }
+        ])
+    );
+    assert_eq!(report["diagnostics"].as_array().unwrap().len(), 1);
     assert_eq!(artifacts(&root), before);
     assert_eq!(
         std::fs::read_to_string(record_path).unwrap(),
         "first\nsecond\n"
     );
+}
+
+#[test]
+fn gate_audit_journal_mutation_is_validated_and_atomic() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("gate audit home");
+    let root = temp_path("gate audit project");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let before = artifacts(&root);
+    std::fs::write(home.join("validators.toml"), config("deny-gate", "")).unwrap();
+    let mut arguments = args("gate", &root);
+    arguments.push("--json".to_string());
+
+    let result = run_cli(&arguments);
+
+    assert_ne!(result.code, 0);
+    let report: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+    assert_eq!(
+        report["data"]["validators"][0]["details"][0]["text"],
+        "gate audit finding"
+    );
+    assert_eq!(artifacts(&root), before);
+    assert!(!root.join(".grove/transaction").exists());
+    assert!(!root.join(".grove/transaction-cleanup").exists());
 }
 
 #[cfg(unix)]

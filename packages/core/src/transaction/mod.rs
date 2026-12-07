@@ -1,5 +1,6 @@
 use crate::abspath;
 use crate::checksum::checksum_bytes;
+use crate::command_result::CommandValue;
 use crate::diagnostic::Diagnostic;
 use crate::execution_context::CommandContext;
 use crate::transaction_context::TransactionContext;
@@ -92,7 +93,7 @@ pub struct ValidationContext<'a> {
 }
 
 pub trait CandidateValidationStrategy {
-    fn validate(&self, context: &ValidationContext<'_>) -> Result<(), Diagnostic>;
+    fn validate(&self, context: &ValidationContext<'_>) -> Result<(), TransactionFailure>;
 }
 
 #[derive(Clone, Copy, Debug, Default)]
@@ -101,6 +102,42 @@ pub struct DefaultCandidateValidationStrategy;
 #[derive(Clone, Debug, Default)]
 pub struct TransactionOutcome {
     diagnostics: Vec<Diagnostic>,
+}
+
+#[derive(Clone, Debug)]
+pub struct TransactionFailure {
+    diagnostic: Diagnostic,
+    data: Option<CommandValue>,
+}
+
+impl TransactionFailure {
+    pub fn new(diagnostic: Diagnostic) -> Self {
+        Self {
+            diagnostic,
+            data: None,
+        }
+    }
+
+    pub fn with_data(diagnostic: Diagnostic, data: CommandValue) -> Self {
+        Self {
+            diagnostic,
+            data: Some(data),
+        }
+    }
+
+    pub fn diagnostic(&self) -> &Diagnostic {
+        &self.diagnostic
+    }
+
+    pub fn into_parts(self) -> (Diagnostic, Option<CommandValue>) {
+        (self.diagnostic, self.data)
+    }
+}
+
+impl From<Diagnostic> for TransactionFailure {
+    fn from(diagnostic: Diagnostic) -> Self {
+        Self::new(diagnostic)
+    }
 }
 
 impl TransactionOutcome {
@@ -625,7 +662,7 @@ pub(crate) fn commit(
     ctx: &impl CommandContext,
     intent: &MutationIntent,
     candidate: &ManagedCandidate,
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     commit_already_locked(ctx, intent, candidate, &DefaultCandidateValidationStrategy)
 }
 
@@ -634,7 +671,7 @@ pub fn commit_with_strategy(
     intent: &MutationIntent,
     candidate: &ManagedCandidate,
     validator: &dyn CandidateValidationStrategy,
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     if crate::session_lock::session_locks_enabled() {
         crate::session_lock::ensure_exclusive_ownership(ctx)?;
         return commit_already_locked(ctx, intent, candidate, validator);
@@ -642,7 +679,7 @@ pub fn commit_with_strategy(
     crate::session_lock::with_session_locks_enabled(|| {
         let mut warnings = Vec::new();
         let hold = crate::session_lock::acquire_exclusive(ctx, &mut warnings)
-            .map_err(|failure| failure.diag)?;
+            .map_err(|failure| TransactionFailure::new(failure.diag))?;
         let result = commit_already_locked(ctx, intent, candidate, validator);
         crate::session_lock::release_exclusive(hold);
         result.map(|mut outcome| {
@@ -658,7 +695,7 @@ fn commit_already_locked(
     intent: &MutationIntent,
     candidate: &ManagedCandidate,
     validator: &dyn CandidateValidationStrategy,
-) -> Result<TransactionOutcome, Diagnostic> {
+) -> Result<TransactionOutcome, TransactionFailure> {
     recover(ctx)?;
     std::fs::create_dir_all(tx_dir(ctx))
         .map_err(|error| system_error("create transaction directory", &tx_dir(ctx), &error))?;
@@ -710,9 +747,10 @@ fn commit_already_locked(
                         ("commit_error".to_string(), failure.text),
                         ("rollback_error".to_string(), recovery.text),
                     ],
-                ));
+                )
+                .into());
             }
-            return Err(failure);
+            return Err(failure.into());
         }
     }
     if let Err(ownership) = ensure_ownership_at(ctx, "before-verification") {
@@ -726,9 +764,10 @@ fn commit_already_locked(
                     ("commit_error".to_string(), failure.text),
                     ("rollback_error".to_string(), recovery.text),
                 ],
-            ));
+            )
+            .into());
         }
-        return Err(failure);
+        return Err(failure.into());
     }
     if let Err(ownership) = ensure_ownership_at(ctx, "after-verification") {
         return Ok(recovery_pending_outcome(ownership));
@@ -744,9 +783,10 @@ fn commit_already_locked(
                     ("commit_error".to_string(), failure.text),
                     ("rollback_error".to_string(), recovery.text),
                 ],
-            ));
+            )
+            .into());
         }
-        return Err(failure);
+        return Err(failure.into());
     }
     if let Err(ownership) = ensure_ownership_at(ctx, "after-committed-phase") {
         return Ok(recovery_pending_outcome(ownership));

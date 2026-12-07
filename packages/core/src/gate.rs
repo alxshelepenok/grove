@@ -412,7 +412,7 @@ pub fn cmd_gate(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Strin
         &[stamp_journal_session(&jr, &journal_session_token(ctx, kw))],
     ) {
         Ok(value) => value,
-        Err(diag) => return OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => return OpResult::fail_transaction(failure),
     };
     let mut r = OpResult::ok();
     r.diags.extend_from_slice(outcome.diagnostics());

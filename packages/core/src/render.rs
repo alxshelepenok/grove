@@ -474,6 +474,6 @@ pub fn cmd_render(
             result.diags.extend_from_slice(outcome.diagnostics());
             result
         }
-        Err(diag) => OpResult::fail_diag(EXIT_ERR, diag),
+        Err(failure) => OpResult::fail_transaction(failure),
     }
 }

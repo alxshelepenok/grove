@@ -1,6 +1,7 @@
 mod algebra;
 mod api_compat;
 mod archive;
+mod candidate_validation;
 mod check;
 mod checksum;
 mod cli;
@@ -64,6 +65,7 @@ pub mod transaction;
 mod transaction_context;
 mod transaction_paths;
 mod validate;
+mod validator_result;
 pub mod validators;
 
 pub use api_compat::{

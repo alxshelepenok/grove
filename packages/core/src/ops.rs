@@ -90,6 +90,18 @@ impl OpResult {
         }
     }
 
+    pub fn fail_transaction(failure: crate::transaction::TransactionFailure) -> OpResult {
+        let (diagnostic, data) = failure.into_parts();
+        OpResult {
+            code: EXIT_ERR,
+            out: String::new(),
+            diags: vec![diagnostic],
+            raw_err: String::new(),
+            journal: Vec::new(),
+            data: data.map(Box::new),
+        }
+    }
+
     pub fn with_data(mut self, data: CommandValue) -> Self {
         self.data = Some(Box::new(data));
         self

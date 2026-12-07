@@ -904,8 +904,7 @@ not command data.
 `validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
 blank configuration succeeds empty; invalid configuration fails closed.
 Validator configuration accepts process timeout, stdout, stderr, and individual
-finding byte limits. It has no finding-count limit; `max_diagnostics` is an
-unsupported field.
+finding byte limits.
 
 ```toml
 [[validators]]
@@ -914,7 +913,7 @@ command = ["policy-validator"]
 ```
 
 The executable stdin/stdout exchange is the validator protocol; numeric
-`version` identifies its schema generation. Version 1 mutation requests contain
+`version` identifies its schema generation. Any mutation requests contain
 complete `before` and `candidate` snapshots. A validator evaluates both
 snapshots, treats each complete finding object as its identity, and returns only
 the positive candidate-minus-before multiset difference. Finding multiplicity is
@@ -939,15 +938,16 @@ publication when this difference is nonempty.
 ```
 
 For `intent.mode` equal to `full-state`, the validator evaluates the complete
-current state and returns every finding. The `validate` command therefore
-reports pre-existing findings even when an automatic mutation check would return
-an empty difference.
+current state and returns every finding.
 
-The `validate` command returns `data.validators` in configuration order. Each
-entry has `name`, `status`, and an ordered `details` list containing the
-validator findings as `text` plus optional string-valued `details`. Policy
-findings occur only in this command data. Grove configuration, runner, lock, and
-other infrastructure diagnostics occur only in the envelope diagnostics list.
+The `validate` command and an automatic mutation rejection return
+`data.validators` in configuration order. Each entry has `name`, `status`, and
+an ordered `details` list containing the validator findings as `text` plus
+optional string-valued `details`. Automatic checks include each completed
+validator through the first denial or runner error. Policy findings occur only
+in this command data. A denial emits one summary invariant diagnostic without
+duplicating findings. Grove configuration, runner, lock, and other
+infrastructure diagnostics occur only in the envelope diagnostics list.
 
 ### 8.6 Command results
 
@@ -969,32 +969,12 @@ The canonical human renderer is the Grove profile of NestedText v3.8. It omits
 appends a `Diagnostics` list when diagnostics are nonempty. When `data` is null,
 only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
 emits no data lines. Output is UTF-8 with LF line endings and a final LF when
-nonempty. Each nesting level is four spaces. Dictionary keys retain insertion
-order. Display labels do not change the command tree or its machine keys.
-Display labels are resolved against the key path. `acceptance`, `fitness`,
-`linked_decisions`, and `readiness` render as `Acceptance criteria`,
-`Fitness contribution`, `Linked decisions`, and `Definition of Ready`.
-Identifier and metric aliases render `id` as `ID`, `id_filter` as `ID filter`,
-`origin_id` as `Origin ID`, `ts` as `Timestamp`, `tw` as `Treewidth`, `tw_now`
-as `Treewidth now`, `tw_delta` as `Treewidth delta`, and `cv_series` as
-`Coefficient of variation series`. `linked_das`, `done_w`, `dor`, and `attrs`
-render as `Linked decisions and assumptions`, `Completed work items`,
-`Definition of Ready`, and `Attributes`. `dones`, `n`, and an overflow entry's
-`w` render as `Completed work items`, `Done threshold`, and `Work`. `repro`,
-`exit`, `per_w`, `stale_after_s`, and `waited_s` render as `Reproduction`,
-`Exit criteria`, `Per work item`, `Stale after seconds`, and `Waited seconds`.
-Within `record.attrs`, `t_created`, `t_updated`, and `session_at` render as
-`Created at`, `Updated at`, and `Session claimed at`. Within `record.fields`,
-`ac` and `vm` render as `Acceptance criteria` and `Validation method`. Every
-other key replaces underscores with spaces and uppercases its first character.
+nonempty. Each nesting level is four spaces.
 Keys that cannot use NestedText's inline-key form use `:` key-item lines. List
 items use `-`, and multiline or empty strings use `>` lines. Only empty lists
 and empty dictionaries use inline collection syntax, as `[]` and `{}`
 respectively. Null, booleans, integers, and finite floating-point values have
 the same lowercase textual projection used by canonical JSON.
-
-`check` failure returns exit 3 with `ok:false` and an `errors` array without
-duplicate diagnostics. Command-specific data has the following principal keys.
 
 A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
 optional `details`. No other fields are permitted. Severity is `error`,

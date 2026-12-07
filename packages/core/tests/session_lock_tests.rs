@@ -138,12 +138,12 @@ fn public_candidate_validation_strategy_can_deny_before_publication() {
         fn validate(
             &self,
             context: &grove_core::transaction::ValidationContext<'_>,
-        ) -> Result<(), grove_core::Diagnostic> {
+        ) -> Result<(), grove_core::transaction::TransactionFailure> {
             assert_eq!(context.intent().command(), "strategy-test");
-            Err(grove_core::Diagnostic::error(
-                grove_core::Code::Invariant,
-                "candidate denied",
-            ))
+            Err(
+                grove_core::Diagnostic::error(grove_core::Code::Invariant, "candidate denied")
+                    .into(),
+            )
         }
     }
 
@@ -174,10 +174,10 @@ fn public_accepting_strategy_acquires_exclusive_ownership() {
         fn validate(
             &self,
             context: &grove_core::transaction::ValidationContext<'_>,
-        ) -> Result<(), grove_core::Diagnostic> {
+        ) -> Result<(), grove_core::transaction::TransactionFailure> {
             assert_eq!(context.intent().command(), "strategy-test");
             let ctx = CliCtx::new(context.intent().root().to_string());
-            ensure_exclusive_ownership(&ctx)
+            ensure_exclusive_ownership(&ctx).map_err(Into::into)
         }
     }
 

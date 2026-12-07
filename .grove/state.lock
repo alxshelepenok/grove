@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:59aab1b1d0c31ebce472fb492de5afe6df716f4b23ac5f9783151d3839023fbc
+# checksum: sha256:8dc637af0319f2f37f2ee211dcc98e6b2bdc61b7d915253f0ba67dcd46a85110
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1171,7 +1171,7 @@ w W-257 type=feature status=done cynefin=complicated t_created=2026-12-07T11:46:
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
-w W-258 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T11:47:58Z "Return automatic validator findings as typed data"
+w W-258 type=feature status=done cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T17:52:19Z "Return automatic validator findings as typed data"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/validators.rs, packages/core/src/transaction, packages/core/src/ops.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
@@ -1185,6 +1185,11 @@ w W-258 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46
   evidence_strategy:
     | Exercise automatic denial through representative mutation families and gate with conforming differential validators, compare managed artifacts after denial, and prove findings occur once in typed data.
     | Search Rust, Julia, JSON, NestedText, and MCP output for numbered finding keys and flattened strings, verify runner diagnostics remain flat, and run all project-wide suites.
+  evidence:
+    | AC 1: Rust, Julia, and MCP validator tests confirmed nonzero automatic denials contain ordered `validators` data with structured findings, one summary diagnostic, no duplicated findings, and unchanged managed artifacts.
+    | AC 2: Source inspection and output tests confirmed numbered and flattened automatic-finding keys are absent while Rust and Julia `Diagnostic.details` remain string-pair collections and runner details remain flat strings.
+    | AC 3: Mutation-family, lifecycle, gate-audit, transaction-recovery, differential/full-state, CLI, and MCP tests passed, confirming atomic publication and ordered typed validator results across the shared transaction paths.
+    | AC 4: Full Rust and Julia suites, 38 byte-identical conformance scenarios, formatting, Clippy, Markdown, coupling, Rust test-layout, MCP, transaction, and Grove integrity checks all passed; coupling was grade A with zero critical, high, or circular findings.
   plan:
     | Introduce a structured validation-denial result across transaction and operation boundaries, reuse validator finding projections, preserve summary diagnostics, and migrate Rust, Julia, MCP, specification, and conformance.
   why:

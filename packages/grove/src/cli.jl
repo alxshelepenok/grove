@@ -113,7 +113,10 @@ end
 struct CliFailure <: Exception
     code::Int
     diag::Diagnostic
+    data::CommandValue
 end
+
+CliFailure(code::Int, diag::Diagnostic) = CliFailure(code, diag, CommandNull())
 
 function load(ctx::CliCtx; verify::Bool=true)::State
     p = lockpath(ctx)
@@ -2149,6 +2152,9 @@ function invoke_command(ctx::CliCtx, cmd::String, thunk::Function)::Int
         end
     catch e
         if e isa CliFailure
+            if CANONICAL_COMMAND[] !== nothing && !(e.data isa CommandNull)
+                CANONICAL_DATA[] = e.data
+            end
             return fail_diag(ctx, e.code, e.diag)
         end
         if e isa SessionLockTimeoutError

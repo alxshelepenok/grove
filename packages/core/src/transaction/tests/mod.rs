@@ -116,7 +116,7 @@ fn replacement_failure_restores_published_artifacts() {
         ("glossary.md", "new glossary\n"),
     ]);
     let error = commit(&ctx, &intent(&ctx), &value).unwrap_err();
-    assert_eq!(error.code.as_str(), "SYSTEM");
+    assert_eq!(error.diagnostic().code.as_str(), "SYSTEM");
     for (index, name) in NAMES[..3].iter().enumerate() {
         assert_eq!(
             std::fs::read(ctx.devdir().join(name)).unwrap(),
@@ -154,7 +154,7 @@ fn committed_phase_failure_rolls_back_and_reports_failure() {
     let value = candidate(&[("state.lock", "new\n")]);
     fail_once("committed-phase");
     let error = commit(&ctx, &intent(&ctx), &value).unwrap_err();
-    assert_eq!(error.code.as_str(), "SYSTEM");
+    assert_eq!(error.diagnostic().code.as_str(), "SYSTEM");
     assert_eq!(std::fs::read(ctx.lockpath()).unwrap(), b"old\n");
     assert!(!recovery_pending(&ctx));
     assert_no_replacements(&ctx);
@@ -274,7 +274,7 @@ fn ownership_loss_around_validation_fails_before_publication() {
         let value = candidate(&[("state.lock", "new\n")]);
         fail_once(checkpoint);
         let error = commit(&ctx, &intent(&ctx), &value).unwrap_err();
-        assert_eq!(error.code.as_str(), "SYSTEM");
+        assert_eq!(error.diagnostic().code.as_str(), "SYSTEM");
         assert_eq!(std::fs::read(ctx.lockpath()).unwrap(), b"old\n");
         std::fs::remove_dir_all(ctx.root()).unwrap();
     }
@@ -403,10 +403,10 @@ fn validator_denial_leaves_managed_artifacts_byte_identical() {
     struct Deny;
 
     impl CandidateValidationStrategy for Deny {
-        fn validate(&self, context: &ValidationContext<'_>) -> Result<(), Diagnostic> {
+        fn validate(&self, context: &ValidationContext<'_>) -> Result<(), TransactionFailure> {
             assert_eq!(context.intent().command(), "test");
             assert_eq!(context.delta().len(), NAMES.len());
-            Err(Diagnostic::invariant_error("candidate denied"))
+            Err(Diagnostic::invariant_error("candidate denied").into())
         }
     }
 

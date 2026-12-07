@@ -52,6 +52,35 @@ end
     end
 end
 
+@testset "Validators: gate audit journal mutation is validated and atomic" begin
+    saved = get(ENV, "GROVE_HOME", nothing)
+    home = mktempdir()
+    root = mktempdir()
+    try
+        ENV["GROVE_HOME"] = home
+        @test M.main(["init", "--root=$root", "--quiet"]) == M.EXIT_OK
+        before = validator_artifacts(root)
+        validator_fixture_config(home, [("gate", "deny-gate", "")])
+        output_path, output_stream = mktemp()
+        close(output_stream)
+        code = open(output_path, "w") do output
+            redirect_stdout(output) do
+                M.main(["gate", "--root=$root", "--json", "--quiet"])
+            end
+        end
+        @test code == M.EXIT_ERR
+        denial = JSON.parse(read(output_path, String))
+        rm(output_path; force=true)
+        @test denial["data"]["validators"][1]["details"][1]["text"] ==
+            "gate audit finding"
+        @test validator_artifacts(root) == before
+    finally
+        saved === nothing ? delete!(ENV, "GROVE_HOME") : (ENV["GROVE_HOME"] = saved)
+        rm(home; recursive=true, force=true)
+        rm(root; recursive=true, force=true)
+    end
+end
+
 @testset "Validators: result version is exact and supported" begin
     config = M.ValidatorConfig("version", ["validator"], 1_000, 1_000, 1_000, 1_000)
     allow = Vector{UInt8}(codeunits("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}"))
@@ -118,8 +147,42 @@ end
         ]
 
         before_introduced = validator_artifacts(root)
-        @test M.main(["add", "q", "--title=POLICY_VIOLATION", "--root=$root", "--quiet"]) ==
-            M.EXIT_ERR
+        output_path, output_stream = mktemp()
+        close(output_stream)
+        code = open(output_path, "w") do output
+            redirect_stdout(output) do
+                M.main(["add", "q",
+                    "--title=POLICY_VIOLATION POLICY_VIOLATION", "--root=$root",
+                    "--json", "--quiet"])
+            end
+        end
+        @test code == M.EXIT_ERR
+        denial = JSON.parse(read(output_path, String))
+        rm(output_path; force=true)
+        @test denial["data"]["validators"] == Any[
+            Dict(
+                "name" => "differential",
+                "status" => "deny",
+                "details" => Any[
+                    Dict(
+                        "text" => "policy violation",
+                        "details" => Dict("severity" => "low"),
+                    ),
+                    Dict(
+                        "text" => "policy violation",
+                        "details" => Dict("severity" => "low"),
+                    ),
+                ],
+            ),
+        ]
+        @test denial["diagnostics"] == Any[
+            Dict(
+                "severity" => "error",
+                "code" => "INVARIANT",
+                "text" => "external validator denied candidate",
+            ),
+        ]
+        @test !occursin("diagnostic_000", JSON.json(denial))
         @test validator_artifacts(root) == before_introduced
 
         before_worsened = validator_artifacts(root)
