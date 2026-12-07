@@ -881,7 +881,13 @@ to 5. It reports Git surface overflow above theta, invalidated `B`, and accepted
 discoveries. Empty results still append an audit record with `empty:true`.
 
 `diff` groups added, removed, and changed nodes and edges and ignores pure
-reordering. `log ID` also matches identifiers inside inverse payloads. `stats`
+reordering. Each changed-node entry contains `id` and `changes`. Every change
+contains exactly `path`, `before`, and `after`. Values retain their authored
+JSON types, and an absent value is null. Scalar paths are `title`, `status`,
+`type`, `cynefin`, and `archived`; attribute paths are `attrs.<name>`; authored
+field paths are `fields.<name>`. Changes are ordered by those scalar paths,
+lexicographically by attribute name, then by the canonical field order for the
+node kind. `log ID` also matches identifiers inside inverse payloads. `stats`
 never writes project state; missing or malformed journal data is tolerated and
 counted where applicable.
 
@@ -1068,7 +1074,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `check`          | `ok`, `errors`.                                                                                                  |
 | `validate`       | `validators:[{name,status,details}]`.                                                                            |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
-| `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
+| `diff`           | `since`, `semantic_change`, `nodes` with typed path `changes`, `edges`.                                          |
 | `projects`       | `projects`.                                                                                                      |
 | `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |

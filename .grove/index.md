@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 70 | validated B 1 · answered Q 6 · accepted D 43 · active Discovery 20 |
-| V (uncertainty) | 12 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 3 |
+| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 21 | 2 | C: validated B 0 · answered Q 0 · accepted D 17 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 2 |
+| A-03 | Rust core | 21 | 1 | C: validated B 0 · answered Q 0 · accepted D 17 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -40,7 +40,7 @@
 
 | ID | Type | Title | Goals | Cynefin | DoR | Status | Critical |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed |  |
+| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed | ★ |
 | W-05 | refactor | Adjacency-list max-flow and lazy min-fill for treewidth | G-17 | complicated | ⊥ | proposed |  |
 | W-192 | feature | Parse mcp.toml tool config | G-44 | clear | ⊤ | done |  |
 | W-193 | feature | Filter grove-mcp tools by role | G-44 | clear | ⊤ | done |  |
@@ -94,8 +94,8 @@
 | W-254 | feature | Replace log presentation rows with structured events | G-53 | complicated | ⊤ | done |  |
 | W-255 | feature | Render canonical NestedText in the desktop Packet view | G-53 | clear | ⊤ | done |  |
 | W-256 | feature | Separate readiness conjuncts and normalize ready output | G-53 | clear | ⊤ | done |  |
-| W-257 | feature | Replace diff detail lines with typed changes | G-53 | complicated | ⊤ | ready | ★ |
-| W-258 | feature | Return automatic validator findings as typed data | G-53 | complicated | ⊤ | ready | ★ |
+| W-257 | feature | Replace diff detail lines with typed changes | G-53 | complicated | ⊤ | done |  |
+| W-258 | feature | Return automatic validator findings as typed data | G-53 | complicated | ⊤ | ready |  |
 
 ## Decisions
 
@@ -261,7 +261,7 @@ graph TD
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
-  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature
+  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
   W_193["W-193: Filter grove-mcp tools by role"]:::done
@@ -315,8 +315,8 @@ graph TD
   W_254["W-254: Replace log presentation rows with structured events"]:::done
   W_255["W-255: Render canonical NestedText in the desktop Packet view"]:::done
   W_256["W-256: Separate readiness conjuncts and normalize ready output"]:::done
-  W_257["W-257: Replace diff detail lines with typed changes"]:::ready,critical
-  W_258["W-258: Return automatic validator findings as typed data"]:::ready,critical
+  W_257["W-257: Replace diff detail lines with typed changes"]:::done
+  W_258["W-258: Return automatic validator findings as typed data"]:::ready
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -759,7 +759,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_257,W_258 critical
+  class W_04 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

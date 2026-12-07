@@ -2,6 +2,7 @@ mod common;
 #[allow(unused_imports)]
 use common::*;
 use grove_core::*;
+use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::process::Command;
 
@@ -93,6 +94,12 @@ fn strictable_lock(step: usize, wt_t_updated: bool) -> String {
     serialize(&st)
 }
 
+fn diff_golden(sc: &serde_json::Value, step: usize, before: &str, after: &str) -> String {
+    step_field(sc, step, "stdout")
+        .replacen("<ts>", after, 1)
+        .replacen("<ts>", before, 1)
+}
+
 #[test]
 fn fixture_diff_text_golden() {
     let sc = corpus_json("diff-repair");
@@ -111,7 +118,7 @@ fn fixture_diff_text_golden() {
         CommandResult::new("diff", 0, CommandValue::dictionary(entries), Vec::new()).unwrap();
     assert_eq!(
         result.render(&NestedTextResultRenderer),
-        step_field(&sc, 12, "stdout")
+        diff_golden(&sc, 12, "<ts>", TS_B)
     );
 }
 
@@ -133,7 +140,7 @@ fn fixture_diff_json_golden() {
         CommandResult::new("diff", 0, CommandValue::dictionary(entries), Vec::new()).unwrap();
     assert_eq!(
         result.render(&JsonResultRenderer),
-        step_field(&sc, 13, "stdout")
+        diff_golden(&sc, 13, "<ts>", TS_B)
     );
 }
 
@@ -150,13 +157,13 @@ fn cmd_diff_live_git_repo_matches_goldens() {
     let ctx = CliCtx::new(root.clone());
     let r = cmd_diff(&ctx, &[], &[]);
     assert_eq!(r.code, EXIT_OK);
-    assert_eq!(r.out, step_field(&sc, 12, "stdout"));
+    assert_eq!(r.out, diff_golden(&sc, 12, TS_A, TS_B));
     assert_eq!(r.err_rendered(false), "");
     let mut ctxj = CliCtx::new(root);
     ctxj.json = true;
     let rj = cmd_diff(&ctxj, &[], &[]);
     assert_eq!(rj.code, EXIT_OK);
-    assert_eq!(rj.out, step_field(&sc, 13, "stdout"));
+    assert_eq!(rj.out, diff_golden(&sc, 13, TS_A, TS_B));
     assert_eq!(rj.err_rendered(false), "");
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -286,7 +293,7 @@ fn sections_added_removed_changed() {
     g4.title = "goal four".to_string();
     put(&mut wt_st, g4);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## G\n### added (+)\n+ g G-04 unverified  goal four\n### removed (-)\n- g G-02 unverified  (no title)\n### changed (~)\n~ G-03\n  header: g G-03 partial -> g G-03 verified\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## G\n### added (+)\n+ g G-04 unverified  goal four\n### removed (-)\n- g G-02 unverified  (no title)\n### changed (~)\n~ G-03\n  status: \"partial\" -> \"verified\"\n\n";
     assert_eq!(got, want);
 }
 
@@ -339,8 +346,79 @@ fn attrs_change_line() {
     put(&mut ref_st, d1);
     put(&mut wt_st, d2);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## D\n### changed (~)\n~ D-01\n  attrs: changed\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## D\n### changed (~)\n~ D-01\n  attrs.t_created: \"x\" -> \"y\"\n\n";
     assert_eq!(got, want);
+}
+
+#[test]
+fn payload_changes_are_typed_and_exact() {
+    let mut ref_st = State::default();
+    let mut wt_st = State::default();
+    let mut before = work("W-01", "feature", "proposed", "clear");
+    before.title = "before".to_string();
+    attr(&mut before, "a_removed", "value");
+    reflist(&mut before, "goals", &["G-01"]);
+    single(&mut before, "theme", "before");
+    fitness(&mut before, &[("G-01", 1)]);
+    prose(&mut before, "ac", &["before"]);
+    let mut after = before.clone();
+    after.title = "after".to_string();
+    after.status = "ready".to_string();
+    after.wtype = Some("bug".to_string());
+    after.cynefin = None;
+    after.attrs.remove("a_removed");
+    attr(&mut after, "a_added", "value");
+    reflist(&mut after, "goals", &["G-02"]);
+    after.fields.remove("theme");
+    fitness(&mut after, &[("G-01", -1)]);
+    prose(&mut after, "ac", &["after"]);
+    put(&mut ref_st, before);
+    put(&mut wt_st, after);
+
+    let payload = lock_structural_diff_payload(&ref_st, &wt_st);
+    let result = CommandResult::new(
+        "diff",
+        0,
+        CommandValue::dictionary(
+            payload
+                .iter_pairs()
+                .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+                .collect(),
+        ),
+        Vec::new(),
+    )
+    .unwrap();
+    let rendered: serde_json::Value =
+        serde_json::from_str(&result.render(&JsonResultRenderer)).unwrap();
+    let changed = &rendered["data"]["nodes"]["w"]["changed"][0];
+    assert_eq!(
+        changed
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>(),
+        BTreeSet::from(["id", "changes"])
+    );
+    let changes = changed["changes"].as_array().unwrap();
+    assert!(changes.iter().all(|change| {
+        change
+            .as_object()
+            .unwrap()
+            .keys()
+            .map(String::as_str)
+            .collect::<BTreeSet<_>>()
+            == BTreeSet::from(["path", "before", "after"])
+    }));
+    assert_eq!(changes[4]["before"], serde_json::Value::Null);
+    assert_eq!(changes[5]["after"], serde_json::Value::Null);
+    assert_eq!(changes[6]["before"], serde_json::json!(["G-01"]));
+    assert_eq!(changes[7]["after"], serde_json::Value::Null);
+    assert_eq!(changes[8]["after"], serde_json::json!({"G-01": -1}));
+    assert_eq!(changes[9]["after"], serde_json::json!(["after"]));
+    assert!(!result
+        .render(&NestedTextResultRenderer)
+        .contains("Detail lines"));
 }
 
 #[test]
@@ -354,7 +432,7 @@ fn fitness_field_snap() {
     put(&mut ref_st, wa);
     put(&mut wt_st, wb);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## W\n### changed (~)\n~ W-01\n  fitness: \"G-01=+2, G-02=-1\" -> \"G-01=+3\"\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## W\n### changed (~)\n~ W-01\n  fields.fitness: {\"G-01\":2,\"G-02\":-1} -> {\"G-01\":3}\n\n";
     assert_eq!(got, want);
 }
 
@@ -370,7 +448,7 @@ fn prose_line_count_snap() {
     put(&mut ref_st, q1);
     put(&mut wt_st, q2);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## Q\n### changed (~)\n~ Q-01\n  hypothesis: \"3 prose lines\" -> \"1 prose lines\"\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## Q\n### changed (~)\n~ Q-01\n  fields.hypothesis: [\"l1\",\"l2\",\"l3\"] -> [\"l1\"]\n\n";
     assert_eq!(got, want);
 }
 
@@ -385,7 +463,7 @@ fn reflist_snap_sorted_and_empty() {
     put(&mut ref_st, y1);
     put(&mut wt_st, y2);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## Y\n### changed (~)\n~ Y-01\n  tags: \"alpha,beta\" -> \"(empty)\"\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## Y\n### changed (~)\n~ Y-01\n  fields.tags: [\"beta\",\"alpha\"] -> null\n\n";
     assert_eq!(got, want);
 }
 
@@ -443,6 +521,6 @@ fn repr_escapes_in_single_snap() {
     put(&mut ref_st, wa);
     put(&mut wt_st, wb);
     let got = print_lock_structural_diff("HEAD", &ref_st, &wt_st);
-    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## W\n### changed (~)\n~ W-01\n  theme: \"a\\\"b\\\\c\" -> \"c\\$d\\ne\"\n\n";
+    let want = "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## W\n### changed (~)\n~ W-01\n  fields.theme: \"a\\\"b\\\\c\" -> \"c$d\\ne\"\n\n";
     assert_eq!(got, want);
 }

@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:e55d1f5ae72a42979e04f31f5c1cccee720a1fea9762778d9eee0ce90db4f394
+# checksum: sha256:59aab1b1d0c31ebce472fb492de5afe6df716f4b23ac5f9783151d3839023fbc
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1147,7 +1147,7 @@ w W-256 type=feature status=done cynefin=clear t_created=2026-12-07T11:46:55Z t_
   why:
     | Follow-up refinement of the verified canonical result contract; fitness remains neutral.
 
-w W-257 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T11:47:58Z "Replace diff detail lines with typed changes"
+w W-257 type=feature status=done cynefin=complicated t_created=2026-12-07T11:46:56Z t_updated=2026-12-07T14:22:01Z "Replace diff detail lines with typed changes"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/lockdiff.rs, packages/core/tests, packages/grove/src/lockdiff.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests, docs/specification.md
@@ -1161,6 +1161,11 @@ w W-257 type=feature status=ready cynefin=complicated t_created=2026-12-07T11:46
   evidence_strategy:
     | Construct before and after locks covering each scalar, attribute add/remove/change, prose, reference-list, single, and fitness field change plus multiple simultaneous ordered changes.
     | Assert no derived header, generic attribute summary, line-count summary, quoting artifact, or detail_lines remains; compare Rust and Julia JSON and NestedText bytes and run all project-wide checks.
+  evidence:
+    | AC 1: Rust and Julia lockdiff regressions confirmed changed nodes contain only `id` and ordered typed `changes`, each change contains exactly `path`, `before`, and `after`, and `detail_lines` is absent from JSON and NestedText.
+    | AC 2: Rust and Julia regressions confirmed deterministic canonical scalar, individual attribute, and authored-field paths with typed values and null for absence.
+    | AC 3: Full Rust and Julia suites confirmed stable node and edge additions/removals, semantic-change detection, baseline handling, path ordering, and no-change behavior; 38 Julia conformance scenarios replayed byte-identically.
+    | AC 4: Full Rust and Julia suites, MCP schema tests, Clippy, formatting, diff, Rust/Julia parity, and Grove integrity checks passed; the previously failing session-lock tests passed.
   plan:
     | Replace formatted change descriptions with shared typed extraction rules, project them into command data in Rust and Julia, and migrate specification and fixtures.
   why:

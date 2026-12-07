@@ -5,6 +5,7 @@ use crate::diagnostic_code::Code;
 use crate::execution_context::CommandContext;
 use crate::field::{field_form, field_order, FieldValue, Form};
 use crate::gitutil::{git_repository_root, git_show_path, read_worktree_lock_text};
+use crate::json_emit::emit_jval;
 use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
 use crate::kind::Kind;
@@ -16,6 +17,31 @@ use crate::state_view::StateView;
 use std::collections::{BTreeMap, BTreeSet};
 
 type EdgeKey = (String, String, String);
+
+struct NodeChange {
+    path: String,
+    before: JVal,
+    after: JVal,
+}
+
+impl NodeChange {
+    fn into_jval(self) -> JVal {
+        JVal::Obj(JuliaDictStorage::from_pairs(vec![
+            ("path".to_string(), JVal::Str(self.path)),
+            ("before".to_string(), self.before),
+            ("after".to_string(), self.after),
+        ]))
+    }
+
+    fn describe(&self) -> String {
+        format!(
+            "  {}: {} -> {}",
+            self.path,
+            emit_jval(&self.before),
+            emit_jval(&self.after)
+        )
+    }
+}
 
 fn edge_multiset_counts(st: &StateView) -> BTreeMap<EdgeKey, i64> {
     let mut d: BTreeMap<EdgeKey, i64> = BTreeMap::new();
@@ -101,51 +127,6 @@ fn node_semantically_equal(a: &NodeRecord, b: &NodeRecord) -> bool {
             .all(|fname| field_semantically_equal(a.kind, fname, a, b))
 }
 
-fn fmt_fitness_dict(d: &BTreeMap<String, i64>) -> String {
-    if d.is_empty() {
-        return String::new();
-    }
-    d.iter()
-        .map(|(k, v)| format!("{k}={}{v}", if *v >= 0 { "+" } else { "" }))
-        .collect::<Vec<_>>()
-        .join(", ")
-}
-
-fn fmt_single_field(kind: Kind, fname: &str, n: &NodeRecord) -> String {
-    match field_form(kind, fname) {
-        Some(Form::Prose) => {
-            let lines = field_lines(n, fname);
-            if lines.is_empty() {
-                "(empty)".to_string()
-            } else {
-                format!("{} prose lines", lines.len())
-            }
-        }
-        Some(Form::RefList) => {
-            let mut xs = field_lines(n, fname);
-            if xs.is_empty() {
-                "(empty)".to_string()
-            } else {
-                xs.sort();
-                xs.join(",")
-            }
-        }
-        Some(Form::Single) => field_single(n, fname),
-        Some(Form::Fitness) => fmt_fitness_dict(&field_fitness(n, fname)),
-        None => String::new(),
-    }
-}
-
-fn node_field_snap(kind: Kind, n: &NodeRecord, fname: &str) -> String {
-    if !n.data.fields.contains_key(fname) {
-        return match field_form(kind, fname) {
-            Some(Form::Prose) | Some(Form::RefList) => "(empty)".to_string(),
-            _ => String::new(),
-        };
-    }
-    fmt_single_field(kind, fname, n)
-}
-
 fn discrete_header_line(n: &NodeRecord) -> String {
     let mut parts = vec![format!("{} {}", n.kind.as_str(), n.id)];
     match n.kind {
@@ -167,65 +148,105 @@ fn discrete_header_line(n: &NodeRecord) -> String {
     parts.join(" ")
 }
 
-fn julia_repr_str(s: &str) -> String {
-    let chars: Vec<char> = s.chars().collect();
-    let mut out = String::from("\"");
-    for (i, &c) in chars.iter().enumerate() {
-        match c {
-            '"' => out.push_str("\\\""),
-            '\\' => out.push_str("\\\\"),
-            '$' => out.push_str("\\$"),
-            '\0' => {
-                if chars.get(i + 1).is_some_and(|d| d.is_ascii_digit()) {
-                    out.push_str("\\x00");
-                } else {
-                    out.push_str("\\0");
-                }
-            }
-            '\u{07}' => out.push_str("\\a"),
-            '\u{08}' => out.push_str("\\b"),
-            '\t' => out.push_str("\\t"),
-            '\n' => out.push_str("\\n"),
-            '\u{0b}' => out.push_str("\\v"),
-            '\u{0c}' => out.push_str("\\f"),
-            '\r' => out.push_str("\\r"),
-            '\u{1b}' => out.push_str("\\e"),
-            c if (c as u32) < 0x20 || c as u32 == 0x7f => {
-                out.push_str(&format!("\\x{:02x}", c as u32));
-            }
-            c if c.is_control() => {
-                out.push_str(&format!("\\u{:04x}", c as u32));
-            }
-            c => out.push(c),
+fn optional_string(value: &Option<String>) -> JVal {
+    value
+        .as_ref()
+        .map_or(JVal::Null, |value| JVal::Str(value.clone()))
+}
+
+fn field_value(n: &NodeRecord, fname: &str) -> JVal {
+    match n.data.fields.get(fname) {
+        Some(FieldValue::Prose(values)) | Some(FieldValue::RefList(values)) => JVal::Arr(
+            values
+                .iter()
+                .map(|value| JVal::Str(value.clone()))
+                .collect(),
+        ),
+        Some(FieldValue::Single(value)) => JVal::Str(value.clone()),
+        Some(FieldValue::Fitness(values)) => JVal::Obj(JuliaDictStorage::from_pairs(
+            values
+                .iter()
+                .map(|(key, value)| (key.clone(), JVal::Int(*value)))
+                .collect(),
+        )),
+        None => JVal::Null,
+    }
+}
+
+fn push_change(changes: &mut Vec<NodeChange>, path: String, before: JVal, after: JVal) {
+    if before != after {
+        changes.push(NodeChange {
+            path,
+            before,
+            after,
+        });
+    }
+}
+
+fn node_changes(a: &NodeRecord, b: &NodeRecord) -> Vec<NodeChange> {
+    let mut changes = Vec::new();
+    push_change(
+        &mut changes,
+        "title".to_string(),
+        JVal::Str(a.title.clone()),
+        JVal::Str(b.title.clone()),
+    );
+    push_change(
+        &mut changes,
+        "status".to_string(),
+        JVal::Str(a.status.clone()),
+        JVal::Str(b.status.clone()),
+    );
+    push_change(
+        &mut changes,
+        "type".to_string(),
+        optional_string(&a.wtype),
+        optional_string(&b.wtype),
+    );
+    push_change(
+        &mut changes,
+        "cynefin".to_string(),
+        optional_string(&a.cynefin),
+        optional_string(&b.cynefin),
+    );
+    push_change(
+        &mut changes,
+        "archived".to_string(),
+        JVal::Bool(a.archived),
+        JVal::Bool(b.archived),
+    );
+    let attr_keys: BTreeSet<&String> = a.data.attrs.keys().chain(b.data.attrs.keys()).collect();
+    for key in attr_keys {
+        push_change(
+            &mut changes,
+            format!("attrs.{key}"),
+            a.data
+                .attrs
+                .get(key)
+                .map_or(JVal::Null, |value| JVal::Str(value.clone())),
+            b.data
+                .attrs
+                .get(key)
+                .map_or(JVal::Null, |value| JVal::Str(value.clone())),
+        );
+    }
+    for fname in field_order(a.kind) {
+        if !field_semantically_equal(a.kind, fname, a, b) {
+            changes.push(NodeChange {
+                path: format!("fields.{fname}"),
+                before: field_value(a, fname),
+                after: field_value(b, fname),
+            });
         }
     }
-    out.push('"');
-    out
+    changes
 }
 
 fn describe_node_changes(a: &NodeRecord, b: &NodeRecord) -> Vec<String> {
-    let mut out = Vec::new();
-    let na = discrete_header_line(a);
-    let nb = discrete_header_line(b);
-    if na != nb {
-        out.push(format!("  header: {na} -> {nb}"));
-    }
-    if a.data.attrs != b.data.attrs {
-        out.push("  attrs: changed".to_string());
-    }
-    for fname in field_order(a.kind) {
-        if field_semantically_equal(a.kind, fname, a, b) {
-            continue;
-        }
-        let sa = node_field_snap(a.kind, a, fname);
-        let sb = node_field_snap(b.kind, b, fname);
-        out.push(format!(
-            "  {fname}: {} -> {}",
-            julia_repr_str(&sa),
-            julia_repr_str(&sb)
-        ));
-    }
-    out
+    node_changes(a, b)
+        .iter()
+        .map(NodeChange::describe)
+        .collect()
 }
 
 fn kind_ids(st: &StateView, kind: Kind) -> BTreeSet<String> {
@@ -394,11 +415,11 @@ pub fn lock_structural_diff_payload_view(
                         JVal::Obj(JuliaDictStorage::from_pairs(vec![
                             ("id".to_string(), JVal::Str(nw.id.clone())),
                             (
-                                "detail_lines".to_string(),
+                                "changes".to_string(),
                                 JVal::Arr(
-                                    describe_node_changes(nr, nw)
+                                    node_changes(nr, nw)
                                         .into_iter()
-                                        .map(JVal::Str)
+                                        .map(NodeChange::into_jval)
                                         .collect(),
                                 ),
                             ),
@@ -535,4 +556,93 @@ pub fn cmd_diff(_ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Stri
         _ctx.json(),
         OpResult::ok().with_data(CommandValue::dictionary(data)),
     )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Node;
+
+    #[test]
+    fn node_changes_cover_scalars_attributes_and_field_forms_in_order() {
+        let mut before = Node::new(Kind::W, "W-01".to_string());
+        before.title = "before".to_string();
+        before.status = "proposed".to_string();
+        before.wtype = Some("feature".to_string());
+        before.cynefin = Some("clear".to_string());
+        before
+            .attrs
+            .insert("a_changed".to_string(), "before".to_string());
+        before
+            .attrs
+            .insert("a_removed".to_string(), "value".to_string());
+        before.fields.insert(
+            "goals".to_string(),
+            FieldValue::RefList(vec!["G-01".to_string()]),
+        );
+        before
+            .fields
+            .insert("theme".to_string(), FieldValue::Single("theme".to_string()));
+        before.fields.insert(
+            "fitness".to_string(),
+            FieldValue::Fitness(BTreeMap::from([("G-01".to_string(), 1)])),
+        );
+        before.fields.insert(
+            "ac".to_string(),
+            FieldValue::Prose(vec!["before".to_string()]),
+        );
+
+        let mut after = before.clone();
+        after.title = "after".to_string();
+        after.status = "ready".to_string();
+        after.wtype = Some("bug".to_string());
+        after.cynefin = None;
+        after.archived = true;
+        after.attrs.remove("a_removed");
+        after
+            .attrs
+            .insert("a_changed".to_string(), "after".to_string());
+        after
+            .attrs
+            .insert("a_added".to_string(), "value".to_string());
+        after.fields.insert(
+            "goals".to_string(),
+            FieldValue::RefList(vec!["G-02".to_string()]),
+        );
+        after.fields.remove("theme");
+        after.fields.insert(
+            "fitness".to_string(),
+            FieldValue::Fitness(BTreeMap::from([("G-01".to_string(), -1)])),
+        );
+        after.fields.insert(
+            "ac".to_string(),
+            FieldValue::Prose(vec!["after".to_string()]),
+        );
+
+        let changes = node_changes(&before.to_record(), &after.to_record());
+        let paths: Vec<&str> = changes.iter().map(|change| change.path.as_str()).collect();
+        assert_eq!(
+            paths,
+            [
+                "title",
+                "status",
+                "type",
+                "cynefin",
+                "archived",
+                "attrs.a_added",
+                "attrs.a_changed",
+                "attrs.a_removed",
+                "fields.goals",
+                "fields.theme",
+                "fields.fitness",
+                "fields.ac",
+            ]
+        );
+        assert_eq!(changes[5].before, JVal::Null);
+        assert_eq!(changes[7].after, JVal::Null);
+        assert_eq!(changes[9].after, JVal::Null);
+        assert!(changes
+            .iter()
+            .all(|change| change.path != "header" && change.path != "attrs"));
+    }
 }

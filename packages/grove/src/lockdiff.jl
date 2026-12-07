@@ -92,39 +92,6 @@ function node_semantically_equal(a::Node, b::Node)::Bool
             FIELD_ORDER[a.kind])
 end
 
-fmt_fitness_dict(d::Dict{String,Int})::String =
-    isempty(d) ? "" :
-    join([string(k, "=", v >= 0 ? "+" : "", v) for (k, v) in sort(collect(d))], ", ")
-
-function fmt_single_field(kind::Symbol, fname::Symbol, v::Any)::String
-    form = FIELD_CATALOG[(kind, fname)]
-    if form === :prose
-        lines::Vector{String} = v isa AbstractVector ? String.(v) : String[]
-        isempty(lines) ? "(empty)" : string(length(lines), " prose lines")
-    elseif form === :reflist
-        xs::Vector{String} = v isa AbstractVector ? String.(v) : String[]
-        isempty(xs) ? "(empty)" : join(sort(xs; by = id_key), ",")
-    elseif form === :single
-        string(v)::String
-    elseif form === :fitness
-        fmt_fitness_dict(v::Dict{String,Int})
-    else
-        repr(v)
-    end
-end
-
-function node_field_snap(kind::Symbol, fields::Dict{Symbol,Any}, fname::Symbol)::String
-    v = get(fields, fname, nothing)
-    typ = FIELD_CATALOG[(kind, fname)]
-    if v === nothing
-        if typ === :prose || typ === :reflist
-            return "(empty)"
-        end
-        return ""
-    end
-    fmt_single_field(kind, fname, v)
-end
-
 function discrete_header_line(n::Node)::String
     parts = String[]
     push!(parts, "$(n.kind) $(n.id)")
@@ -146,19 +113,59 @@ function discrete_header_line(n::Node)::String
     join(parts, " ")
 end
 
-function describe_node_changes(a::Node, b::Node)::Vector{String}
-    out = String[]
-    na = discrete_header_line(a)
-    nb = discrete_header_line(b)
-    na != nb && push!(out, "  header: $na -> $nb")
-    attrs_semantically_equal(a, b) || push!(out, "  attrs: changed")
+function field_change_value(n::Node, fname::Symbol)::Any
+    haskey(n.fields, fname) || return nothing
+    form = FIELD_CATALOG[(n.kind, fname)]
+    value = n.fields[fname]
+    if form === :prose || form === :reflist
+        return String.(value)
+    elseif form === :single
+        return String(value)
+    elseif form === :fitness
+        return Dict{String,Int}(String(key) => Int(item) for (key, item) in value)
+    end
+    nothing
+end
+
+function push_node_change!(changes::Vector{Dict{String,Any}}, path::String,
+    before::Any, after::Any)
+    before == after && return
+    push!(changes, Dict{String,Any}(
+        "path" => path,
+        "before" => before,
+        "after" => after,
+    ))
+end
+
+function node_changes(a::Node, b::Node)::Vector{Dict{String,Any}}
+    changes = Dict{String,Any}[]
+    push_node_change!(changes, "title", a.title, b.title)
+    push_node_change!(changes, "status", String(a.status), String(b.status))
+    push_node_change!(changes, "type",
+        a.type === nothing ? nothing : String(a.type),
+        b.type === nothing ? nothing : String(b.type))
+    push_node_change!(changes, "cynefin",
+        a.cynefin === nothing ? nothing : String(a.cynefin),
+        b.cynefin === nothing ? nothing : String(b.cynefin))
+    push_node_change!(changes, "archived", a.archived, b.archived)
+    for key in sort!(collect(union(keys(a.attrs), keys(b.attrs))))
+        push_node_change!(changes, "attrs.$key", get(a.attrs, key, nothing),
+            get(b.attrs, key, nothing))
+    end
     for fname in FIELD_ORDER[a.kind]
         field_semantically_equal(a.kind, fname, a.fields, b.fields) && continue
-        sa = node_field_snap(a.kind, a.fields, fname)
-        sb = node_field_snap(b.kind, b.fields, fname)
-        push!(out, string("  $fname: ", repr(sa), " -> ", repr(sb)))
+        push_node_change!(changes, "fields.$fname",
+            field_change_value(a, fname), field_change_value(b, fname))
     end
-    out
+    changes
+end
+
+function describe_node_changes(a::Node, b::Node)::Vector{String}
+    [
+        string("  ", change["path"], ": ", JSON.json(change["before"]),
+            " -> ", JSON.json(change["after"]))
+        for change in node_changes(a, b)
+    ]
 end
 
 function lock_structural_lines(ref::State, wt::State)::Vector{String}
@@ -263,7 +270,7 @@ function lock_structural_diff_payload(ref::State, wt::State)::Dict{String,Any}
         block["changed"] = [
             Dict{String,Any}(
                 "id" => nw.id,
-                "detail_lines" => describe_node_changes(nr, nw),
+                "changes" => node_changes(nr, nw),
             ) for (nr, nw) in chlines
         ]
         nodes_payload[String(kind)] = block
