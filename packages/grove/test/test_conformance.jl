@@ -1,6 +1,7 @@
 include(joinpath(@__DIR__, "..", "conformance", "run.jl"))
 
-@testset "conformance: corpus replays byte-identical" begin
+@testset "conformance: all 38 scenarios replay byte-identical" begin
+    @test length(Conformance.SCENARIOS) == 38
     @test Conformance.verify_all()
 end
 

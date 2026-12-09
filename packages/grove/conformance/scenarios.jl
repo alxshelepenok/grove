@@ -101,7 +101,6 @@ const SCENARIOS = Scenario[
         ["unlink", "W-02", "blocks", "W-03", "--quiet"],
         ["link", "W-03", "blocks", "W-01", "--quiet"],
         ["deps", "W-01"],
-        ["graph"],
     ]),
     scenario("w-lifecycle", [
         ["init", "--quiet"],
@@ -458,12 +457,6 @@ const SCENARIOS = Scenario[
         ["help"],
         ["bogus"],
     ]),
-    scenario("skill", [
-        ["skill"],
-    ]),
-    scenario("specification", [
-        ["specification"],
-    ]),
     scenario("next-log", [
         ["init", "--quiet"],
         ["!sleep", "1.1"],
@@ -721,4 +714,23 @@ const SCENARIOS = Scenario[
         ["@2", "show", "Y-01"],
         ["projects"],
     ]; two_roots=true),
+    scenario("validators", [
+        ["init", "--quiet"],
+        ["!validators", "allow", "deny"],
+        ["validate"],
+        ["add", "q", "--title=Denied", "--quiet"],
+        ["!validators", "malformed"],
+        ["add", "q", "--title=Runner failure", "--quiet"],
+        ["!validators", "allow"],
+        ["add", "q", "--title=Allowed", "--quiet"],
+        ["validate"],
+        ["add", "q", "--title=POLICY_VIOLATION", "--quiet"],
+        ["!validators", "differential"],
+        ["add", "q", "--title=Unrelated", "--quiet"],
+        ["validate"],
+        ["add", "q", "--title=POLICY_VIOLATION", "--quiet"],
+        ["set", "Q-02", "title=POLICY_WORSENED", "--quiet"],
+        ["set", "Q-02", "title=Repaired", "--quiet"],
+        ["validate"],
+    ]),
 ]

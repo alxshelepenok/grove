@@ -1,0 +1,205 @@
+{
+  "name": "validators",
+  "steps": [
+    {
+      "args": [
+        "init",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "allow",
+        "deny"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 3,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: allow\n        Details: []\n    -\n        Name: validator-2\n        Status: deny\n        Details:\n            -\n                Text: policy violation\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Denied",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: allow\n        Details: []\n    -\n        Name: validator-2\n        Status: deny\n        Details:\n            -\n                Text: policy violation\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: external validator denied candidate\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "malformed"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Runner failure",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: error\n        Details: []\nDiagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: external validator execution failed\n        Details:\n            Validator: validator-1\n            Reason: invalid result JSON: Unexpected end of input Line: 0 Around: ...{... ^\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "!validators",
+        "allow"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
+      "journal": ""
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Allowed",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "ID: Q-01\nKind: q\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: allow\n        Details: []\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=POLICY_VIOLATION",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "ID: Q-02\nKind: q\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "!validators",
+        "differential"
+      ],
+      "exit": 0,
+      "stdout": "",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=Unrelated",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "ID: Q-03\nKind: q\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 3,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: deny\n        Details:\n            -\n                Text: policy violation\n                Details:\n                    Severity: low\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "add",
+        "q",
+        "--title=POLICY_VIOLATION",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: deny\n        Details:\n            -\n                Text: policy violation\n                Details:\n                    Severity: low\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: external validator denied candidate\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "set",
+        "Q-02",
+        "title=POLICY_WORSENED",
+        "--quiet"
+      ],
+      "exit": 1,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: deny\n        Details:\n            -\n                Text: policy violation\n                Details:\n                    Severity: high\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: external validator denied candidate\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"POLICY_VIOLATION\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n"
+    },
+    {
+      "args": [
+        "set",
+        "Q-02",
+        "title=Repaired",
+        "--quiet"
+      ],
+      "exit": 0,
+      "stdout": "ID: Q-02\nKey: title\nValue: Repaired\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Repaired\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"old\":\"POLICY_VIOLATION\",\"op\":\"set_title\"}}\n"
+    },
+    {
+      "args": [
+        "validate"
+      ],
+      "exit": 0,
+      "stdout": "Validators:\n    -\n        Name: validator-1\n        Status: allow\n        Details: []\n",
+      "stderr": "",
+      "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nq Q-01 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Allowed\"\n\nq Q-02 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Repaired\"\n\nq Q-03 status=open cynefin=complicated t_created=<ts> t_updated=<ts> \"Unrelated\"\n",
+      "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-03\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-02\",\"old\":\"POLICY_VIOLATION\",\"op\":\"set_title\"}}\n"
+    }
+  ]
+}

@@ -6,7 +6,7 @@ use std::collections::BTreeMap;
 pub fn corpus_json(name: &str) -> serde_json::Value {
     let p = format!("../grove/conformance/corpus/{name}.json");
     let text = std::fs::read_to_string(&p)
-        .or_else(|_| std::fs::read_to_string(format!("tests/fixtures/wave2b/{name}.json")))
+        .or_else(|_| std::fs::read_to_string(format!("tests/fixtures/{name}.json")))
         .unwrap_or_else(|_| panic!("corpus fixture not found: {name}"));
     serde_json::from_str(&text).unwrap()
 }

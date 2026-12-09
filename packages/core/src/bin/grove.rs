@@ -7,9 +7,11 @@ fn main() {
     let mut out = stdout.lock();
     let _ = out.write_all(r.out.as_bytes());
     let _ = out.flush();
-    let stderr = std::io::stderr();
-    let mut err = stderr.lock();
-    let _ = err.write_all(r.err_rendered(false).as_bytes());
-    let _ = err.flush();
+    if r.data.is_none() {
+        let stderr = std::io::stderr();
+        let mut err = stderr.lock();
+        let _ = err.write_all(r.err_rendered(false).as_bytes());
+        let _ = err.flush();
+    }
     std::process::exit(r.code);
 }

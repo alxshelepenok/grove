@@ -1,4 +1,4 @@
-@testset "goal: notes distill deferred marker suppresses verification nag" begin
+@testset "Goal: notes distill deferred marker suppresses verification nag" begin
     g = M.Node(:g, "G-01"; title="t", status=:unverified)
     @test !M.goal_notes_distill_deferred(g)
     g.fields[:notes] = ["no marker"]

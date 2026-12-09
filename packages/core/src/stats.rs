@@ -1,20 +1,37 @@
 use crate::archive::exclusive_archive_ids;
-use crate::cli::{json_cli_out, load, CliCtx};
+use crate::cli::load;
+use crate::command_result::CommandValue;
+use crate::execution_context::CommandContext;
 use crate::journal::{journal_apply_inverse, journal_read_nonempty_pairs, journal_record_mutation};
-use crate::json::{julia_float_repr, julia_num_repr, julia_round_digits2, JVal, Json, JuliaDict};
-use crate::model::{Kind, State};
+use crate::json_number::{julia_float_repr, julia_num_repr, julia_round_digits2};
+use crate::json_parse::Json;
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::ops::complete_op_result;
 use crate::ops::OpResult;
 use crate::render::content_health_sums;
+use crate::state::State;
 use crate::status::listnodes;
 use crate::times::{format_unix_utc, parse_rfc3339_utc_second, utc_stamp_second};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct StatsOut {
-    pub payload: JuliaDict,
+    pub payload: JuliaDictStorage<JVal>,
     pub text: String,
 }
 
+pub type DorStats = (
+    i64,
+    JuliaDictStorage<JVal>,
+    Vec<(String, i64)>,
+    i64,
+    i64,
+    JVal,
+);
+
 pub type StatsIntervals = BTreeMap<String, Vec<(Option<i64>, i64, String)>>;
+pub type CycleTimeRow = (String, i64, f64, f64, f64);
 
 const STATS_STATUS_OPS: [&str; 3] = [
     "set_status_plain",
@@ -40,7 +57,7 @@ fn inv_obj(rec: &Json) -> Option<&Json> {
     }
 }
 
-pub fn stats_median(xs: &mut Vec<f64>) -> f64 {
+pub fn stats_median(xs: &mut [f64]) -> f64 {
     xs.sort_by(|a, b| a.total_cmp(b));
     let n = xs.len();
     if n % 2 == 1 {
@@ -119,7 +136,7 @@ pub fn stats_intervals(st: &State, recs: &[Json], now_dt: i64) -> StatsIntervals
 pub fn stats_cycle_time(
     st: &State,
     ivals: &StatsIntervals,
-) -> (JuliaDict, Vec<i64>, Vec<(String, i64, f64, f64, f64)>) {
+) -> (JuliaDictStorage<JVal>, Vec<i64>, Vec<CycleTimeRow>) {
     let mut order: Vec<String> = Vec::new();
     let mut by_class: BTreeMap<String, Vec<i64>> = BTreeMap::new();
     let mut all_seconds: Vec<i64> = Vec::new();
@@ -151,7 +168,7 @@ pub fn stats_cycle_time(
         by_class.entry(cls).or_default().push(secs);
         all_seconds.push(secs);
     }
-    let mut classes = JuliaDict::new();
+    let mut classes = JuliaDictStorage::new();
     let mut rows: Vec<(String, i64, f64, f64, f64)> = Vec::new();
     for cls in &order {
         let secs = &by_class[cls];
@@ -163,7 +180,7 @@ pub fn stats_cycle_time(
         rows.push((cls.clone(), n, mean, median, max));
         classes.insert(
             cls.clone(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("n".to_string(), JVal::Int(n)),
                 ("mean_hours".to_string(), JVal::Float(mean)),
                 ("median_hours".to_string(), JVal::Float(median)),
@@ -174,11 +191,7 @@ pub fn stats_cycle_time(
     (classes, all_seconds, rows)
 }
 
-pub fn stats_dor(
-    st: &State,
-    recs: &[Json],
-    ivals: &StatsIntervals,
-) -> (i64, JuliaDict, Vec<(String, i64)>, i64, i64, JVal) {
+pub fn stats_dor(st: &State, recs: &[Json], ivals: &StatsIntervals) -> DorStats {
     let mut total = 0i64;
     let mut order: Vec<String> = Vec::new();
     let mut counts: BTreeMap<String, i64> = BTreeMap::new();
@@ -200,7 +213,7 @@ pub fn stats_dor(
             reject_ts.entry(id).or_default().push(ts);
         }
     }
-    let mut per_node = JuliaDict::new();
+    let mut per_node = JuliaDictStorage::new();
     for id in &order {
         per_node.insert(id.clone(), JVal::Int(counts[id]));
     }
@@ -311,7 +324,7 @@ pub fn stats_discovery(
             }
             _ => JVal::Null,
         };
-        gates.push(JVal::Obj(JuliaDict::from_pairs(vec![
+        gates.push(JVal::Obj(JuliaDictStorage::from_pairs(vec![
             ("ts".to_string(), JVal::Str(jstr(rec, "ts"))),
             (
                 "tw".to_string(),
@@ -391,7 +404,7 @@ pub fn stats_sessions(recs: &[Json]) -> (Vec<(String, i64)>, JVal, JVal, JVal) {
     (rows, JVal::Float(mean), JVal::Float(median), JVal::Int(max))
 }
 
-fn stats_hours_summary(hrs: &[f64]) -> JuliaDict {
+fn stats_hours_summary(hrs: &[f64]) -> JuliaDictStorage<JVal> {
     let (mean, median, max) = if hrs.is_empty() {
         (JVal::Null, JVal::Null, JVal::Null)
     } else {
@@ -401,7 +414,7 @@ fn stats_hours_summary(hrs: &[f64]) -> JuliaDict {
         let max = hrs.iter().copied().fold(f64::NEG_INFINITY, f64::max);
         (JVal::Float(mean), JVal::Float(median), JVal::Float(max))
     };
-    JuliaDict::from_pairs(vec![
+    JuliaDictStorage::from_pairs(vec![
         ("n".to_string(), JVal::Int(hrs.len() as i64)),
         ("mean_hours".to_string(), mean),
         ("median_hours".to_string(), median),
@@ -488,7 +501,7 @@ pub fn stats_post_approval_invalidation(st: &State, ivals: &StatsIntervals) -> (
     (invalidated, ever_validated, rate)
 }
 
-pub fn stats_rework(st: &State, reject_per_node: &BTreeMap<String, i64>) -> JuliaDict {
+pub fn stats_rework(st: &State, reject_per_node: &BTreeMap<String, i64>) -> JuliaDictStorage<JVal> {
     let mut covered_surfaces: BTreeSet<String> = BTreeSet::new();
     for y in listnodes(st, Kind::Y, false) {
         if y.status != "active" {
@@ -498,7 +511,7 @@ pub fn stats_rework(st: &State, reject_per_node: &BTreeMap<String, i64>) -> Juli
             covered_surfaces.insert(s);
         }
     }
-    let mut out = JuliaDict::new();
+    let mut out = JuliaDictStorage::new();
     for (key, want_covered) in [("covered", true), ("uncovered", false)] {
         let mut rows: Vec<(String, i64)> = Vec::new();
         for w in listnodes(st, Kind::W, true) {
@@ -521,7 +534,7 @@ pub fn stats_rework(st: &State, reject_per_node: &BTreeMap<String, i64>) -> Juli
         let per_w: Vec<JVal> = rows
             .iter()
             .map(|(id, r)| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(id.clone())),
                     ("rejects".to_string(), JVal::Int(*r)),
                 ]))
@@ -529,7 +542,7 @@ pub fn stats_rework(st: &State, reject_per_node: &BTreeMap<String, i64>) -> Juli
             .collect();
         out.insert(
             key.to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("w".to_string(), JVal::Int(rows.len() as i64)),
                 ("rejects".to_string(), JVal::Int(total)),
                 ("mean_rejects".to_string(), mean),
@@ -595,7 +608,7 @@ pub fn stats_distill_yield(st: &State, recs: &[Json]) -> (i64, i64, i64, Vec<JVa
                 none += 1;
                 "none"
             };
-            entries.push(JVal::Obj(JuliaDict::from_pairs(vec![
+            entries.push(JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("goal".to_string(), JVal::Str(g.id.clone())),
                 ("status".to_string(), JVal::Str(status.to_string())),
                 (
@@ -730,7 +743,7 @@ pub fn stats_surprise_series(
         };
         cv.push((ts, *c));
     }
-    cv.sort_by(|a, b| a.0.cmp(&b.0));
+    cv.sort_by_key(|entry| entry.0);
     let mut dones: Vec<(String, i64)> = Vec::new();
     for n in listnodes(st, Kind::W, true) {
         for (start, _, status) in &ivals[&n.id] {
@@ -755,7 +768,7 @@ pub fn stats_surprise_series(
             }
             c = *cc;
         }
-        out.push(JVal::Obj(JuliaDict::from_pairs(vec![
+        out.push(JVal::Obj(JuliaDictStorage::from_pairs(vec![
             ("id".to_string(), JVal::Str(wid.clone())),
             ("ts".to_string(), JVal::Str(format_unix_utc(*ts))),
             ("delta".to_string(), JVal::Int(delta)),
@@ -798,7 +811,7 @@ pub fn stats_fmt_num(v: &JVal) -> String {
     }
 }
 
-fn dget<'a>(d: &'a JuliaDict, key: &str) -> &'a JVal {
+fn dget<'a>(d: &'a JuliaDictStorage<JVal>, key: &str) -> &'a JVal {
     d.iter_pairs()
         .find(|(k, _)| k == key)
         .map(|(_, v)| v)
@@ -837,7 +850,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
     let session_entries: Vec<JVal> = session_rows
         .iter()
         .map(|(t, c)| {
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("session".to_string(), JVal::Str(t.clone())),
                 ("commands".to_string(), JVal::Int(*c)),
             ]))
@@ -1039,13 +1052,13 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         text.push_str(&format!("  first: {} C={} V={}\n", f.0, f.1, f.2));
         text.push_str(&format!("  last:  {} C={} V={}\n", l.0, l.1, l.2));
     }
-    let payload = JuliaDict::from_pairs(vec![
+    let payload = JuliaDictStorage::from_pairs(vec![
         ("command".to_string(), JVal::Str("stats".to_string())),
         ("records".to_string(), JVal::Int(recs.len() as i64)),
         ("mutations".to_string(), JVal::Int(mutations)),
         (
             "cycle_time".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("by_cynefin".to_string(), JVal::Obj(cycle_classes)),
                 (
                     "durations_seconds".to_string(),
@@ -1055,7 +1068,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ),
         (
             "dor".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("reject_events".to_string(), JVal::Int(reject_total)),
                 ("reject_per_node".to_string(), JVal::Obj(reject_per_node)),
                 ("progress_entries".to_string(), JVal::Int(progress_entries)),
@@ -1063,7 +1076,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
                 ("first_pass_rate".to_string(), rate),
                 (
                     "first_pass_split".to_string(),
-                    JVal::Obj(JuliaDict::from_pairs(vec![
+                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
                         ("no_reject".to_string(), JVal::Int(split_no_reject)),
                         (
                             "reject_discovery".to_string(),
@@ -1077,7 +1090,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ),
         (
             "bets".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("validated".to_string(), JVal::Int(bet_validated)),
                 (
                     "invalidated_acceptable".to_string(),
@@ -1089,7 +1102,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ),
         (
             "discovery".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("stale_entries".to_string(), JVal::Int(stale_entries)),
                 ("revalidations".to_string(), JVal::Int(revalidations)),
                 ("gate_runs".to_string(), JVal::Int(gate_runs)),
@@ -1107,7 +1120,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ("gates".to_string(), JVal::Arr(gates)),
         (
             "undo".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("undo_events".to_string(), JVal::Int(undo_events)),
                 ("undone_steps".to_string(), JVal::Int(undone_steps)),
                 ("undos_per_100_mutations".to_string(), undos_per_100),
@@ -1115,10 +1128,10 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ),
         (
             "audit".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 (
                     "sessions".to_string(),
-                    JVal::Obj(JuliaDict::from_pairs(vec![
+                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
                         ("count".to_string(), JVal::Int(session_entries.len() as i64)),
                         ("per_session".to_string(), JVal::Arr(session_entries)),
                         ("mean".to_string(), session_mean),
@@ -1128,7 +1141,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
                 ),
                 (
                     "checkpoint_latency".to_string(),
-                    JVal::Obj(JuliaDict::from_pairs(vec![
+                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
                         ("dor".to_string(), JVal::Obj(latency_dor_summary)),
                         (
                             "discovery".to_string(),
@@ -1138,7 +1151,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
                 ),
                 (
                     "post_approval_invalidation".to_string(),
-                    JVal::Obj(JuliaDict::from_pairs(vec![
+                    JVal::Obj(JuliaDictStorage::from_pairs(vec![
                         ("invalidated".to_string(), JVal::Int(pai_invalidated)),
                         ("ever_validated".to_string(), JVal::Int(pai_ever)),
                         ("rate".to_string(), pai_rate),
@@ -1149,7 +1162,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ("rework".to_string(), JVal::Obj(rework)),
         (
             "distill_yield".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("goals_with_real".to_string(), JVal::Int(yield_real)),
                 ("goals_null_attested".to_string(), JVal::Int(yield_null)),
                 ("goals_without".to_string(), JVal::Int(yield_none)),
@@ -1158,7 +1171,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
         ),
         (
             "surprise".to_string(),
-            JVal::Obj(JuliaDict::from_pairs(vec![
+            JVal::Obj(JuliaDictStorage::from_pairs(vec![
                 ("total".to_string(), JVal::Int(surprise_total)),
                 ("done_w".to_string(), JVal::Int(done_w)),
                 ("per_done".to_string(), per_done),
@@ -1171,7 +1184,7 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
                 series
                     .iter()
                     .map(|(ts, c, v)| {
-                        JVal::Obj(JuliaDict::from_pairs(vec![
+                        JVal::Obj(JuliaDictStorage::from_pairs(vec![
                             ("ts".to_string(), JVal::Str(ts.clone())),
                             ("c".to_string(), JVal::Int(*c)),
                             ("v".to_string(), JVal::Int(*v)),
@@ -1185,18 +1198,22 @@ pub fn compute_stats(st: &State, recs: &[Json], now_ts: &str) -> StatsOut {
     StatsOut { payload, text }
 }
 
-pub fn cmd_stats(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_stats(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
     let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let (_, recs) = journal_read_nonempty_pairs(&ctx.journalpath());
     let out = compute_stats(&st, &recs, &utc_stamp_second());
-    let mut r = OpResult::ok();
-    r.out = if ctx.json {
-        json_cli_out(out.payload)
-    } else {
-        out.text
-    };
-    r
+    complete_op_result(
+        "stats",
+        ctx.json(),
+        OpResult::ok().with_data(CommandValue::dictionary(
+            out.payload
+                .iter_pairs()
+                .filter(|(key, _)| key.as_str() != "command")
+                .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+                .collect(),
+        )),
+    )
 }

@@ -10,6 +10,18 @@ permissions:
   contents: read
 
 jobs:
+  validator-native:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, macos-15-intel]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+
+      - name: External validator lifecycle tests
+        run: cargo test -p grove-core --test validator_external_tests --locked -- --test-threads=1
+
   cargo-test:
     runs-on: ubuntu-latest
     steps:

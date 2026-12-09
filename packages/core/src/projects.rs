@@ -1,15 +1,23 @@
-use crate::cli::{abspath, journal_session_token, json_cli_out, load, persist, CliCtx};
-use crate::ids::next_id;
+use crate::api_compat::new_node;
+use crate::api_compat::next_id;
+use crate::api_compat::stamp_new_node;
+use crate::cli::{journal_session_token, json_cli_out, load};
+use crate::command_result::CommandValue;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
 use crate::journal::{jinv_rm_node, stamp_journal_session, wrap_journal_record};
-use crate::json::{JVal, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{Kind, Node};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_GUARD, EXIT_NOTFOUND};
 use crate::renumber::glossary_terms;
 use crate::status::listnodes;
-use crate::times::{stamp_new_node, utc_stamp_second};
+use crate::times::utc_stamp_second;
 use crate::toml::{parse_line, Line, TomlVal, REGISTRY_LINE_POLICY};
-use std::io::Write;
+use crate::NodeProjection;
+use crate::{abspath, CliCtx};
 use std::path::{Path, PathBuf};
 
 #[derive(Clone, Debug)]
@@ -331,7 +339,11 @@ pub fn resolve_root(
     }
 }
 
-pub fn cmd_projects(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_projects(
+    ctx: &impl CommandContext,
+    _pos: &[String],
+    _kw: &[(String, String)],
+) -> OpResult {
     let rp = registry_path();
     let mut r = OpResult::ok();
     let reg = match registry_load(&rp) {
@@ -345,29 +357,25 @@ pub fn cmd_projects(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> 
             Vec::new()
         }
     };
-    if ctx.json {
-        let entries: Vec<JVal> = reg
-            .iter()
-            .map(|e| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
-                    ("name".to_string(), JVal::Str(e.name.clone())),
-                    ("path".to_string(), JVal::Str(e.path.clone())),
-                    ("created".to_string(), JVal::Str(e.created.clone())),
-                    ("last_opened".to_string(), JVal::Str(e.last_opened.clone())),
-                ]))
-            })
-            .collect();
-        r.out.push_str(&json_cli_out(JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("projects".to_string())),
-            ("projects".to_string(), JVal::Arr(entries)),
-        ])));
-        return r;
-    }
-    for e in &reg {
-        r.out
-            .push_str(&format!("{}\t{}\t{}\n", e.name, e.path, e.last_opened));
-    }
-    r
+    let entries = reg
+        .into_iter()
+        .map(|entry| {
+            CommandValue::dictionary(vec![
+                ("name".to_string(), CommandValue::String(entry.name)),
+                ("path".to_string(), CommandValue::String(entry.path)),
+                ("created".to_string(), CommandValue::String(entry.created)),
+                (
+                    "last_opened".to_string(),
+                    CommandValue::String(entry.last_opened),
+                ),
+            ])
+        })
+        .collect();
+    r.data = Some(Box::new(CommandValue::dictionary(vec![(
+        "rows".to_string(),
+        CommandValue::List(entries),
+    )])));
+    complete_op_result("projects", ctx.json(), r)
 }
 
 pub fn cmd_promote(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
@@ -383,11 +391,104 @@ pub fn cmd_promote(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
         );
     }
     let to = to.unwrap_or("");
+    if crate::session_lock::session_locks_enabled() && crate::transaction::recovery_pending(ctx) {
+        let recovered =
+            crate::session_lock::with_session_exclusive(ctx, || match crate::transaction::recover(
+                ctx,
+            ) {
+                Ok(()) => OpResult::ok(),
+                Err(diag) => OpResult::fail_diag(EXIT_ERR, diag),
+            });
+        match recovered {
+            Ok((result, _)) if result.code == 0 => {}
+            Ok((result, _)) => return result,
+            Err(timeout) => return OpResult::fail_diag(EXIT_GUARD, timeout.diag),
+        }
+    }
+    let initial = match load(ctx, true) {
+        Ok(state) => state,
+        Err(error) => return error,
+    };
+    let Some(source) = initial.nodes.get(&id) else {
+        return OpResult::fail_diag(
+            EXIT_NOTFOUND,
+            Diagnostic::error(Code::Interface, &format!("not found {id}")),
+        );
+    };
+    if source.kind != Kind::Y {
+        return OpResult::fail_diag(
+            EXIT_ERR,
+            Diagnostic::error(
+                Code::Interface,
+                &format!("{} is kind {}, not y", id, source.kind.as_str()),
+            ),
+        );
+    }
+    let target_root = match resolve_project_target(to) {
+        Ok(p) => p,
+        Err(d) => return OpResult::fail_diag(EXIT_NOTFOUND, d),
+    };
+    if abspath(&target_root) == abspath(ctx.root()) {
+        return OpResult::fail_diag(
+            EXIT_ERR,
+            Diagnostic::error(Code::Interface, "target is the source project"),
+        );
+    }
+    let mut tctx = CliCtx::new(target_root.clone());
+    tctx.quiet = ctx.quiet();
+    tctx.json = ctx.json();
+    tctx.no_render = ctx.no_render();
+    if !crate::session_lock::session_locks_enabled() {
+        return promote_locked(ctx, &id, &tctx, &target_root);
+    }
+    match crate::session_lock::with_session_exclusive_many(&[ctx.clone(), tctx.clone()], || {
+        promote_locked(ctx, &id, &tctx, &target_root)
+    }) {
+        Ok((mut r, warnings)) => {
+            let mut pre = warnings;
+            pre.append(&mut r.diags);
+            r.diags = pre;
+            r
+        }
+        Err(t) => {
+            let mut diags = t.warnings;
+            diags.push(t.diag);
+            OpResult {
+                code: EXIT_GUARD,
+                out: String::new(),
+                diags,
+                raw_err: String::new(),
+                journal: Vec::new(),
+                data: None,
+            }
+        }
+    }
+}
+
+fn promote_locked(ctx: &CliCtx, id: &str, tctx: &CliCtx, target_root: &str) -> OpResult {
+    for candidate in [ctx, tctx] {
+        if let Err(diag) = crate::transaction::recover(candidate) {
+            return OpResult::fail_diag(EXIT_ERR, diag);
+        }
+    }
+    if !tctx.lockpath().is_file() {
+        return OpResult::fail_diag(
+            EXIT_ERR,
+            Diagnostic::error_details(
+                Code::System,
+                "target lock is absent, initialize the target project first",
+                vec![
+                    ("path".to_string(), tctx.lockpath().display().to_string()),
+                    ("root".to_string(), target_root.to_string()),
+                ],
+            ),
+        );
+    }
     let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
-    let Some(src) = st.nodes.get(&id) else {
+    let Some(src) = st.nodes.get(id) else {
         return OpResult::fail_diag(
             EXIT_NOTFOUND,
             Diagnostic::error(Code::Interface, &format!("not found {id}")),
@@ -402,69 +503,22 @@ pub fn cmd_promote(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
             ),
         );
     }
-    let target_root = match resolve_project_target(to) {
-        Ok(p) => p,
-        Err(d) => return OpResult::fail_diag(EXIT_NOTFOUND, d),
-    };
-    if abspath(&target_root) == abspath(&ctx.root) {
-        return OpResult::fail_diag(
-            EXIT_ERR,
-            Diagnostic::error(Code::Interface, "target is the source project"),
-        );
-    }
-    let tctx = CliCtx {
-        root: target_root.clone(),
-        quiet: ctx.quiet,
-        json: ctx.json,
-        no_render: ctx.no_render,
-    };
-    if !tctx.lockpath().is_file() {
-        return OpResult::fail_diag(
-            EXIT_ERR,
-            Diagnostic::error_details(
-                Code::System,
-                "target lock is absent, initialize the target project first",
-                vec![
-                    ("path".to_string(), tctx.lockpath().display().to_string()),
-                    ("root".to_string(), target_root),
-                ],
-            ),
-        );
-    }
-    if !crate::session_lock::session_locks_enabled() {
-        return promote_into_target(ctx, src, &tctx);
-    }
-    match crate::session_lock::with_session_exclusive(&tctx, || {
-        promote_into_target(ctx, src, &tctx)
-    }) {
-        Ok((mut r, warnings)) => {
-            let mut pre = warnings;
-            pre.extend(r.diags.drain(..));
-            r.diags = pre;
-            r
-        }
-        Err(t) => {
-            let mut diags = t.warnings;
-            diags.push(t.diag);
-            OpResult {
-                code: EXIT_GUARD,
-                out: String::new(),
-                diags,
-                raw_err: String::new(),
-                journal: Vec::new(),
-            }
-        }
-    }
+    promote_into_target(ctx, src, tctx)
 }
 
-fn promote_into_target(sctx: &CliCtx, src: &Node, tctx: &CliCtx) -> OpResult {
+fn promote_into_target(
+    sctx: &impl CommandContext,
+    source: &impl NodeProjection,
+    tctx: &impl CommandContext,
+) -> OpResult {
+    let src = source.node_record();
     let mut tst = match load(tctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let reg = registry_load(&registry_path()).unwrap_or_default();
-    let origin_project = registry_name_for_path(&reg, &sctx.root)
-        .unwrap_or_else(|| basename_normpath(&abspath(&sctx.root)));
+    let origin_project = registry_name_for_path(&reg, sctx.root())
+        .unwrap_or_else(|| basename_normpath(&abspath(sctx.root())));
     let origin_id = src.id.clone();
     for x in listnodes(&tst, Kind::Y, false) {
         if x.attr("origin_project") == origin_project && x.attr("origin_id") == origin_id {
@@ -475,7 +529,7 @@ fn promote_into_target(sctx: &CliCtx, src: &Node, tctx: &CliCtx) -> OpResult {
         }
     }
     let nid = next_id(&mut tst, Kind::Y);
-    let mut n = Node::new(Kind::Y, nid.clone());
+    let mut n = new_node(Kind::Y, nid.clone());
     n.title = src.title.clone();
     n.status = "proposed".to_string();
     for f in [
@@ -486,7 +540,7 @@ fn promote_into_target(sctx: &CliCtx, src: &Node, tctx: &CliCtx) -> OpResult {
         "skill_updates",
         "glossary_updates",
     ] {
-        if let Some(v) = src.fields.get(f) {
+        if let Some(v) = src.data.fields.get(f) {
             n.fields.insert(f.to_string(), v.clone());
         }
     }
@@ -497,53 +551,62 @@ fn promote_into_target(sctx: &CliCtx, src: &Node, tctx: &CliCtx) -> OpResult {
         .insert("origin_version".to_string(), src.attr("t_updated"));
     stamp_new_node(&mut n);
     tst.nodes.insert(nid.clone(), n.clone());
-    promote_glossary_terms(&tctx.glossarypath(), &n.lines("tags"), &origin_project);
-    persist(
+    let glossary = promote_glossary_terms(&tctx.glossarypath(), &n.lines("tags"), &origin_project);
+    let outcome = match crate::cli::persist_managed(
         tctx,
+        "promote",
         &mut tst,
-        Some(&stamp_journal_session(
+        &[stamp_journal_session(
             &wrap_journal_record("promote", jinv_rm_node(&nid)),
             &journal_session_token(tctx, &[]),
-        )),
-    );
-    let mut r = OpResult::ok();
-    if tctx.json {
-        r.out.push_str(&json_cli_out(JuliaDict::from_pairs(vec![
+        )],
+        glossary.as_deref(),
+        None,
+    ) {
+        Ok(value) => value,
+        Err(failure) => return OpResult::fail_transaction(failure),
+    };
+    let mut r = OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(nid.clone())),
+        (
+            "origin_project".to_string(),
+            CommandValue::String(origin_project.clone()),
+        ),
+        (
+            "origin_id".to_string(),
+            CommandValue::String(origin_id.clone()),
+        ),
+    ]));
+    r.diags.extend_from_slice(outcome.diagnostics());
+    if tctx.json() {
+        r.out = json_cli_out(JuliaDictStorage::from_pairs(vec![
             ("command".to_string(), JVal::Str("promote".to_string())),
             ("id".to_string(), JVal::Str(nid)),
             ("origin_project".to_string(), JVal::Str(origin_project)),
             ("origin_id".to_string(), JVal::Str(origin_id)),
-        ])));
+        ]));
     }
     r
 }
 
-fn promote_glossary_terms(gpath: &Path, tags: &[String], origin_project: &str) {
+fn promote_glossary_terms(gpath: &Path, tags: &[String], origin_project: &str) -> Option<String> {
     if tags.is_empty() {
-        return;
+        return None;
     }
-    let text = std::fs::read_to_string(gpath).unwrap_or_default();
+    let mut text = std::fs::read_to_string(gpath).unwrap_or_default();
     let terms = glossary_terms(&text);
     let missing: Vec<&String> = tags
         .iter()
         .filter(|t| !terms.contains(t.as_str()))
         .collect();
     if missing.is_empty() {
-        return;
+        return None;
     }
-    if !gpath.is_file() {
-        if let Some(d) = gpath.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        let _ = std::fs::write(gpath, "| Term | Meaning |\n| --- | --- |\n");
+    if text.is_empty() {
+        text.push_str("| Term | Meaning |\n| --- | --- |\n");
     }
-    let mut lines = String::new();
     for t in missing {
-        lines.push_str(&format!("| {t} | copied from {origin_project} |\n"));
+        text.push_str(&format!("| {t} | copied from {origin_project} |\n"));
     }
-    let _ = std::fs::OpenOptions::new()
-        .create(true)
-        .append(true)
-        .open(gpath)
-        .and_then(|mut f| f.write_all(lines.as_bytes()));
+    Some(text)
 }

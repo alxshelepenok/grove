@@ -6,7 +6,7 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "Rows: []\n",
       "stderr": "",
       "lock": null,
       "journal": null
@@ -20,17 +20,17 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -42,17 +42,17 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -60,10 +60,10 @@
         "--json"
       ],
       "exit": 0,
-      "stdout": "{\"command\":\"projects\",\"projects\":[{\"name\":\"main\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root>\"},{\"name\":\"other\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\",\"path\":\"<root2>\"}]}\n",
+      "stdout": "{\"version\":1,\"command\":\"projects\",\"exitCode\":0,\"data\":{\"rows\":[{\"name\":\"main\",\"path\":\"<root>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"},{\"name\":\"other\",\"path\":\"<root2>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"}]},\"diagnostics\":[]}",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -73,7 +73,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "D-01\n",
+      "stdout": "ID: D-01\nKind: d\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
@@ -88,8 +88,8 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "",
-      "stderr": "error INTERFACE add y, --surface absent requires --why prose\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add y, --surface absent requires --why prose\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -99,8 +99,8 @@
         "Y-01"
       ],
       "exit": 1,
-      "stdout": "",
-      "stderr": "error INTERFACE missing --to=<project>\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: missing --to=<project>\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -111,8 +111,8 @@
         "--to=nowhere"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -123,8 +123,8 @@
         "--to={root}"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -135,10 +135,10 @@
         "Y-01"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -148,8 +148,8 @@
         "--quiet"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -161,8 +161,8 @@
         "--quiet"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"
     },
@@ -173,17 +173,17 @@
         "Y-01"
       ],
       "exit": 5,
-      "stdout": "",
-      "stderr": "error INTERFACE not found Y-01\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: not found Y-01\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
         "projects"
       ],
       "exit": 0,
-      "stdout": "main\t<root>\t<ts>\nother\t<root2>\t<ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"

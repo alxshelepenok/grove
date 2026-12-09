@@ -30,26 +30,20 @@ fn health_tally(
                 *c.entry("b").or_insert(0) += 1;
             }
         }
-        Kind::D => {
-            if n.status == "accepted" {
-                *c.entry("d").or_insert(0) += 1;
-            }
+        Kind::D if n.status == "accepted" => {
+            *c.entry("d").or_insert(0) += 1;
         }
-        Kind::Y => {
-            if n.status == "active" {
-                *c.entry("y").or_insert(0) += 1;
-            }
+        Kind::Y if n.status == "active" => {
+            *c.entry("y").or_insert(0) += 1;
         }
-        Kind::W => {
-            if !is_terminal(Kind::W, &n.status) {
-                if !dor(st, n, false) {
-                    *v.entry("w").or_insert(0) += 1;
-                }
-                if !n.lines("surface").is_empty() {
-                    let (cov, _, _) = coverage(st, n);
-                    if cov < 1.0 {
-                        *v.entry("surf").or_insert(0) += 1;
-                    }
+        Kind::W if !is_terminal(Kind::W, &n.status) => {
+            if !dor(st, n, false) {
+                *v.entry("w").or_insert(0) += 1;
+            }
+            if !n.lines("surface").is_empty() {
+                let (cov, _, _) = coverage(st, n);
+                if cov < 1.0 {
+                    *v.entry("surf").or_insert(0) += 1;
                 }
             }
         }

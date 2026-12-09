@@ -1,14 +1,21 @@
+use crate::abspath;
 use crate::algebra::treewidth_upper;
-use crate::cli::{abspath, journal_session_token, json_cli_out, load, CliCtx};
+use crate::cli::{journal_session_token, load, persist_journal};
+use crate::command_result::CommandValue;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
 use crate::journal::{
-    append_journal_record, journal_read_nonempty_pairs, stamp_journal_session, wrap_journal_record,
-    JOURNAL_GATE_OP,
+    journal_read_nonempty_pairs, stamp_journal_session, wrap_journal_record, JOURNAL_GATE_OP,
 };
-use crate::json::{JVal, Json, JuliaDict};
-use crate::message::Code;
-use crate::model::{Kind, Node, State};
+use crate::json_parse::Json;
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::ops::complete_op_result;
 use crate::ops::{kw_get, OpResult, EXIT_ERR};
 use crate::status::listnodes;
+use crate::{GraphRead, NodeRead};
 use std::collections::{BTreeMap, BTreeSet};
 
 pub struct GateBaseline {
@@ -60,10 +67,10 @@ fn gate_time_cut(baseline: Option<&GateBaseline>) -> &str {
     baseline.map(|b| b.ts.as_str()).unwrap_or("")
 }
 
-fn gate_done_since<'a>(st: &'a State, cut: &str) -> Vec<&'a Node> {
+fn gate_done_since<'a, G: GraphRead>(st: &'a G, cut: &str) -> Vec<&'a G::Node> {
     let mut out = Vec::new();
     for w in listnodes(st, Kind::W, false) {
-        if w.status != "done" {
+        if w.status() != "done" {
             continue;
         }
         if w.attr("t_updated").as_str() < cut {
@@ -186,7 +193,7 @@ pub fn gate_git_files_by_w(
 }
 
 fn surface_overflows(
-    st: &State,
+    st: &impl GraphRead,
     root: &str,
     baseline: Option<&GateBaseline>,
     theta: i64,
@@ -194,10 +201,10 @@ fn surface_overflows(
     let mut out = Vec::new();
     let cut = gate_time_cut(baseline);
     let dones = gate_done_since(st, cut);
-    let wids: Vec<String> = dones.iter().map(|w| w.id.clone()).collect();
+    let wids: Vec<String> = dones.iter().map(|w| w.id().to_string()).collect();
     let by_w = gate_git_files_by_w(root, &wids, cut);
     for w in dones {
-        let actual = by_w.get(&w.id).cloned().unwrap_or_default();
+        let actual = by_w.get(w.id()).cloned().unwrap_or_default();
         if actual.is_empty() {
             continue;
         }
@@ -208,41 +215,47 @@ fn surface_overflows(
             .cloned()
             .collect();
         if overflow.len() as i64 > theta {
-            out.push((w.id.clone(), overflow));
+            out.push((w.id().to_string(), overflow));
         }
     }
     out
 }
 
-fn gate_invalidated<'a>(st: &'a State, cut: &str) -> Vec<&'a Node> {
+fn gate_invalidated<G: GraphRead>(st: &G, cut: &str) -> Vec<Node> {
     let mut out = Vec::new();
     for b in listnodes(st, Kind::B, false) {
-        if b.status != "invalidated_acceptable" && b.status != "invalidated_blocking" {
+        if b.status() != "invalidated_acceptable" && b.status() != "invalidated_blocking" {
             continue;
         }
         if b.attr("t_updated").as_str() < cut {
             continue;
         }
-        out.push(b);
+        out.push(Node::from_record(b.record()));
     }
     out
 }
 
-fn gate_accepted<'a>(st: &'a State, cut: &str) -> Vec<&'a Node> {
+fn gate_accepted<G: GraphRead>(st: &G, cut: &str) -> Vec<Node> {
     let mut out = Vec::new();
     for d in listnodes(st, Kind::D, false) {
-        if d.status != "accepted" {
+        if d.status() != "accepted" {
             continue;
         }
         if d.attr("t_updated").as_str() < cut {
             continue;
         }
-        out.push(d);
+        out.push(Node::from_record(d.record()));
     }
     out
 }
 
-pub fn gate_report(st: &State, recs: &[Json], root: &str, theta: i64, n: i64) -> GateReport {
+pub fn gate_report(
+    st: &impl GraphRead,
+    recs: &[Json],
+    root: &str,
+    theta: i64,
+    n: i64,
+) -> GateReport {
     let baseline = gate_baseline(recs);
     let cut = gate_time_cut(baseline.as_ref()).to_string();
     let tw_now = treewidth_upper(st);
@@ -261,18 +274,18 @@ pub fn gate_report(st: &State, recs: &[Json], root: &str, theta: i64, n: i64) ->
         dones,
         due,
         overflows,
-        invalidated: invalidated.into_iter().cloned().collect(),
-        accepted: accepted.into_iter().cloned().collect(),
+        invalidated,
+        accepted,
         empty,
         theta,
         n,
     }
 }
 
-pub fn gate_json_payload(rep: &GateReport) -> JuliaDict {
+pub fn gate_json_payload(rep: &GateReport) -> JuliaDictStorage<JVal> {
     let baseline = match &rep.baseline {
         None => JVal::Null,
-        Some(b) => JVal::Obj(JuliaDict::from_pairs(vec![
+        Some(b) => JVal::Obj(JuliaDictStorage::from_pairs(vec![
             ("ts".to_string(), JVal::Str(b.ts.clone())),
             ("tw".to_string(), JVal::Int(b.tw)),
             ("dones".to_string(), JVal::Int(b.dones)),
@@ -282,7 +295,7 @@ pub fn gate_json_payload(rep: &GateReport) -> JuliaDict {
         rep.overflows
             .iter()
             .map(|(wid, paths)| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("w".to_string(), JVal::Str(wid.clone())),
                     (
                         "paths".to_string(),
@@ -296,7 +309,7 @@ pub fn gate_json_payload(rep: &GateReport) -> JuliaDict {
         rep.invalidated
             .iter()
             .map(|b| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(b.id.clone())),
                     ("title".to_string(), JVal::Str(b.title.clone())),
                     ("status".to_string(), JVal::Str(b.status.clone())),
@@ -308,14 +321,14 @@ pub fn gate_json_payload(rep: &GateReport) -> JuliaDict {
         rep.accepted
             .iter()
             .map(|d| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
+                JVal::Obj(JuliaDictStorage::from_pairs(vec![
                     ("id".to_string(), JVal::Str(d.id.clone())),
                     ("title".to_string(), JVal::Str(d.title.clone())),
                 ]))
             })
             .collect(),
     );
-    JuliaDict::from_pairs(vec![
+    JuliaDictStorage::from_pairs(vec![
         ("command".to_string(), JVal::Str("gate".to_string())),
         ("baseline".to_string(), baseline),
         ("tw_now".to_string(), JVal::Int(rep.tw_now as i64)),
@@ -331,7 +344,7 @@ pub fn gate_json_payload(rep: &GateReport) -> JuliaDict {
     ])
 }
 
-pub fn cmd_gate(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_gate(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
     let mut theta: i64 = 0;
     if let Some(v) = kw_get(kw, "theta") {
         match v.parse::<i64>() {
@@ -358,8 +371,8 @@ pub fn cmd_gate(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
     };
     let jp = ctx.journalpath();
     let (_, recs) = journal_read_nonempty_pairs(&jp);
-    let rep = gate_report(&st, &recs, &ctx.root, theta, n);
-    let overflow_counts = JuliaDict::from_pairs(
+    let rep = gate_report(&st, &recs, ctx.root(), theta, n);
+    let overflow_counts = JuliaDictStorage::from_pairs(
         rep.overflows
             .iter()
             .map(|(wid, paths)| (wid.clone(), JVal::Int(paths.len() as i64)))
@@ -367,7 +380,7 @@ pub fn cmd_gate(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
     );
     let jr = wrap_journal_record(
         "gate",
-        JuliaDict::from_pairs(vec![
+        JuliaDictStorage::from_pairs(vec![
             ("op".to_string(), JVal::Str(JOURNAL_GATE_OP.to_string())),
             ("tw".to_string(), JVal::Int(rep.tw_now as i64)),
             ("dones".to_string(), JVal::Int(rep.dones as i64)),
@@ -393,45 +406,23 @@ pub fn cmd_gate(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpRes
             ),
         ]),
     );
-    let _ = append_journal_record(
-        &jp,
-        &stamp_journal_session(&jr, &journal_session_token(ctx, kw)),
-    );
+    let outcome = match persist_journal(
+        ctx,
+        "gate",
+        &[stamp_journal_session(&jr, &journal_session_token(ctx, kw))],
+    ) {
+        Ok(value) => value,
+        Err(failure) => return OpResult::fail_transaction(failure),
+    };
     let mut r = OpResult::ok();
-    if ctx.json {
-        r.out = json_cli_out(gate_json_payload(&rep));
-        return r;
-    }
-    let baseline = rep
-        .baseline
-        .as_ref()
-        .map(|b| b.ts.as_str())
-        .unwrap_or("none");
-    r.out.push_str(&format!("baseline: {baseline}\n"));
-    let sign = if rep.tw_delta >= 0 { "+" } else { "" };
-    r.out.push_str(&format!(
-        "treewidth: {} (Δ {sign}{})\n",
-        rep.tw_now, rep.tw_delta
-    ));
-    r.out
-        .push_str(&format!("done since baseline: {}\n", rep.dones));
-    r.out.push_str(&format!("due: {}\n", rep.due));
-    if rep.overflows.is_empty() && rep.invalidated.is_empty() && rep.accepted.is_empty() {
-        r.out.push_str("would distill: none\n");
-        return r;
-    }
-    r.out.push_str("would distill:\n");
-    for (wid, paths) in &rep.overflows {
-        r.out
-            .push_str(&format!("- overflow {wid}: {}\n", paths.join(", ")));
-    }
-    for b in &rep.invalidated {
-        r.out
-            .push_str(&format!("- invalidated {}: {}\n", b.id, b.title));
-    }
-    for d in &rep.accepted {
-        r.out
-            .push_str(&format!("- accepted {}: {}\n", d.id, d.title));
-    }
-    r
+    r.diags.extend_from_slice(outcome.diagnostics());
+    let payload = gate_json_payload(&rep);
+    r.data = Some(Box::new(CommandValue::dictionary(
+        payload
+            .iter_pairs()
+            .filter(|(key, _)| key.as_str() != "command")
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+            .collect(),
+    )));
+    complete_op_result("gate", ctx.json(), r)
 }

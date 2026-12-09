@@ -1,0 +1,671 @@
+{
+    "cases": [
+        {
+            "name": "success-all-values",
+            "command": "show",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "text",
+                        {
+                            "kind": "string",
+                            "value": "hello"
+                        }
+                    ],
+                    [
+                        "enabled",
+                        {
+                            "kind": "bool",
+                            "value": true
+                        }
+                    ],
+                    [
+                        "count",
+                        {
+                            "kind": "integer",
+                            "value": -7
+                        }
+                    ],
+                    [
+                        "ratio",
+                        {
+                            "kind": "float",
+                            "value": 1.5
+                        }
+                    ],
+                    [
+                        "nothing",
+                        {
+                            "kind": "null"
+                        }
+                    ],
+                    [
+                        "emptyList",
+                        {
+                            "kind": "list",
+                            "values": []
+                        }
+                    ],
+                    [
+                        "emptyDictionary",
+                        {
+                            "kind": "dictionary",
+                            "entries": []
+                        }
+                    ],
+                    [
+                        "nested",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "string",
+                                    "value": "first"
+                                },
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "inner",
+                                            {
+                                                "kind": "string",
+                                                "value": "line one\nline two\n"
+                                            }
+                                        ],
+                                        [
+                                            "empty",
+                                            {
+                                                "kind": "string",
+                                                "value": ""
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "ordered",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                [
+                                    "z",
+                                    {
+                                        "kind": "string",
+                                        "value": "last"
+                                    }
+                                ],
+                                [
+                                    "a",
+                                    {
+                                        "kind": "string",
+                                        "value": "first"
+                                    }
+                                ]
+                            ]
+                        }
+                    ],
+                    [
+                        "odd: key",
+                        {
+                            "kind": "string",
+                            "value": "value"
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [
+                {
+                    "severity": "warning",
+                    "code": "SYSTEM",
+                    "text": "temporary failure",
+                    "details": [
+                        [
+                            "path",
+                            "C:\\tmp"
+                        ],
+                        [
+                            "retry",
+                            "no"
+                        ]
+                    ]
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"text\":\"hello\",\"enabled\":true,\"count\":-7,\"ratio\":1.5,\"nothing\":null,\"emptyList\":[],\"emptyDictionary\":{},\"nested\":[\"first\",{\"inner\":\"line one\\nline two\\n\",\"empty\":\"\"}],\"ordered\":{\"z\":\"last\",\"a\":\"first\"},\"odd: key\":\"value\"},\"diagnostics\":[{\"severity\":\"warning\",\"code\":\"SYSTEM\",\"text\":\"temporary failure\",\"details\":{\"path\":\"C:\\\\tmp\",\"retry\":\"no\"}}]}",
+            "nestedText": "Text: hello\nEnabled: true\nCount: -7\nRatio: 1.5\nNothing: null\nEmptyList: []\nEmptyDictionary: {}\nNested:\n    - first\n    -\n        Inner:\n            > line one\n            > line two\n            >\n        Empty:\n            >\nOrdered:\n    Z: last\n    A: first\n: Odd: key\n    > value\nDiagnostics:\n    -\n        Severity: warning\n        Code: SYSTEM\n        Text: temporary failure\n        Details:\n            Path: C:\\tmp\n            Retry: no\n"
+        },
+        {
+            "name": "policy-denial",
+            "command": "validate",
+            "exitCode": 3,
+            "data": {
+                "kind": "null"
+            },
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INVARIANT",
+                    "text": "policy rejected",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"validate\",\"exitCode\":3,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"policy rejected\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: policy rejected\n"
+        },
+        {
+            "name": "guard-rejection",
+            "command": "set",
+            "exitCode": 4,
+            "data": {
+                "kind": "dictionary",
+                "entries": []
+            },
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INVARIANT",
+                    "text": "guard rejected",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"set\",\"exitCode\":4,\"data\":{},\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"guard rejected\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: guard rejected\n"
+        },
+        {
+            "name": "interface-failure",
+            "command": "show",
+            "exitCode": 1,
+            "data": {
+                "kind": "null"
+            },
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "INTERFACE",
+                    "text": "invalid request",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":1,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INTERFACE\",\"text\":\"invalid request\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: invalid request\n"
+        },
+        {
+            "name": "system-failure",
+            "command": "check",
+            "exitCode": 2,
+            "data": {
+                "kind": "null"
+            },
+            "diagnostics": [
+                {
+                    "severity": "error",
+                    "code": "SYSTEM",
+                    "text": "checksum mismatch",
+                    "details": []
+                }
+            ],
+            "json": "{\"version\":1,\"command\":\"check\",\"exitCode\":2,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"SYSTEM\",\"text\":\"checksum mismatch\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: checksum mismatch\n"
+        },
+        {
+            "name": "packet-aliases-and-ready",
+            "command": "packet",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "fitness",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                [
+                                    "G-53",
+                                    {
+                                        "kind": "integer",
+                                        "value": 0
+                                    }
+                                ]
+                            ]
+                        }
+                    ],
+                    [
+                        "acceptance",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "string",
+                                    "value": "accepted"
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "evidence_strategy",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "string",
+                                    "value": "verify bytes"
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "linked_decisions",
+                        {
+                            "kind": "list",
+                            "values": []
+                        }
+                    ],
+                    [
+                        "readiness",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                [
+                                    "conjuncts",
+                                    {
+                                        "kind": "list",
+                                        "values": [
+                                            {
+                                                "kind": "dictionary",
+                                                "entries": [
+                                                    [
+                                                        "label",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "goals(w) ≠ ∅"
+                                                        }
+                                                    ],
+                                                    [
+                                                        "ok",
+                                                        {
+                                                            "kind": "bool",
+                                                            "value": true
+                                                        }
+                                                    ],
+                                                    [
+                                                        "detail",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "G-53"
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            {
+                                                "kind": "dictionary",
+                                                "entries": [
+                                                    [
+                                                        "label",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "BChain validated"
+                                                        }
+                                                    ],
+                                                    [
+                                                        "ok",
+                                                        {
+                                                            "kind": "bool",
+                                                            "value": true
+                                                        }
+                                                    ],
+                                                    [
+                                                        "detail",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": ""
+                                                        }
+                                                    ]
+                                                ]
+                                            },
+                                            {
+                                                "kind": "dictionary",
+                                                "entries": [
+                                                    [
+                                                        "label",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "(A, causes, w) via materialised A"
+                                                        }
+                                                    ],
+                                                    [
+                                                        "ok",
+                                                        {
+                                                            "kind": "bool",
+                                                            "value": true
+                                                        }
+                                                    ],
+                                                    [
+                                                        "detail",
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "(non-refactor)"
+                                                        }
+                                                    ]
+                                                ]
+                                            }
+                                        ]
+                                    }
+                                ],
+                                [
+                                    "ready",
+                                    {
+                                        "kind": "bool",
+                                        "value": true
+                                    }
+                                ]
+                            ]
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"packet\",\"exitCode\":0,\"data\":{\"fitness\":{\"G-53\":0},\"acceptance\":[\"accepted\"],\"evidence_strategy\":[\"verify bytes\"],\"linked_decisions\":[],\"readiness\":{\"conjuncts\":[{\"label\":\"goals(w) ≠ ∅\",\"ok\":true,\"detail\":\"G-53\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"},{\"label\":\"(A, causes, w) via materialised A\",\"ok\":true,\"detail\":\"(non-refactor)\"}],\"ready\":true}},\"diagnostics\":[]}",
+            "nestedText": "Fitness contribution:\n    G-53: 0\nAcceptance criteria:\n    - accepted\nEvidence strategy:\n    - verify bytes\nLinked decisions: []\nDefinition of Ready:\n    Conjuncts:\n        - ⊤ [goals(w) ≠ ∅ (G-53)]\n        - ⊤ [BChain validated]\n        - ⊤ [(A, causes, w) via materialised A (non-refactor)]\n    Ready: ⊤ (true)\n"
+        },
+        {
+            "name": "dor-not-ready",
+            "command": "dor",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "work",
+                        {
+                            "kind": "string",
+                            "value": "W-09"
+                        }
+                    ],
+                    [
+                        "conjuncts",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "label",
+                                            {
+                                                "kind": "string",
+                                                "value": "AC(w) ≠ ∅"
+                                            }
+                                        ],
+                                        [
+                                            "ok",
+                                            {
+                                                "kind": "bool",
+                                                "value": false
+                                            }
+                                        ],
+                                        [
+                                            "detail",
+                                            {
+                                                "kind": "string",
+                                                "value": "0 entries"
+                                            }
+                                        ]
+                                    ]
+                                },
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "label",
+                                            {
+                                                "kind": "string",
+                                                "value": "BChain validated"
+                                            }
+                                        ],
+                                        [
+                                            "ok",
+                                            {
+                                                "kind": "bool",
+                                                "value": true
+                                            }
+                                        ],
+                                        [
+                                            "detail",
+                                            {
+                                                "kind": "string",
+                                                "value": ""
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "ready",
+                        {
+                            "kind": "bool",
+                            "value": false
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"dor\",\"exitCode\":0,\"data\":{\"work\":\"W-09\",\"conjuncts\":[{\"label\":\"AC(w) ≠ ∅\",\"ok\":false,\"detail\":\"0 entries\"},{\"label\":\"BChain validated\",\"ok\":true,\"detail\":\"\"}],\"ready\":false},\"diagnostics\":[]}",
+            "nestedText": "Work: W-09\nDefinition of Ready:\n    Conjuncts:\n        - ⊥ [AC(w) ≠ ∅ (0 entries)]\n        - ⊤ [BChain validated]\n    Ready: ⊥ (false)\n"
+        },
+        {
+            "name": "ready-rows",
+            "command": "ready",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "rows",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "id",
+                                            {
+                                                "kind": "string",
+                                                "value": "W-09"
+                                            }
+                                        ],
+                                        [
+                                            "title",
+                                            {
+                                                "kind": "string",
+                                                "value": "Ready work"
+                                            }
+                                        ],
+                                        [
+                                            "critical",
+                                            {
+                                                "kind": "bool",
+                                                "value": true
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"ready\",\"exitCode\":0,\"data\":{\"rows\":[{\"id\":\"W-09\",\"title\":\"Ready work\",\"critical\":true}]},\"diagnostics\":[]}",
+            "nestedText": "Rows:\n    -\n        ID: W-09\n        Title: Ready work\n        Critical: true\n"
+        },
+        {
+            "name": "contextual-label-catalog",
+            "command": "show",
+            "exitCode": 0,
+            "data": {
+                "kind": "dictionary",
+                "entries": [
+                    [
+                        "record",
+                        {
+                            "kind": "dictionary",
+                            "entries": [
+                                [
+                                    "kind",
+                                    {
+                                        "kind": "string",
+                                        "value": "w"
+                                    }
+                                ],
+                                [
+                                    "attrs",
+                                    {
+                                        "kind": "dictionary",
+                                        "entries": [
+                                            [
+                                                "t_created",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-01T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "t_updated",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-02T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "session_at",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "2026-01-03T00:00:00Z"
+                                                }
+                                            ],
+                                            [
+                                                "custom_key",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "fallback"
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ],
+                                [
+                                    "fields",
+                                    {
+                                        "kind": "dictionary",
+                                        "entries": [
+                                            [
+                                                "ac",
+                                                {
+                                                    "kind": "list",
+                                                    "values": [
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "accepted"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            [
+                                                "vm",
+                                                {
+                                                    "kind": "list",
+                                                    "values": [
+                                                        {
+                                                            "kind": "string",
+                                                            "value": "observe"
+                                                        }
+                                                    ]
+                                                }
+                                            ],
+                                            [
+                                                "fallback_key",
+                                                {
+                                                    "kind": "string",
+                                                    "value": "value"
+                                                }
+                                            ]
+                                        ]
+                                    }
+                                ]
+                            ]
+                        }
+                    ],
+                    [
+                        "id_filter",
+                        {
+                            "kind": "string",
+                            "value": "W-01"
+                        }
+                    ],
+                    [
+                        "linked_das",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "string",
+                                    "value": "D-01"
+                                }
+                            ]
+                        }
+                    ],
+                    [
+                        "tw_now",
+                        {
+                            "kind": "integer",
+                            "value": 2
+                        }
+                    ],
+                    [
+                        "cv_series",
+                        {
+                            "kind": "list",
+                            "values": [
+                                {
+                                    "kind": "dictionary",
+                                    "entries": [
+                                        [
+                                            "ts",
+                                            {
+                                                "kind": "string",
+                                                "value": "2026-01-01T00:00:00Z"
+                                            }
+                                        ],
+                                        [
+                                            "c",
+                                            {
+                                                "kind": "integer",
+                                                "value": 3
+                                            }
+                                        ],
+                                        [
+                                            "v",
+                                            {
+                                                "kind": "integer",
+                                                "value": 4
+                                            }
+                                        ]
+                                    ]
+                                }
+                            ]
+                        }
+                    ]
+                ]
+            },
+            "diagnostics": [],
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"record\":{\"kind\":\"w\",\"attrs\":{\"t_created\":\"2026-01-01T00:00:00Z\",\"t_updated\":\"2026-01-02T00:00:00Z\",\"session_at\":\"2026-01-03T00:00:00Z\",\"custom_key\":\"fallback\"},\"fields\":{\"ac\":[\"accepted\"],\"vm\":[\"observe\"],\"fallback_key\":\"value\"}},\"id_filter\":\"W-01\",\"linked_das\":[\"D-01\"],\"tw_now\":2,\"cv_series\":[{\"ts\":\"2026-01-01T00:00:00Z\",\"c\":3,\"v\":4}]},\"diagnostics\":[]}",
+            "nestedText": "Record:\n    Kind: w\n    Attributes:\n        Created at: 2026-01-01T00:00:00Z\n        Updated at: 2026-01-02T00:00:00Z\n        Session claimed at: 2026-01-03T00:00:00Z\n        Custom key: fallback\n    Fields:\n        Acceptance criteria:\n            - accepted\n        Validation method:\n            - observe\n        Fallback key: value\nID filter: W-01\nLinked decisions and assumptions:\n    - D-01\nTreewidth now: 2\nCoefficient of variation series:\n    -\n        Timestamp: 2026-01-01T00:00:00Z\n        C: 3\n        V: 4\n"
+        }
+    ]
+}

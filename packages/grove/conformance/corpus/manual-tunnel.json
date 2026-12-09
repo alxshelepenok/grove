@@ -10,7 +10,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -20,7 +20,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "A-01\n",
+      "stdout": "ID: A-01\nKind: a\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
@@ -36,7 +36,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "G-01\n",
+      "stdout": "ID: G-01\nKind: g\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n"
@@ -51,7 +51,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "G-02\n",
+      "stdout": "ID: G-02\nKind: g\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n"
@@ -63,8 +63,8 @@
         "status=verified"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT goal G-01 status is derived from fitness deltas\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: goal G-01 status is derived from fitness deltas\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n"
     },
@@ -76,7 +76,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ID: G-02\nKey: status\nValue: verified\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-02\",\"op\":\"set_status_plain\"}}\n"
@@ -87,7 +87,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "Steps: 1\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n"
@@ -100,7 +100,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ID: G-01\nKey: status\nValue: declined\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n"
@@ -116,8 +116,8 @@
         "--status=verified"
       ],
       "exit": 4,
-      "stdout": "",
-      "stderr": "error INVARIANT add g, --status=verified is derived from fitness deltas\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: add g, --status=verified is derived from fitness deltas\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n"
     },
@@ -132,7 +132,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "G-03\n",
+      "stdout": "ID: G-03\nKind: g\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\ng G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-03\",\"op\":\"rm_node\"}}\n"
@@ -143,7 +143,7 @@
         "G-03"
       ],
       "exit": 0,
-      "stdout": "g G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n",
+      "stdout": "Record:\n    Kind: g\n    Fields:\n        Area: A-01\n    Status: verified\n    Archived: false\n    Attributes:\n        Fitness kind: manual\n        Created at: <ts>\n        Updated at: <ts>\n    ID: G-03\n    Title: Judge2\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\ng G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-03\",\"op\":\"rm_node\"}}\n"
@@ -154,7 +154,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "Ok: true\nDetails: []\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=declined fitness_kind=count t_created=<ts> t_updated=<ts> \"Counted\"\n  area: A-01\n  fitness_target: 1\n\ng G-02 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judged\"\n  area: A-01\n\ng G-03 status=verified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Judge2\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"undo\",\"ts\":\"<ts>\",\"inv\":{\"steps\":1,\"op\":\"undo\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"unverified\",\"id\":\"G-01\",\"op\":\"set_status_plain\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-03\",\"op\":\"rm_node\"}}\n"

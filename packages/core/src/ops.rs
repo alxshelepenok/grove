@@ -1,20 +1,32 @@
 use crate::algebra::rederive_artifacts;
+use crate::api_compat::{
+    assign_w_claim_session, clear_w_session_attrs, progress_has_session_record,
+    session_denial_progress_mutate, session_denial_progress_release, session_token_matches,
+    stamp_new_node, stamp_touch_node,
+};
+use crate::command_result::{
+    CommandResult, CommandValue, JsonResultRenderer, NestedTextResultRenderer,
+};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
 use crate::dor::{dor, dor_breakdown, parse_requires_coverage};
+use crate::field::{field_form, FieldValue, Form};
 use crate::fitness::{
     goal_structured_kind, rederive_goals, refresh_goal_structured_fitness, GOAL_FITNESS_KINDS,
 };
-use crate::guards::{guard_status_transition, terminal_freeze_msg, GuardVerdict};
+use crate::guards::{guard_status_transition, terminal_freeze_msg, GuardResult};
 use crate::ids::id_cmp;
 use crate::journal::*;
-use crate::json::{parse_json, JuliaDict};
-use crate::message::{Code, Diagnostic, Severity};
-use crate::model::{field_form, FieldValue, Form, Kind, Node, State};
+use crate::json_parse::parse_json;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::node::Node;
 use crate::renumber::{
     apply_renumber, glossary_rename_in_text, glossary_terms, renumber_blocked_by_done_evidence,
 };
-use crate::session::*;
+use crate::severity::Severity;
+use crate::state::State;
 use crate::status::{listnodes, prose_field_nonempty, EDGE_LABELS};
-use crate::times::{stamp_new_node, stamp_touch_node};
 use std::path::Path;
 
 pub const EXIT_OK: i32 = 0;
@@ -29,6 +41,7 @@ pub struct OpResult {
     pub diags: Vec<Diagnostic>,
     pub raw_err: String,
     pub journal: Vec<String>,
+    pub data: Option<Box<CommandValue>>,
 }
 
 impl OpResult {
@@ -39,6 +52,7 @@ impl OpResult {
             diags: Vec::new(),
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -49,6 +63,7 @@ impl OpResult {
             diags: vec![Diagnostic::error(c, msg)],
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -60,6 +75,7 @@ impl OpResult {
             diags,
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
     }
 
@@ -70,7 +86,25 @@ impl OpResult {
             diags: vec![diag],
             raw_err: String::new(),
             journal: Vec::new(),
+            data: None,
         }
+    }
+
+    pub fn fail_transaction(failure: crate::transaction::TransactionFailure) -> OpResult {
+        let (diagnostic, data) = failure.into_parts();
+        OpResult {
+            code: EXIT_ERR,
+            out: String::new(),
+            diags: vec![diagnostic],
+            raw_err: String::new(),
+            journal: Vec::new(),
+            data: data.map(Box::new),
+        }
+    }
+
+    pub fn with_data(mut self, data: CommandValue) -> Self {
+        self.data = Some(Box::new(data));
+        self
     }
 
     pub fn push_diag(&mut self, d: Diagnostic) {
@@ -86,6 +120,9 @@ impl OpResult {
     }
 
     pub fn err_rendered(&self, quiet: bool) -> String {
+        if self.data.is_some() && (!self.out.is_empty() || self.diags.is_empty()) {
+            return String::new();
+        }
         let mut s = String::new();
         for d in &self.diags {
             if quiet && d.severity == Severity::Info {
@@ -97,6 +134,36 @@ impl OpResult {
         s.push_str(&self.raw_err);
         s
     }
+}
+
+pub fn render_op_result(command: &str, json: bool, result: &mut OpResult) {
+    let command_result = command_result(command, result);
+    result.out = if json {
+        command_result.render(&JsonResultRenderer)
+    } else {
+        command_result.render(&NestedTextResultRenderer)
+    };
+    result.raw_err.clear();
+    result.data = Some(Box::new(command_result.data().clone()));
+}
+
+pub fn command_result(command: &str, result: &OpResult) -> CommandResult {
+    CommandResult::new(
+        command,
+        result.code,
+        result
+            .data
+            .as_deref()
+            .cloned()
+            .unwrap_or(CommandValue::Null),
+        result.diags.clone(),
+    )
+    .expect("operation command result is valid")
+}
+
+pub fn complete_op_result(command: &str, json: bool, mut result: OpResult) -> OpResult {
+    render_op_result(command, json, &mut result);
+    result
 }
 
 pub fn usage_fail(cmd: &str, usage: &str) -> OpResult {
@@ -143,7 +210,7 @@ pub fn op_add(st: &mut State, kind_str: &str, kw: &[(String, String)]) -> OpResu
         }
     };
     let backup = st.clone();
-    let id = crate::ids::next_id(st, kind);
+    let id = crate::api_compat::next_id(st, kind);
     let mut n = Node::new(kind, id.clone());
     n.title = kw_get(kw, "title").unwrap_or("").to_string();
     macro_rules! bail {
@@ -521,28 +588,30 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
                 return r;
             }
         }
-        let verdict = {
+        let result = {
             let n = st.nodes.get(id).expect("checked");
             guard_status_transition(st, n, new_status)
         };
-        match verdict {
-            GuardVerdict::Ok => {}
-            GuardVerdict::Invalid(diags) => {
+        match result {
+            GuardResult::Ok => {}
+            GuardResult::Invalid(diags) => {
                 return OpResult {
                     code: EXIT_ERR,
                     out: String::new(),
                     diags,
                     raw_err: String::new(),
                     journal: Vec::new(),
+                    data: None,
                 }
             }
-            GuardVerdict::Reject(diags) => {
+            GuardResult::Reject(diags) => {
                 return OpResult {
                     code: EXIT_GUARD,
                     out: String::new(),
                     diags,
                     raw_err: String::new(),
                     journal: Vec::new(),
+                    data: None,
                 }
             }
         }
@@ -559,7 +628,6 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
             }
         }
         let old_status;
-        let old_goal_pairs: Vec<(String, String)>;
         {
             let n = st.nodes.get_mut(id).expect("checked");
             old_status = n.status.clone();
@@ -576,11 +644,11 @@ pub fn op_set(st: &mut State, id: &str, key: &str, val: &str, eff: &str) -> OpRe
             }
             rederive_goals(st, id);
         }
-        old_goal_pairs = if new_status == "done" && is_w {
+        let old_goal_pairs: Vec<(String, String)> = if new_status == "done" && is_w {
             let parsed = parse_json(&line).ok();
             let mut pairs = Vec::new();
             if let Some(rec) = parsed {
-                if let Some(crate::json::Json::Obj(gs)) =
+                if let Some(crate::json_parse::Json::Obj(gs)) =
                     rec.get("inv").and_then(|i| i.get("goal_statuses"))
                 {
                     for (k, v) in gs {
@@ -1064,7 +1132,7 @@ pub fn op_glossary_rename(
     let terms = glossary_terms(gtext);
     let mut users: Vec<String> = listnodes(st, Kind::Y, false)
         .iter()
-        .filter(|x| x.lines("tags").iter().any(|t| *t == old))
+        .filter(|x| x.lines("tags").contains(&old))
         .map(|x| x.id.clone())
         .collect();
     users.sort_by(|a, b| id_cmp(a, b));
@@ -1097,15 +1165,15 @@ pub fn op_glossary_rename(
         *glossary = Some(renamed);
         changed_in_glossary = true;
     }
-    let mut snap = JuliaDict::new();
+    let mut snap = JuliaDictStorage::new();
     for xid in &users {
         let x = st.nodes.get(xid).expect("user listed");
         let tags = x.lines("tags");
         snap.insert(
             xid.clone(),
-            crate::json::JVal::Arr(
+            crate::json_value::JVal::Arr(
                 tags.iter()
-                    .map(|t| crate::json::JVal::Str(t.clone()))
+                    .map(|t| crate::json_value::JVal::Str(t.clone()))
                     .collect(),
             ),
         );
@@ -1316,17 +1384,10 @@ pub fn op_undo(
             }
         }
     }
-    crate::ids::reconcile_counters(st);
-    if journal_drop_lines_inplace(journal_path, &idxs).is_err() {
-        return OpResult::fail_diag(
-            EXIT_ERR,
-            Diagnostic::error(Code::System, "could not truncate the journal"),
-        );
-    }
+    crate::api_compat::reconcile_counters(st);
     rederive_artifacts(st);
     let mut r = OpResult::ok();
     let line = stamp_journal_session(&wrap_journal_record("undo", jinv_undo(steps)), session);
-    let _ = append_journal_record(journal_path, &line);
     r.journal.push(line);
     r
 }

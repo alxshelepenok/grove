@@ -1,15 +1,21 @@
-use crate::cli::{eff_token, journal_session_token, load, persist, CliCtx};
+use crate::api_compat::session_denial_progress_mutate;
+use crate::api_compat::stamp_touch_node;
+use crate::cli::{eff_token, journal_session_token, load, persist};
+use crate::command_result::CommandValue;
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::execution_context::CommandContext;
 use crate::journal::{
     journal_read_nonempty_pairs, stamp_journal_session, wrap_journal_record, JOURNAL_ARCHIVE_OP,
     JOURNAL_DISTILL_OP,
 };
-use crate::json::{JVal, Json, JuliaDict};
-use crate::message::{Code, Diagnostic};
-use crate::model::{Kind, State};
+use crate::json_parse::Json;
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
 use crate::ops::{usage_fail, OpResult, EXIT_GUARD, EXIT_NOTFOUND};
-use crate::session::session_denial_progress_mutate;
 use crate::status::listnodes;
-use crate::times::stamp_touch_node;
+use crate::{GraphRead, NodeRead};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -23,7 +29,7 @@ fn merge_goal_refs(
         Some(s) => s.iter().cloned().collect(),
         None => Vec::new(),
     };
-    let entry = refs.entry(to.to_string()).or_insert_with(BTreeSet::new);
+    let entry = refs.entry(to.to_string()).or_default();
     for g in add {
         if entry.insert(g) {
             *changed = true;
@@ -31,19 +37,19 @@ fn merge_goal_refs(
     }
 }
 
-pub fn goal_reference_sets(st: &State) -> BTreeMap<String, BTreeSet<String>> {
+pub fn goal_reference_sets(st: &impl GraphRead) -> BTreeMap<String, BTreeSet<String>> {
     let mut refs = BTreeMap::new();
-    for id in st.nodes.keys() {
+    for id in st.nodes().keys() {
         refs.insert(id.clone(), BTreeSet::new());
     }
     for g in listnodes(st, Kind::G, true) {
-        refs.entry(g.id.clone())
+        refs.entry(g.id().to_string())
             .or_insert_with(BTreeSet::new)
-            .insert(g.id.clone());
+            .insert(g.id().to_string());
     }
     for w in listnodes(st, Kind::W, true) {
         for gg in w.lines("goals") {
-            refs.entry(w.id.clone())
+            refs.entry(w.id().to_string())
                 .or_insert_with(BTreeSet::new)
                 .insert(gg);
         }
@@ -51,28 +57,28 @@ pub fn goal_reference_sets(st: &State) -> BTreeMap<String, BTreeSet<String>> {
     let mut changed = true;
     while changed {
         changed = false;
-        for e in &st.edges {
-            let Some(fk) = st.nodes.get(&e.from) else {
+        for e in st.edges() {
+            let Some(fk) = st.nodes().get(&e.from) else {
                 continue;
             };
-            let Some(tk) = st.nodes.get(&e.to) else {
+            let Some(tk) = st.nodes().get(&e.to) else {
                 continue;
             };
-            if e.label == "implements" && fk.kind == Kind::W && tk.kind == Kind::D {
+            if e.label == "implements" && fk.kind() == Kind::W && tk.kind() == Kind::D {
                 merge_goal_refs(&mut refs, &e.to, &e.from, &mut changed);
-            } else if e.label == "produces" && fk.kind == Kind::W {
-                if matches!(tk.kind, Kind::D | Kind::Q | Kind::B) {
+            } else if e.label == "produces" && fk.kind() == Kind::W {
+                if matches!(tk.kind(), Kind::D | Kind::Q | Kind::B) {
                     merge_goal_refs(&mut refs, &e.to, &e.from, &mut changed);
                 }
-            } else if e.label == "asks" && fk.kind == Kind::Q && tk.kind == Kind::W {
+            } else if matches!(
+                (e.label.as_str(), fk.kind(), tk.kind()),
+                ("asks", Kind::Q, Kind::W)
+                    | ("tests", Kind::B, Kind::Q)
+                    | ("targets", Kind::B, Kind::W)
+                    | ("causes", Kind::T, Kind::W)
+            ) {
                 merge_goal_refs(&mut refs, &e.from, &e.to, &mut changed);
-            } else if e.label == "tests" && fk.kind == Kind::B && tk.kind == Kind::Q {
-                merge_goal_refs(&mut refs, &e.from, &e.to, &mut changed);
-            } else if e.label == "targets" && fk.kind == Kind::B && tk.kind == Kind::W {
-                merge_goal_refs(&mut refs, &e.from, &e.to, &mut changed);
-            } else if e.label == "causes" && fk.kind == Kind::T && tk.kind == Kind::W {
-                merge_goal_refs(&mut refs, &e.from, &e.to, &mut changed);
-            } else if e.label == "supersedes" && fk.kind == Kind::D && tk.kind == Kind::D {
+            } else if e.label == "supersedes" && fk.kind() == Kind::D && tk.kind() == Kind::D {
                 merge_goal_refs(&mut refs, &e.from, &e.to, &mut changed);
                 merge_goal_refs(&mut refs, &e.to, &e.from, &mut changed);
             }
@@ -82,27 +88,27 @@ pub fn goal_reference_sets(st: &State) -> BTreeMap<String, BTreeSet<String>> {
             if tid.is_empty() {
                 continue;
             }
-            if !st.nodes.contains_key(&tid) {
+            if !st.nodes().contains_key(&tid) {
                 continue;
             }
-            merge_goal_refs(&mut refs, &tid, &w.id, &mut changed);
+            merge_goal_refs(&mut refs, &tid, w.id(), &mut changed);
         }
     }
     refs
 }
 
 fn exclusive_want(
-    st: &State,
+    st: &impl GraphRead,
     refs: &BTreeMap<String, BTreeSet<String>>,
     gid: &str,
 ) -> BTreeSet<String> {
     let mut want = BTreeSet::new();
     let gset: BTreeSet<String> = [gid.to_string()].into_iter().collect();
     for (id, rs) in refs {
-        let Some(n) = st.nodes.get(id) else {
+        let Some(n) = st.nodes().get(id) else {
             continue;
         };
-        if n.archived {
+        if n.archived() {
             continue;
         }
         if *rs != gset {
@@ -113,29 +119,34 @@ fn exclusive_want(
     want
 }
 
-fn affinity_neighbors(st: &State, u: &str, want: &BTreeSet<String>, gid: &str) -> Vec<String> {
+fn affinity_neighbors(
+    st: &impl GraphRead,
+    u: &str,
+    want: &BTreeSet<String>,
+    gid: &str,
+) -> Vec<String> {
     let mut out = BTreeSet::new();
     if u == gid {
         for w in listnodes(st, Kind::W, false) {
-            if w.archived || !want.contains(&w.id) {
+            if w.archived() || !want.contains(w.id()) {
                 continue;
             }
             if !w.lines("goals").iter().any(|g| g == gid) {
                 continue;
             }
-            out.insert(w.id.clone());
+            out.insert(w.id().to_string());
         }
     }
-    if let Some(un) = st.nodes.get(u) {
-        if un.kind == Kind::W
-            && !un.archived
+    if let Some(un) = st.nodes().get(u) {
+        if un.kind() == Kind::W
+            && !un.archived()
             && un.lines("goals").iter().any(|g| g == gid)
             && want.contains(gid)
         {
             out.insert(gid.to_string());
         }
     }
-    for e in &st.edges {
+    for e in st.edges() {
         let other = if e.from == u {
             e.to.as_str()
         } else if e.to == u {
@@ -151,7 +162,7 @@ fn affinity_neighbors(st: &State, u: &str, want: &BTreeSet<String>, gid: &str) -
     out.into_iter().collect()
 }
 
-pub fn exclusive_archive_ids(st: &State, gid: &str) -> BTreeSet<String> {
+pub fn exclusive_archive_ids(st: &impl GraphRead, gid: &str) -> BTreeSet<String> {
     let refs = goal_reference_sets(st);
     let want = exclusive_want(st, &refs, gid);
     if !want.contains(gid) {
@@ -176,38 +187,38 @@ pub fn exclusive_archive_ids(st: &State, gid: &str) -> BTreeSet<String> {
     seen
 }
 
-pub fn archive_orphan_ids(st: &State, gid: &str) -> BTreeSet<String> {
+pub fn archive_orphan_ids(st: &impl GraphRead, gid: &str) -> BTreeSet<String> {
     let refs = goal_reference_sets(st);
     let mut out = BTreeSet::new();
     for kind in [Kind::W, Kind::D, Kind::Q, Kind::B] {
         for n in listnodes(st, kind, false) {
-            if n.archived {
+            if n.archived() {
                 continue;
             }
-            let raw = match refs.get(&n.id) {
+            let raw = match refs.get(n.id()) {
                 Some(r) if !r.is_empty() => r,
                 _ => continue,
             };
             let mut live = false;
             for g in raw {
-                if let Some(gg) = st.nodes.get(g) {
-                    if gg.kind == Kind::G && !gg.archived && g.as_str() != gid {
+                if let Some(gg) = st.nodes().get(g) {
+                    if gg.kind() == Kind::G && !gg.archived() && g.as_str() != gid {
                         live = true;
                         break;
                     }
                 }
             }
             if !live {
-                out.insert(n.id.clone());
+                out.insert(n.id().to_string());
             }
         }
     }
     out
 }
 
-pub fn distill_linked_da_ids(st: &State, mass: &BTreeSet<String>) -> Vec<String> {
+pub fn distill_linked_da_ids(st: &impl GraphRead, mass: &BTreeSet<String>) -> Vec<String> {
     let mut out = BTreeSet::new();
-    for e in &st.edges {
+    for e in st.edges() {
         let xid = if e.label == "produces" && mass.contains(&e.from) {
             e.to.as_str()
         } else if e.label == "distills" && mass.contains(&e.to) {
@@ -215,16 +226,16 @@ pub fn distill_linked_da_ids(st: &State, mass: &BTreeSet<String>) -> Vec<String>
         } else {
             continue;
         };
-        let Some(n) = st.nodes.get(xid) else {
+        let Some(n) = st.nodes().get(xid) else {
             continue;
         };
-        if n.kind != Kind::Y {
+        if n.kind() != Kind::Y {
             continue;
         }
-        if n.status != "active" {
+        if n.status() != "active" {
             continue;
         }
-        out.insert(n.id.clone());
+        out.insert(n.id().to_string());
     }
     out.into_iter().collect()
 }
@@ -248,7 +259,7 @@ pub fn distill_null_attested(journal_path: &Path, gid: &str) -> bool {
     false
 }
 
-pub fn cmd_archive(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_archive(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return usage_fail("archive", "usage: grove archive <G-NN>");
     }
@@ -313,7 +324,7 @@ pub fn cmd_archive(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
     let line = stamp_journal_session(
         &wrap_journal_record(
             "archive",
-            JuliaDict::from_pairs(vec![
+            JuliaDictStorage::from_pairs(vec![
                 ("op".to_string(), JVal::Str(JOURNAL_ARCHIVE_OP.to_string())),
                 ("id".to_string(), JVal::Str(gid.clone())),
                 (
@@ -324,6 +335,18 @@ pub fn cmd_archive(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpR
         ),
         &journal_session_token(ctx, kw),
     );
-    persist(ctx, &mut st, Some(&line));
-    OpResult::ok()
+    match persist(ctx, "archive", &mut st, Some(&line)) {
+        Ok(outcome) => {
+            let mut result = OpResult::ok().with_data(CommandValue::dictionary(vec![
+                ("goal".to_string(), CommandValue::String(gid.clone())),
+                (
+                    "archived".to_string(),
+                    CommandValue::strings(all_ids.into_iter()),
+                ),
+            ]));
+            result.diags.extend_from_slice(outcome.diagnostics());
+            result
+        }
+        Err(failure) => OpResult::fail_transaction(failure),
+    }
 }

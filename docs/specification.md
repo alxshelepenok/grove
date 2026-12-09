@@ -758,44 +758,43 @@ Other command flags are `packet --cone --cone-depth --cone-max`, `diff --since`,
 
 ### 8.2 Exit codes
 
-| Code | Meaning                                                   |
-| ---- | --------------------------------------------------------- |
-| 0    | Success.                                                  |
-| 1    | Generic error, including bad arguments and missing files. |
-| 2    | Checksum mismatch on verified load.                       |
-| 3    | Invariant violation from `check` or failed undo inverse.  |
-| 4    | Guard refusal.                                            |
-| 5    | Not found where the command performs that check.          |
+| Code | Meaning                                                        |
+| ---- | -------------------------------------------------------------- |
+| 0    | Success.                                                       |
+| 1    | Generic or validator configuration, runner, or protocol error. |
+| 2    | Checksum mismatch on verified load.                            |
+| 3    | Invariant violation, validator denial, or failed undo inverse. |
+| 4    | Guard refusal.                                                 |
+| 5    | Not found where the command performs that check.               |
 
 ### 8.3 Mutation commands
 
 Successful mutations serialize a fresh checksum and regenerate `index.md` unless
 `--no-render` is active.
 
-| Command                    | Contract                                                           |
-| -------------------------- | ------------------------------------------------------------------ |
-| `init`                     | Create lock, index, and glossary; refuse an existing lock.         |
-| `add KIND`                 | Create a node and initial structural links; print its assigned ID. |
-| `set ID key=value`         | Change a supported scalar or status under section 5.               |
-| `field ID FIELD add VALUE` | Append prose or a reflist item.                                    |
-| `field ID FIELD rm INDEX`  | Remove a 1-based entry.                                            |
-| `field ID FIELD clear`     | Empty a field.                                                     |
-| `link FROM LABEL TO`       | Add a typed edge and enforce I₇.                                   |
-| `unlink FROM LABEL TO`     | Remove an edge.                                                    |
-| `evidence W-NN TEXT`       | Append one evidence line.                                          |
-| `fitness W-NN G-NN DELTA`  | Stage or replace one signed delta.                                 |
-| `renumber ID --to=NEW-ID`  | Rewrite an ID and every structured reference.                      |
-| `resume W-NN`              | Adopt a progress claim.                                            |
-| `handoff W-NN --to=TOKEN`  | Transfer a progress claim.                                         |
-| `revert W-NN`              | Return progress work to ready.                                     |
-| `undo --steps=N`           | Apply journal inverses.                                            |
-| `glossary rename OLD NEW`  | Atomically rename a glossary term and discovery tags.              |
-| `skill`                    | Print the skill or install it with the embedded specification.     |
-| `archive G-NN`             | Apply section 7.3.                                                 |
-| `distill G-NN [--null]`    | Emit a worksheet or null attestation.                              |
-| `revalidate Y-NN`          | Apply section 7.4.                                                 |
-| `render`                   | Regenerate the index projection.                                   |
-| `repair --confirm`         | Recanonicalize and re-checksum without proving invariants.         |
+| Command                    | Contract                                                            |
+| -------------------------- | ------------------------------------------------------------------- |
+| `init`                     | Create lock, index, and glossary; refuse an existing lock.          |
+| `add KIND`                 | Create a node and initial structural links; return its assigned ID. |
+| `set ID key=value`         | Change a supported scalar or status under section 5.                |
+| `field ID FIELD add VALUE` | Append prose or a reflist item.                                     |
+| `field ID FIELD rm INDEX`  | Remove a 1-based entry.                                             |
+| `field ID FIELD clear`     | Empty a field.                                                      |
+| `link FROM LABEL TO`       | Add a typed edge and enforce I₇.                                    |
+| `unlink FROM LABEL TO`     | Remove an edge.                                                     |
+| `evidence W-NN TEXT`       | Append one evidence line.                                           |
+| `fitness W-NN G-NN DELTA`  | Stage or replace one signed delta.                                  |
+| `renumber ID --to=NEW-ID`  | Rewrite an ID and every structured reference.                       |
+| `resume W-NN`              | Adopt a progress claim.                                             |
+| `handoff W-NN --to=TOKEN`  | Transfer a progress claim.                                          |
+| `revert W-NN`              | Return progress work to ready.                                      |
+| `undo --steps=N`           | Apply journal inverses.                                             |
+| `glossary rename OLD NEW`  | Atomically rename a glossary term and discovery tags.               |
+| `archive G-NN`             | Apply section 7.3.                                                  |
+| `distill G-NN [--null]`    | Emit a worksheet or null attestation.                               |
+| `revalidate Y-NN`          | Apply section 7.4.                                                  |
+| `render`                   | Regenerate the index projection.                                    |
+| `repair --confirm`         | Recanonicalize and re-checksum without proving invariants.          |
 
 Creation options are:
 
@@ -838,8 +837,8 @@ empty-value removal.
 | `dor W-NN`                  | Conjunct-by-conjunct DoR report.                                                      |
 | `show ID`                   | One node record.                                                                      |
 | `list KIND`                 | Nodes with optional status and Cynefin filters.                                       |
-| `graph`                     | Mermaid projection.                                                                   |
 | `check`                     | Checksum and machine-checkable invariants, edge integrity, anchors, and decay.        |
+| `validate`                  | Every configured external validator over the complete current state.                  |
 | `stats`                     | Read-only telemetry from journal and current lock.                                    |
 | `diff --since=REF`          | Structural changes against a Git ref, default `HEAD`.                                 |
 | `log [ID] --limit=N`        | Newest-first node, edge, and journal timeline; zero disables the cap.                 |
@@ -847,19 +846,33 @@ empty-value removal.
 | `triage`                    | Advisory ranking without lock, journal, or index writes.                              |
 | `gate`                      | Distillation-gate report and an audit-only journal record.                            |
 | `promote Y-NN --to=PROJECT` | Apply section 7.5.                                                                    |
-| `specification`             | Print the embedded normative specification without project-state effects.             |
 
-`packet --cone` adds backward and forward `blocks` cones, contraction order,
-per-goal vertex-disjoint-path fragility, relevant active `Y`, and a truncation
-marker. Defaults are depth 4 and maximum 50 nodes.
+`packet` and `next` return one structured packet with `work`, `goals`,
+`fitness`, `rationale`, the type-specific `repro`, `hypothesis`, and `exit`
+fields, `acceptance`, `evidence_strategy`, `plan`, `evidence`,
+`linked_decisions`, `dependencies`, and `readiness`. Dependencies contain the
+BChain assumptions and outcomes of questions linked by `asks`. Readiness
+contains the conjunct breakdown and aggregate result. The canonical human
+projection renders this value as `Definition of Ready`, with a nested
+`Conjuncts` list whose items have the form `<⊤|⊥> [<label> [(<detail>)]]`, and a
+sibling scalar `Ready: <⊤|⊥> (<true|false>)`. Empty detail is omitted, and one
+pre-existing outer parenthesis pair is removed before detail is enclosed for
+presentation. `dor` uses the same projection and names its aggregate machine
+field `ready`.
 
-`ready` contains only status-ready work with cleared predecessors and current
-DoR. `next` chooses the first critical-path member from that set, otherwise its
-first member. `triage` ranks nonterminal work by ascending active-discovery
-coverage, descending uncertainty, then ID. Uncertainty combines open `Q`,
-unresolved `BChain`, and failed DoR conjuncts. Declared coverage is `0.00` when
-no surface is declared. Fragility means at most one vertex-disjoint `blocks`
-path from a goal. Triage never feeds `next` or an invariant.
+`packet --cone` adds a `cone` dictionary with backward and forward `blocks` node
+lists, contraction-order IDs, depth, maximum, truncation, per-goal
+vertex-disjoint-path fragility, and relevant active discovery nodes. Defaults
+are depth 4 and maximum 50 nodes.
+
+`ready` contains a `rows` list of only status-ready work with cleared
+predecessors and current DoR. `next` chooses the first critical-path member from
+that set, otherwise its first member. `triage` ranks nonterminal work by
+ascending active-discovery coverage, descending uncertainty, then ID.
+Uncertainty combines open `Q`, unresolved `BChain`, and failed DoR conjuncts.
+Declared coverage is `0.00` when no surface is declared. Fragility means at most
+one vertex-disjoint `blocks` path from a goal. Triage never feeds `next` or an
+invariant.
 
 `gate` computes active-graph treewidth using a min-fill upper bound, its delta
 from the previous gate record, and done-work count. The done threshold defaults
@@ -868,26 +881,110 @@ to 5. It reports Git surface overflow above theta, invalidated `B`, and accepted
 discoveries. Empty results still append an audit record with `empty:true`.
 
 `diff` groups added, removed, and changed nodes and edges and ignores pure
-reordering. `log ID` also matches identifiers inside inverse payloads. `stats`
+reordering. Each changed-node entry contains `id` and `changes`. Every change
+contains exactly `path`, `before`, and `after`. Values retain their authored
+JSON types, and an absent value is null. Scalar paths are `title`, `status`,
+`type`, `cynefin`, and `archived`; attribute paths are `attrs.<name>`; authored
+field paths are `fields.<name>`. Changes are ordered by those scalar paths,
+lexicographically by attribute name, then by the canonical field order for the
+node kind. `log ID` also matches identifiers inside inverse payloads. `stats`
 never writes project state; missing or malformed journal data is tolerated and
 counted where applicable.
 
-### 8.5 JSON envelopes
+`log` rows contain `date`, `source`, `action`, `subject`, and `details` in that
+order. Node subjects contain `kind` and `id`, with `title` and `status` in
+details. Edge subjects contain `from`, `label`, and `to` with empty details.
+Journal actions contain the originating command, subjects contain each available
+canonical identifier from `id`, `wid`, `from`, `to`, `gid`, and `goal`, and
+details contain `inverse_operation`. The ordering tiebreaker is internal and is
+not command data.
 
-Read commands supporting `--json` emit one UTF-8 JSON object on success and
-include `command`. Exit codes are unchanged. `check` failure returns exit 3 with
-`ok:false` and an `errors` array without duplicate stderr errors. Most mutations
-ignore `--json`; `add y`, `distill`, `revalidate`, `glossary rename`, and
-`promote` define small JSON results.
+### 8.5 External state validation
+
+`validate` runs `$GROVE_HOME/validators.toml` entries in file order. Missing or
+blank configuration succeeds empty; invalid configuration fails closed.
+Validator configuration accepts process timeout, stdout, stderr, and individual
+finding byte limits.
+
+```toml
+[[validators]]
+name = "policy"
+command = ["policy-validator"]
+```
+
+The executable stdin/stdout exchange is the validator protocol; numeric
+`version` identifies its schema generation. Any mutation requests contain
+complete `before` and `candidate` snapshots. A validator evaluates both
+snapshots, treats each complete finding object as its identity, and returns only
+the positive candidate-minus-before multiset difference. Finding multiplicity is
+significant. An unchanged pre-existing finding does not deny a mutation; a new
+occurrence or a changed finding does. A changed finding is one removed old
+occurrence and one introduced new occurrence. Grove denies the candidate before
+publication when this difference is nonempty.
+
+```json
+{
+    "version": 1,
+    "intent": { "command": "validate", "root": "<root>", "mode": "full-state" },
+    "before": [],
+    "candidate": [],
+    "delta": [],
+    "staged_artifacts": []
+}
+```
+
+```json
+{ "version": 1, "decision": "allow", "diagnostics": [] }
+```
+
+For `intent.mode` equal to `full-state`, the validator evaluates the complete
+current state and returns every finding.
+
+The `validate` command and an automatic mutation rejection return
+`data.validators` in configuration order. Each entry has `name`, `status`, and
+an ordered `details` list containing the validator findings as `text` plus
+optional string-valued `details`. Automatic checks include each completed
+validator through the first denial or runner error. Policy findings occur only
+in this command data. A denial emits one summary invariant diagnostic without
+duplicating findings. Grove configuration, runner, lock, and other
+infrastructure diagnostics occur only in the envelope diagnostics list.
+
+### 8.6 Command results
+
+Every command result is one structured tree containing `command`, numeric
+`exitCode`, typed `data`, and an ordered list of `diagnostics`. `data` is either
+null or a dictionary whose values may be null, booleans, integers, finite
+floating-point numbers, strings, lists, or dictionaries. Dictionary keys retain
+insertion order and are unique. Commands construct this tree before selecting a
+renderer; pre-rendered command output is not command data.
+
+The canonical JSON renderer emits one UTF-8 object with exactly these fields in
+this order: `version`, `command`, `exitCode`, `data`, and `diagnostics`.
+`version` is the integer `1`. JSON retains the types in `data` and ends without
+a trailing line feed. The envelope and field order are identical for success,
+policy denial, guard rejection, interface failure, and system failure.
+
+The canonical human renderer is the Grove profile of NestedText v3.8. It omits
+`version`, `command`, and `exitCode`, renders only the entries in `data`, and
+appends a `Diagnostics` list when diagnostics are nonempty. When `data` is null,
+only nonempty diagnostics are rendered. When `data` is an empty dictionary, it
+emits no data lines. Output is UTF-8 with LF line endings and a final LF when
+nonempty. Each nesting level is four spaces. Keys that cannot use NestedText's
+inline-key form use `:` key-item lines. List items use `-`, and multiline or
+empty strings use `>` lines. Only empty lists and empty dictionaries use inline
+collection syntax, as `[]` and `{}` respectively. Null, booleans, integers, and
+finite floating-point values have the same lowercase textual projection used by
+canonical JSON.
 
 A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
 optional `details`. No other fields are permitted. Severity is `error`,
 `warning`, or `info` and remains independent of the diagnostic category.
-`details` is an object whose values are strings. Human rendering is
-`severity code text`, followed by two-space-indented `key=value` lines for
-details in their deterministic insertion order. JSON diagnostics are objects
-with the same field names. The `errors` array from `check` contains diagnostic
-objects rather than untyped strings.
+`details` is an object whose values are strings and whose keys retain insertion
+order. JSON diagnostics use the machine field names in the order `severity`,
+`code`, `text`, and optional `details`. NestedText applies the canonical display
+labels `Severity`, `Code`, `Text`, and `Details` without changing those machine
+fields. The `details` array from `check` contains diagnostic objects rather than
+untyped strings.
 
 The diagnostic code set is closed and contains exactly these serialized values.
 
@@ -928,36 +1025,52 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 
 | Command          | Principal keys besides `command`                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |
-| `ready`          | `items: [{id,title,critical}]`.                                                                                  |
-| `next`, `packet` | `work`, `packet_markdown`; packet also has optional `cone`.                                                      |
+| `add`            | `id`, `kind`.                                                                                                    |
+| `set`            | `id`, `key`, `value`.                                                                                            |
+| `field`          | `id`, `field`, `operation`, nullable `value`.                                                                    |
+| `link`, `unlink` | `from`, `label`, `to`.                                                                                           |
+| `evidence`       | `work`, `text`.                                                                                                  |
+| `fitness`        | `work`, `goal`, `delta`.                                                                                         |
+| `archive`        | `goal`, `archived`.                                                                                              |
+| `renumber`       | `from`, `to`.                                                                                                    |
+| `resume`         | `work`, `session`.                                                                                               |
+| `handoff`        | `work`, `session`.                                                                                               |
+| `revert`         | `work`, `status`.                                                                                                |
+| `undo`           | `steps`.                                                                                                         |
+| `revalidate`     | `id`, `status`, `line`, `surface`, `from`.                                                                       |
+| `glossary`       | `old`, `new`.                                                                                                    |
+| `ready`          | `rows: [{id,title,critical}]`.                                                                                   |
+| `next`, `packet` | Structured packet data from section 8.4; `packet` optionally adds `cone`.                                        |
 | `deps`           | `id`, `predecessors`.                                                                                            |
 | `impact`         | `id`, `successors`.                                                                                              |
 | `path`           | `chain`.                                                                                                         |
-| `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `dor`.                                                                  |
-| `show`           | `record` with `kind`, `ID`, `title`, `status`, optional `archive`/type/Cynefin, attrs, fields.                   |
+| `dor`            | `work`, `conjuncts:[{label,ok,detail}]`, `ready`.                                                                |
+| `show`           | `record` with `kind`, `id`, `title`, `status`, `archived`, optional `type`/`cynefin`, `attrs`, and `fields`.     |
 | `list`           | `kind`, `rows`, optional `filter_*`.                                                                             |
-| `graph`          | `mermaid`.                                                                                                       |
-| `log`            | `limit`, `rows:[{ts,sort,line}]`, optional `id_filter`.                                                          |
+| `log`            | `limit`, `rows:[{date,source,action,subject,details}]`, optional `id_filter`.                                    |
 | `gate`           | `baseline`, `tw_now`, `tw_delta`, `dones`, `due`, `overflows`, `invalidated`, `accepted`, `empty`, `theta`, `n`. |
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
-| `check`          | `ok`, `errors`.                                                                                                  |
-| `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
-| `specification`  | `mode`, `markdown`.                                                                                              |
-| `diff`           | `since`, `semantic_change`, `nodes`, `edges`.                                                                    |
-| `projects`       | `projects`.                                                                                                      |
+| `check`          | `ok`, `details`.                                                                                                 |
+| `validate`       | `validators:[{name,status,details}]`.                                                                            |
+| `status`         | `progress`, `alignment_triggers`, `invariants:{ok,details}`.                                                     |
+| `diff`           | `since`, `semantic_change`, `nodes` with typed path `changes`, `edges`.                                          |
+| `projects`       | `rows:[{name,path,created,last_opened}]`.                                                                        |
+| `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |
 
-Packet `cone` contains `backward`, `order`, `forward`, `fragility`,
-`relevant_discoveries`, `truncated`, `depth`, and `max`. `fragility` entries
-contain `goal` and `paths`.
+Successful `init`, `render`, and `repair` results have null data.
+
+Packet `cone` contains `backward`, `order`, `forward`, `truncated`, `depth`,
+`max`, `fragility`, and `relevant_discoveries`. `fragility` entries contain
+`goal` and `paths`.
 
 `stats` returns `records`, `mutations`, `cycle_time`, `dor`, `bets`,
 `discovery`, `gates`, `undo`, `audit`, `rework`, `distill_yield`, `surprise`,
 `surprise_series`, `cv_series`, and `replay_failures`. Undefined rates are null.
 Replay failures are counted rather than fatal.
 
-### 8.6 MCP transport
+### 8.7 MCP transport
 
 `grove-mcp` exposes the command interface one-to-one as `mcp__grove__*` tools
 over newline-delimited JSON-RPC on stdio. Supported protocol versions are
@@ -969,19 +1082,16 @@ Methods are `initialize`, `notifications/initialized`, `ping`, `tools/list`, and
 are configured through `$GROVE_HOME/mcp.toml`.
 
 Every `tools/call` result contains `content`, `structuredContent`, and
-`isError`. `structuredContent` contains `output`, numeric `exitCode`, and a
-`diagnostics` array of diagnostic objects. `output` is the primary CLI stdout
-trimmed at the end and encoded as a JSON string, or null when stdout is empty.
-It excludes stderr diagnostics and remains available on nonzero exits when the
-command produced stdout. Each tool declares an `outputSchema` for this closed
-envelope, requiring all three fields and allowing `output` to be a string or
-null. The numeric exit value is the same exit the equivalent CLI command
+`isError`. `structuredContent` is the canonical command JSON envelope from
+section 8.6 with exactly `version`, `command`, numeric `exitCode`, typed `data`,
+and `diagnostics`. Each tool declares an `outputSchema` for this closed
+envelope. The numeric exit value is the same exit the equivalent CLI command
 returns, including zero for informational success. `isError` is true exactly
-when `exitCode` is nonzero. Text content preserves document or data output and
-appends canonically rendered diagnostics with a newline when both are present.
-It MUST NOT add stderr separators, an error header to info-only success, or a
-textual exit-code suffix. Operational messages MUST NOT redirect the caller to
-CLI invocations.
+when `exitCode` is nonzero. Text content is the canonical NestedText rendering
+of the same command result and is byte-equivalent to CLI text for the same
+invocation, including its final line feed when nonempty. It MUST NOT add stderr
+separators, an error header to info-only success, or a textual exit-code suffix.
+Operational messages MUST NOT redirect the caller to CLI invocations.
 
 Tool argument failures use `INTERFACE` diagnostics and Grove exit 1 in the tool
 result. JSON-RPC errors retain their protocol numeric codes. Their `message` is

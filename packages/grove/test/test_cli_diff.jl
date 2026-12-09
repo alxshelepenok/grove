@@ -19,8 +19,8 @@
         end
         @test rc == 0
         s = read(cap, String)
-        @test occursin("grove diff", s)
-        @test occursin("### added (+)", s)
+        @test occursin("Since: HEAD", s)
+        @test occursin("Added:", s)
     finally
         rm(tmp; recursive=true)
     end

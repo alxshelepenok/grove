@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 53 | validated B 1 · answered Q 6 · accepted D 26 · active Discovery 20 |
+| C (content) | 55 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 26 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -14,9 +14,9 @@
 | Area | Title | C (content) | V (uncertainty) | Composition |
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-02 | API | 11 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
+| A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
 | A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -30,10 +30,8 @@
 | --- | --- | --- | --- |
 | G-17 | Scaling and performance budget | count; current= target=2 | unverified |
 | G-44 | grove-mcp serves role-scoped tool sets | count; current=11 target=12 | partial |
-| G-45 | Decision immutability holds for accepted decisions across CLI mutations in both implementations | count; current=3 target=3 | verified |
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
-| G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
 
 ## Work items
 
@@ -54,22 +52,9 @@
 | W-202 | feature | Unify terminology across the CLI outputs, the MCP surface and the skill | G-44 | complicated | ⊤ | done |  |
 | W-203 | bug | Remove the machine readable skill key from next and status JSON output | G-44 | clear | ⊤ | done |  |
 | W-204 | feature | Remove the resources subsystem from the MCP server | G-44 | clear | ⊤ | done |  |
-| W-205 | bug | Rust core rejects field and title mutations on accepted decisions | G-45 | clear | ⊤ | done |  |
-| W-206 | bug | Julia reference rejects field and title mutations on accepted decisions | G-45 | clear | ⊤ | done |  |
-| W-207 | bug | Pin accepted-decision immutability in the conformance corpus | G-45 | clear | ⊤ | done |  |
-| W-208 | bug | Unknown field and unsupported key diagnostics precede the accepted-decision guard | G-45 | clear | ⊤ | done |  |
 | W-209 | bug | add --supersedes flips the old decision automatically | G-46 | clear | ⊤ | ready |  |
 | W-210 | bug | Guard text for rejected attempts stops advising supersession | G-47 | clear | ⊤ | ready |  |
 | W-211 | refactor | Accepted-decision predicate collapses into a single helper | G-47 | clear | ⊤ | ready |  |
-| W-212 | refactor | Test catalogs derive from production field catalogs | G-45 | clear | ⊤ | done |  |
-| W-226 | feature | Carry structured diagnostics in Rust results | G-52 | complicated | ⊤ | done |  |
-| W-227 | feature | Match structured diagnostics in Julia | G-52 | complicated | ⊤ | done |  |
-| W-228 | feature | Expose neutral diagnostics through MCP | G-52 | complicated | ⊤ | done |  |
-| W-229 | feature | Pin diagnostic contract in specification and conformance | G-52 | complicated | ⊤ | done |  |
-| W-230 | feature | Verify unified diagnostics end to end | G-52 | complicated | ⊤ | done |  |
-| W-231 | feature | Collapse diagnostic codes into four semantic categories | G-52 | complicated | ⊤ | done |  |
-| W-232 | bug | Julia diff attribute details drift in Linux CI | G-52 | clear | ⊤ | done |  |
-| W-233 | bug | MCP structured results omit primary tool output | G-52 | complicated | ⊤ | done |  |
 
 ## Decisions
 
@@ -92,16 +77,12 @@
 | D-47 | The mcp.toml tool config lives in the grove home directory next to projects.toml | accepted | D-41 |
 | D-48 | CLI and MCP output carries no skill pointer line | accepted |  |
 | D-49 | The MCP server serves no resources subsystem | accepted | D-45 |
-| D-50 | Lock accepted decisions against field and title mutations | accepted |  |
 | D-51 | add --supersedes flips the old decision to superseded | accepted |  |
 | D-52 | Rejected transition attempts get a status-aware guard text | accepted |  |
 | D-53 | Terminal statuses impose uniform immutability with sanctioned lanes | accepted |  |
 | D-54 | I8 (chaotic-question human-only transitions) stays at the skill layer | accepted |  |
 | D-55 | Archive cascade rewrites goal citations and archives the orphaned shared resource | accepted | D-53 |
 | D-56 | Archive completion sweep takes the shared resource with the last goal | accepted | D-55 |
-| D-57 | Use structured interface-neutral diagnostics | accepted |  |
-| D-58 | Classify diagnostics by four semantic categories | accepted |  |
-| D-59 | MCP structured results carry primary output | accepted |  |
 
 ## Open questions
 
@@ -135,7 +116,6 @@
 | T-06 | Graph view grows a 3D renderer | open | W-122, W-139 | – |
 | T-09 | Shared TOML machinery concentrates inside the projects module | done | W-196 | W-196 |
 | T-10 | Accepted-decision rule is duplicated across core call sites | open | W-211 | – |
-| T-11 | Test suites restate the production field catalog | open | W-212 | – |
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
 
 ## Discoveries
@@ -203,6 +183,12 @@
 | Y-59 | Markdown prose reflows to a hard 80-column limit | markdown-reflow | proposed |
 | Y-60 | Skill corpus changes need fixture refresh and page mapping sync | embedded-skill, markdown-reflow | proposed |
 | Y-61 | Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement | terminal-integrity | active |
+| Y-62 | Accepted decisions are immutable and evolve through successors | terminal-integrity | active |
+| Y-63 | Canonical results separate typed command data from transport rendering | rendered-contract, thin-adapter | active |
+| Y-64 | Mutation validators run atomically over staged differential candidates | terminal-integrity | active |
+| Y-65 | Canonical command data renders consistently as JSON and NestedText | rendered-contract, thin-adapter | active |
+| Y-66 | Interface contracts stay explicit, versioned and implementation-neutral | rendered-contract, thin-adapter | active |
+| Y-67 | Canonical markdown formatting may reflow prose without changing content | markdown-reflow | active |
 
 ## Dependency graph
 
@@ -210,10 +196,8 @@
 graph TD
   G_17["G-17: Scaling and performance budget"]:::goal
   G_44["G-44: grove-mcp serves role-scoped tool sets"]:::goal
-  G_45["G-45: Decision immutability holds for accepted decisions across CLI mutations in both implementations"]:::goal
   G_46["G-46: Supersession completes the old decision in one command"]:::goal
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
-  G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -229,22 +213,9 @@ graph TD
   W_202["W-202: Unify terminology across the CLI outputs, the MCP surface and the skill"]:::done
   W_203["W-203: Remove the machine readable skill key from next and status JSON output"]:::done
   W_204["W-204: Remove the resources subsystem from the MCP server"]:::done
-  W_205["W-205: Rust core rejects field and title mutations on accepted decisions"]:::done
-  W_206["W-206: Julia reference rejects field and title mutations on accepted decisions"]:::done
-  W_207["W-207: Pin accepted-decision immutability in the conformance corpus"]:::done
-  W_208["W-208: Unknown field and unsupported key diagnostics precede the accepted-decision guard"]:::done
   W_209["W-209: add --supersedes flips the old decision automatically"]:::ready
   W_210["W-210: Guard text for rejected attempts stops advising supersession"]:::ready
   W_211["W-211: Accepted-decision predicate collapses into a single helper"]:::ready
-  W_212["W-212: Test catalogs derive from production field catalogs"]:::done
-  W_226["W-226: Carry structured diagnostics in Rust results"]:::done
-  W_227["W-227: Match structured diagnostics in Julia"]:::done
-  W_228["W-228: Expose neutral diagnostics through MCP"]:::done
-  W_229["W-229: Pin diagnostic contract in specification and conformance"]:::done
-  W_230["W-230: Verify unified diagnostics end to end"]:::done
-  W_231["W-231: Collapse diagnostic codes into four semantic categories"]:::done
-  W_232["W-232: Julia diff attribute details drift in Linux CI"]:::done
-  W_233["W-233: MCP structured results omit primary tool output"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -262,16 +233,12 @@ graph TD
   D_47["D-47: The mcp.toml tool config lives in the grove home directory next to projects.toml"]:::decision
   D_48["D-48: CLI and MCP output carries no skill pointer line"]:::decision
   D_49["D-49: The MCP server serves no resources subsystem"]:::decision
-  D_50["D-50: Lock accepted decisions against field and title mutations"]:::decision
   D_51["D-51: add --supersedes flips the old decision to superseded"]:::decision
   D_52["D-52: Rejected transition attempts get a status-aware guard text"]:::decision
   D_53["D-53: Terminal statuses impose uniform immutability with sanctioned lanes"]:::decision
   D_54["D-54: I8 (chaotic-question human-only transitions) stays at the skill layer"]:::decision
   D_55["D-55: Archive cascade rewrites goal citations and archives the orphaned shared resource"]:::decision
   D_56["D-56: Archive completion sweep takes the shared resource with the last goal"]:::decision
-  D_57["D-57: Use structured interface-neutral diagnostics"]:::decision
-  D_58["D-58: Classify diagnostics by four semantic categories"]:::decision
-  D_59["D-59: MCP structured results carry primary output"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -290,7 +257,6 @@ graph TD
   T_06["T-06: Graph view grows a 3D renderer"]:::theme
   T_09["T-09: Shared TOML machinery concentrates inside the projects module"]:::theme
   T_10["T-10: Accepted-decision rule is duplicated across core call sites"]:::theme
-  T_11["T-11: Test suites restate the production field catalog"]:::theme
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
@@ -353,6 +319,12 @@ graph TD
   Y_59["Y-59: Markdown prose reflows to a hard 80-column limit"]:::discovery
   Y_60["Y-60: Skill corpus changes need fixture refresh and page mapping sync"]:::discovery
   Y_61["Y-61: Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement"]:::discovery
+  Y_62["Y-62: Accepted decisions are immutable and evolve through successors"]:::discovery
+  Y_63["Y-63: Canonical results separate typed command data from transport rendering"]:::discovery
+  Y_64["Y-64: Mutation validators run atomically over staged differential candidates"]:::discovery
+  Y_65["Y-65: Canonical command data renders consistently as JSON and NestedText"]:::discovery
+  Y_66["Y-66: Interface contracts stay explicit, versioned and implementation-neutral"]:::discovery
+  Y_67["Y-67: Canonical markdown formatting may reflow prose without changing content"]:::discovery
   A_01["A-01: Evals"]:::area
   A_02["A-02: API"]:::area
   A_03["A-03: Rust core"]:::area
@@ -424,6 +396,10 @@ graph TD
   T_12 -->|causes| W_220
   T_12 -->|causes| W_221
   T_12 -->|causes| W_224
+  T_13 -->|causes| W_238
+  T_14 -->|causes| W_241
+  T_15 -->|causes| W_242
+  T_16 -->|causes| W_262
   W_02 -->|produces| Y_02
   W_03 ==>|blocks| W_06
   W_03 -->|produces| D_11
@@ -542,6 +518,60 @@ graph TD
   W_231 ==>|blocks| W_230
   W_231 -->|implements| D_58
   W_233 -->|implements| D_59
+  W_234 ==>|blocks| W_235
+  W_234 -->|implements| D_60
+  W_235 ==>|blocks| W_236
+  W_235 -->|implements| D_61
+  W_235 -->|implements| D_63
+  W_236 ==>|blocks| W_237
+  W_236 -->|implements| D_61
+  W_237 -->|implements| D_60
+  W_237 -->|implements| D_61
+  W_238 ==>|blocks| W_234
+  W_238 -->|implements| D_62
+  W_239 ==>|blocks| W_240
+  W_239 -->|implements| D_64
+  W_240 ==>|blocks| W_241
+  W_240 -->|implements| D_64
+  W_241 -->|implements| D_65
+  W_242 -->|implements| D_66
+  W_243 ==>|blocks| W_244
+  W_243 -->|implements| D_70
+  W_244 ==>|blocks| W_245
+  W_244 -->|implements| D_67
+  W_245 ==>|blocks| W_246
+  W_245 -->|implements| D_67
+  W_245 -->|implements| D_68
+  W_246 ==>|blocks| W_247
+  W_246 -->|implements| D_69
+  W_247 ==>|blocks| W_248
+  W_247 -->|implements| D_67
+  W_248 ==>|blocks| W_249
+  W_248 -->|implements| D_67
+  W_249 ==>|blocks| W_250
+  W_249 -->|implements| D_67
+  W_250 ==>|blocks| W_251
+  W_250 -->|implements| D_67
+  W_251 -->|implements| D_67
+  W_251 -->|implements| D_68
+  W_251 -->|implements| D_69
+  W_252 -->|implements| D_71
+  W_253 ==>|blocks| W_254
+  W_253 -->|implements| D_71
+  W_254 ==>|blocks| W_255
+  W_254 -->|implements| D_73
+  W_255 -->|implements| D_72
+  W_256 ==>|blocks| W_257
+  W_256 -->|implements| D_74
+  W_257 ==>|blocks| W_258
+  W_257 -->|implements| D_75
+  W_258 -->|implements| D_76
+  W_259 -->|implements| D_77
+  W_260 ==>|blocks| W_262
+  W_260 -->|implements| D_78
+  W_261 ==>|blocks| W_262
+  W_261 -->|implements| D_79
+  W_262 -->|implements| D_80
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
@@ -616,6 +646,31 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
+  Y_62 -->|distills| D_50
+  Y_63 -->|distills| D_57
+  Y_63 -->|distills| D_58
+  Y_63 -->|distills| D_59
+  Y_64 -->|distills| D_60
+  Y_64 -->|distills| D_61
+  Y_64 -->|distills| D_63
+  Y_64 -->|distills| D_68
+  Y_64 -->|distills| D_69
+  Y_64 -->|distills| D_76
+  Y_65 -->|distills| D_67
+  Y_65 -->|distills| D_71
+  Y_65 -->|distills| D_72
+  Y_65 -->|distills| D_73
+  Y_65 -->|distills| D_74
+  Y_65 -->|distills| D_75
+  Y_65 -->|distills| D_78
+  Y_65 -->|distills| D_79
+  Y_65 -->|distills| D_80
+  Y_66 -->|distills| D_62
+  Y_66 -->|distills| D_64
+  Y_66 -->|distills| D_65
+  Y_66 -->|distills| D_66
+  Y_66 -->|distills| D_70
+  Y_67 -->|distills| D_77
   class W_04 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff

@@ -93,10 +93,15 @@ function prune_stale_exclusive!(ctx::CliCtx)::Nothing
     holder_age_sec(slot) === nothing && time() - mtime(slot) < SESSION_HOLD_GRACE_SEC &&
         return nothing
     rm(slot, recursive=true, force=true)
-    emit_diag(ctx, system_warning("broke a stale exclusive session lock", Pair{String,String}[
+    diagnostic = system_warning("broke a stale exclusive session lock", Pair{String,String}[
         "stale_after_s" => string(Int(SESSION_STALE_SEC)),
         "path" => slot,
-    ]))
+    ])
+    if VALIDATOR_CURRENT_COMMAND[] == "validate"
+        push!(VALIDATOR_COMMAND_DIAGNOSTICS[], diagnostic)
+    else
+        emit_diag(ctx, diagnostic)
+    end
     nothing
 end
 
@@ -113,9 +118,14 @@ function prune_stale_readers!(ctx::CliCtx)::Nothing
         holder_age_sec(d) === nothing && time() - mtime(d) < SESSION_HOLD_GRACE_SEC &&
             continue
         rm(d, recursive=true, force=true)
-        emit_diag(ctx, operational_warning("cleaned a stale shared session lock", Pair{String,String}[
+        diagnostic = operational_warning("cleaned a stale shared session lock", Pair{String,String}[
             "path" => d,
-        ]))
+        ])
+        if VALIDATOR_CURRENT_COMMAND[] == "validate"
+            push!(VALIDATOR_COMMAND_DIAGNOSTICS[], diagnostic)
+        else
+            emit_diag(ctx, diagnostic)
+        end
     end
     nothing
 end

@@ -137,8 +137,12 @@ end
             @test rc == 0
             payload = JSON.parse(txt)
             @test payload["command"] == "projects"
-            @test length(payload["projects"]) == 2
-            row = payload["projects"][findfirst(r -> r["name"] == "proj", payload["projects"])]
+            @test Set(keys(payload["data"])) == Set(["rows"])
+            @test length(payload["data"]["rows"]) == 2
+            row = payload["data"]["rows"][
+                findfirst(r -> r["name"] == "proj", payload["data"]["rows"])
+            ]
+            @test Set(keys(row)) == Set(["name", "path", "created", "last_opened"])
             @test row["path"] == abspath(p1)
             @test row["created"] == "1999-01-01T00:00:00Z"
             @test haskey(row, "last_opened")
@@ -158,10 +162,17 @@ end
             @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
             write(M.registry_path(), "[[projects]\nthis is not toml = = =\n")
             rc, err = cd(gh) do
-                projects_capture(["projects"]; stderr_too=true)
+                projects_capture(["projects"])
             end
             @test rc == 0
-            @test occursin("warning", err)
+            @test occursin("Severity: warning", err)
+            rc, txt = cd(gh) do
+                projects_capture(["projects", "--json"])
+            end
+            @test rc == 0
+            payload = JSON.parse(txt)
+            @test payload["data"] == Dict("rows" => Any[])
+            @test payload["diagnostics"][1]["severity"] == "warning"
             rc, err = projects_capture(["list", "y", "--root=$tmp"]; stderr_too=true)
             @test rc == 0
             @test occursin("warning", err)
@@ -197,9 +208,9 @@ end
             @test rc == 0
             payload = JSON.parse(txt)
             @test payload["command"] == "promote"
-            @test payload["id"] == "Y-01"
-            @test payload["origin_id"] == "Y-01"
-            origin = payload["origin_project"]
+            @test payload["data"]["id"] == "Y-01"
+            @test payload["data"]["origin_id"] == "Y-01"
+            origin = payload["data"]["origin_project"]
             @test origin == M.registry_name_for_path(M.registry_load(), src)
 
             tst = M.read_lock(joinpath(dst, ".grove", "state.lock"))

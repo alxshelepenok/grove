@@ -1,7 +1,11 @@
-use crate::ids::{parse_id_numeric, reconcile_counters};
-use crate::model::{field_form, field_order, FieldValue, Form, Kind, Node, State};
+use crate::api_compat::reconcile_counters;
+use crate::api_compat::stamp_touch_node;
+use crate::field::{field_form, field_order, FieldValue, Form};
+use crate::ids::parse_id_numeric;
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::state::State;
 use crate::status::listnodes;
-use crate::times::stamp_touch_node;
 use std::collections::BTreeSet;
 
 fn is_idc(b: u8) -> bool {
@@ -69,10 +73,8 @@ fn rewrite_node_fields_after_renumber(n: &mut Node, old_id: &str, new_id: &str) 
                     m.insert(new_id.to_string(), val);
                 }
             }
-            (Form::Single, FieldValue::Single(s)) => {
-                if s == old_id {
-                    *s = new_id.to_string();
-                }
+            (Form::Single, FieldValue::Single(s)) if s == old_id => {
+                *s = new_id.to_string();
             }
             _ => {}
         }

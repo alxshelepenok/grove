@@ -1,9 +1,9 @@
-function stats_capture_err(args)
+function stats_capture_mutation(args)
     err_path, err_io = mktemp()
     close(err_io)
     rc = -1
     open(err_path, "w") do f
-        redirect_stderr(f) do
+        redirect_stdout(f) do
             rc = M.main(args)
         end
     end
@@ -40,6 +40,7 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         rc, d = stats_run_json(["stats", "--root=$tmp", "--json"])
         @test rc == 0
         @test d["command"] == "stats"
+        d = d["data"]
         @test d["records"] == 0
         @test d["mutations"] == 0
         @test isempty(d["cycle_time"]["by_cynefin"])
@@ -57,8 +58,8 @@ stats_rec(ts, cmd, inv) = Dict{String,Any}("v" => 1, "ts" => ts, "cmd" => cmd, "
         @test d["replay_failures"] == 0
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("cycle time", txt)
-        @test occursin("cv series", txt)
+        @test occursin("Cycle time:", txt)
+        @test occursin("Coefficient of variation series:", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -137,7 +138,7 @@ end
     @test s["cv_series"][end] == Dict("ts" => "2026-01-02T00:00:00Z", "c" => 1, "v" => 0)
 end
 
-@testset "stats: DoR guard journals dor_reject and undo skips it" begin
+@testset "stats: DoR guard preserves journal and undo reaches the last mutation" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -145,17 +146,16 @@ end
         @test M.main(["add", "g", "--title=G", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "w", "--type=feature", "--cynefin=clear", "--title=W",
                       "--root=$tmp", "--quiet"]) == 0
-        rc, etxt = stats_capture_err(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"])
+        rc, etxt = stats_capture_mutation(["set", "W-01", "status=progress", "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_GUARD
         @test occursin("DoR", etxt)
         jp = joinpath(tmp, ".grove", "journal.log")
         _, recs = M.journal_read_nonempty_pairs(jp)
         last = recs[end]
-        @test last["cmd"] == "set"
-        @test last["inv"]["op"] == "dor_reject"
+        @test last["cmd"] == "add"
+        @test last["inv"]["op"] == "rm_node"
         @test last["inv"]["id"] == "W-01"
-        @test last["inv"]["missing"] isa Vector
-        @test !isempty(last["inv"]["missing"])
+        @test all(get(rec["inv"], "op", "") != "dor_reject" for rec in recs)
         @test M.main(["undo", "--steps=1", "--root=$tmp", "--quiet"]) == 0
         st = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
         @test !haskey(st.nodes, "W-01")
@@ -247,6 +247,7 @@ end
         rc, d = stats_run_json(["stats", "--root=$tmp", "--json"])
         @test rc == 0
         @test d["command"] == "stats"
+        d = d["data"]
         @test d["records"] == 11
         @test d["mutations"] == 11
         ct = d["cycle_time"]["by_cynefin"]["clear"]
@@ -262,7 +263,7 @@ end
         @test length(d["cv_series"]) == 12
         rc2, txt = stats_capture_out(["stats", "--root=$tmp"])
         @test rc2 == 0
-        @test occursin("clear", txt)
+        @test occursin("Clear", txt)
     finally
         rm(tmp; recursive=true, force=true)
     end

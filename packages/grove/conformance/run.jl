@@ -10,6 +10,7 @@ using JSON
 using Dates
 
 const G = grove
+const VALIDATOR_FIXTURE_TIMEOUT_MS = 60_000
 
 include("scenarios.jl")
 
@@ -181,6 +182,21 @@ function run_pseudo(step::Vector{String}, target::AbstractString)
         length(step) >= 2 || error("!sleep needs seconds")
         sleep(parse(Float64, step[2]))
         return 0, "", ""
+    elseif op == "!validators"
+        home = ENV["GROVE_HOME"]
+        helper = joinpath(@__DIR__, "validator_helper.jl")
+        julia = joinpath(Sys.BINDIR, Base.julia_exename())
+        project = normpath(joinpath(@__DIR__, ".."))
+        io = IOBuffer()
+        for (index, mode) in enumerate(step[2:end])
+            println(io, "[[validators]]")
+            println(io, "name = ", repr("validator-$index"))
+            println(io, "command = ",
+                repr([julia, "--startup-file=no", "--project=$project", helper, mode]))
+            println(io, "timeout_ms = ", VALIDATOR_FIXTURE_TIMEOUT_MS)
+        end
+        write(joinpath(home, "validators.toml"), String(take!(io)))
+        return 0, "", ""
     end
     error("unknown pseudo-step: $op")
 end
@@ -339,27 +355,36 @@ function print_drift(name, i, args, field, expected::String, actual::String)::No
     nothing
 end
 
-function verify_scenario(sc, recs, fixed::String)::Bool
+expected_field(step, field) = step[field]
+
+function verify_scenario(sc, recs, fixed::String; report::Bool=true)::Bool
     d = JSON.parse(fixed)
-    println("drift in scenario $(sc.name)")
+    report && println("drift in scenario $(sc.name)")
     steps = d["steps"]
+    ok = length(recs) == length(steps)
     for (i, rec) in enumerate(recs)
         i > length(steps) && break
         fs = steps[i]
         got = Dict{String,Any}(rec)
-        String.(fs["args"]) == got["args"] ||
+        args_match = String.(fs["args"]) == got["args"]
+        exit_match = fs["exit"] == got["exit"]
+        ok &= args_match && exit_match
+        report && !args_match &&
             println("  step $i args differ: fixture $(fs["args"]) live $(got["args"])")
-        fs["exit"] == got["exit"] ||
+        report && !exit_match &&
             println("  step $i exit: expected $(fs["exit"]) got $(got["exit"])")
         for field in ("stdout", "stderr", "lock", "journal")
-            want = fs[field] === nothing ? "" : fs[field]
+            expected = expected_field(fs, field)
+            want = expected === nothing ? "" : expected
             live = got[field] === nothing ? "" : got[field]
-            want == live || print_drift(sc.name, i, fs["args"], field, want, live)
+            matches = want == live
+            ok &= matches
+            report && !matches && print_drift(sc.name, i, fs["args"], field, want, live)
         end
     end
-    length(recs) == length(steps) ||
+    report && length(recs) != length(steps) &&
         println("  step count: expected $(length(steps)) got $(length(recs))")
-    false
+    ok
 end
 
 function verify_all()::Bool
@@ -378,11 +403,12 @@ function verify_all()::Bool
             continue
         end
         recs = run_scenario(sc)
-        live = fixture_text(sc, recs)
-        if live == read(fp, String)
+        fixed = read(fp, String)
+        if verify_scenario(sc, recs, fixed; report=false)
             println("ok $(sc.name) ($(length(recs)) steps)")
         else
-            ok = verify_scenario(sc, recs, read(fp, String))
+            verify_scenario(sc, recs, fixed)
+            ok = false
         end
     end
     println(ok ? "conformance: $n scenarios green" : "conformance: drift detected")

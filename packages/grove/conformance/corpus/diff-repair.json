@@ -64,7 +64,7 @@
       "stdout": "",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
-      "journal": null
+      "journal": ""
     },
     {
       "args": [
@@ -74,7 +74,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "A-01\n",
+      "stdout": "ID: A-01\nKind: a\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
@@ -89,7 +89,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "W-01\n",
+      "stdout": "ID: W-01\nKind: w\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n"
@@ -134,7 +134,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "Q-01\n",
+      "stdout": "ID: Q-01\nKind: q\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n"
@@ -158,7 +158,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "ID: W-01\nKey: status\nValue: ready\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
@@ -168,7 +168,7 @@
         "diff"
       ],
       "exit": 0,
-      "stdout": "# grove diff (ref -> worktree)\n\nbaseline: `HEAD`\n\n## W\n### changed (~)\n~ W-01\n  header: w W-01 proposed feature -> w W-01 ready feature\n  attrs: changed\n\n## Q\n### added (+)\n+ q Q-01 open clear  Quest\n\n## EDGES\n+ e Q-01 asks W-01\n\n",
+      "stdout": "Since: HEAD\nNodes:\n    Work:\n        Removed: []\n        Changed:\n            -\n                Changes:\n                    -\n                        After: ready\n                        Path: status\n                        Before: proposed\n                    -\n                        After: <ts>\n                        Path: attrs.t_updated\n                        Before: <ts>\n                ID: W-01\n        Added: []\n    Q:\n        Removed: []\n        Changed: []\n        Added:\n            -\n                Header: q Q-01 open clear\n                ID: Q-01\n                Title: Quest\nSemantic change: true\nEdges:\n    Removed: []\n    Added:\n        -\n            Label: asks\n            To: W-01\n            From: Q-01\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
@@ -179,7 +179,7 @@
         "--json"
       ],
       "exit": 0,
-      "stdout": "{\"nodes\":{\"w\":{\"removed\":[],\"changed\":[{\"id\":\"W-01\",\"detail_lines\":[\"  header: w W-01 proposed feature -> w W-01 ready feature\",\"  attrs: changed\"]}],\"added\":[]},\"q\":{\"removed\":[],\"changed\":[],\"added\":[{\"header\":\"q Q-01 open clear\",\"id\":\"Q-01\",\"title\":\"Quest\"}]}},\"command\":\"diff\",\"semantic_change\":true,\"since\":\"HEAD\",\"edges\":{\"removed\":[],\"added\":[{\"label\":\"asks\",\"to\":\"W-01\",\"from\":\"Q-01\"}]}}\n",
+      "stdout": "{\"version\":1,\"command\":\"diff\",\"exitCode\":0,\"data\":{\"since\":\"HEAD\",\"nodes\":{\"w\":{\"removed\":[],\"changed\":[{\"changes\":[{\"after\":\"ready\",\"path\":\"status\",\"before\":\"proposed\"},{\"after\":\"<ts>\",\"path\":\"attrs.t_updated\",\"before\":\"<ts>\"}],\"id\":\"W-01\"}],\"added\":[]},\"q\":{\"removed\":[],\"changed\":[],\"added\":[{\"header\":\"q Q-01 open clear\",\"id\":\"Q-01\",\"title\":\"Quest\"}]}},\"semantic_change\":true,\"edges\":{\"removed\":[],\"added\":[{\"label\":\"asks\",\"to\":\"W-01\",\"from\":\"Q-01\"}]}},\"diagnostics\":[]}",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
@@ -201,8 +201,8 @@
         "repair"
       ],
       "exit": 1,
-      "stdout": "",
-      "stderr": "error INTERFACE refusing without --confirm\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: refusing without --confirm\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\nq Q-99 status=open cynefin=clear \"Corrupt\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
@@ -212,8 +212,8 @@
         "--confirm"
       ],
       "exit": 0,
-      "stdout": "",
-      "stderr": "info OPERATIONAL recanonicalized the lock\n  path=<root>/.grove/state.lock\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: info\n        Code: OPERATIONAL\n        Text: recanonicalized the lock\n        Details:\n            Path: <root>/.grove/state.lock\n",
+      "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\nq Q-99 status=open cynefin=clear \"Corrupt\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
     },
@@ -223,7 +223,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "",
+      "stdout": "Ok: true\nDetails: []\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\nq Q-99 status=open cynefin=clear \"Corrupt\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"
@@ -234,7 +234,7 @@
         "Q-99"
       ],
       "exit": 0,
-      "stdout": "q Q-99 status=open cynefin=clear \"Corrupt\"\n",
+      "stdout": "Record:\n    Kind: q\n    Fields: {}\n    Status: open\n    Archived: false\n    Attributes: {}\n    ID: Q-99\n    Cynefin: clear\n    Title: Corrupt\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=feature status=ready cynefin=clear t_created=<ts> t_updated=<ts> \"Work\"\n\nq Q-01 status=open cynefin=clear t_created=<ts> t_updated=<ts> \"Quest\"\n\nq Q-99 status=open cynefin=clear \"Corrupt\"\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n\ne Q-01 asks W-01 t_created=<ts>\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"Q-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"had_session_at_before\":false,\"old_w_status\":\"proposed\",\"had_session_before\":false,\"id\":\"W-01\",\"op\":\"set_w_status_with_goals\",\"goal_statuses\":{},\"old_session_at\":\"\",\"old_session\":\"\"}}\n"

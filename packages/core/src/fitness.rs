@@ -1,6 +1,8 @@
-use crate::model::{Kind, Node, State};
+use crate::api_compat::stamp_touch_node;
+use crate::kind::Kind;
+use crate::node::Node;
+use crate::state::State;
 use crate::status::listnodes;
-use crate::times::stamp_touch_node;
 use std::collections::BTreeSet;
 
 pub const GOAL_FITNESS_KINDS: [&str; 5] = ["count", "ratio", "boolean", "metric", "manual"];

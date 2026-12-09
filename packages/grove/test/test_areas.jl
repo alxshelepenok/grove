@@ -1,9 +1,9 @@
-function areas_capture_err(args)
+function areas_capture_mutation(args)
     err_path, err_io = mktemp()
     close(err_io)
     rc = -1
     open(err_path, "w") do f
-        redirect_stderr(f) do
+        redirect_stdout(f) do
             rc = M.main(args)
         end
     end
@@ -81,7 +81,7 @@ end
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
-        rc, etxt = areas_capture_err(["add", "a", "--root=$tmp", "--quiet"])
+        rc, etxt = areas_capture_mutation(["add", "a", "--root=$tmp", "--quiet"])
         @test rc != 0
         @test occursin("add a, --title is required", etxt)
         @test M.main(["add", "a", "--title=Platform", "--root=$tmp", "--quiet"]) == 0
@@ -104,16 +104,16 @@ end
         @test M.main(["add", "a", "--title=Platform", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "w", "--title=W", "--root=$tmp", "--quiet"]) == 0
 
-        rc, etxt = areas_capture_err(["add", "g", "--title=NoArea", "--root=$tmp", "--quiet"])
+        rc, etxt = areas_capture_mutation(["add", "g", "--title=NoArea", "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_ERR
         @test occursin("add g, --area=A-NN is required", etxt)
 
-        rc2, etxt2 = areas_capture_err(["add", "g", "--title=BadArea", "--area=A-99",
+        rc2, etxt2 = areas_capture_mutation(["add", "g", "--title=BadArea", "--area=A-99",
                                         "--root=$tmp", "--quiet"])
         @test rc2 == M.EXIT_ERR
         @test occursin("add g, unknown --area id A-99", etxt2)
 
-        rc3, _ = areas_capture_err(["add", "g", "--title=NotArea", "--area=W-01",
+        rc3, _ = areas_capture_mutation(["add", "g", "--title=NotArea", "--area=W-01",
                                     "--root=$tmp", "--quiet"])
         @test rc3 == M.EXIT_ERR
 
@@ -138,7 +138,7 @@ end
         @test M.main(["set", "G-01", "area=A-02", "--root=$tmp", "--quiet"]) == 0
         @test M.read_lock(lock).nodes["G-01"].fields[:area] == "A-02"
 
-        rc, etxt = areas_capture_err(["set", "G-01", "area=A-99", "--root=$tmp", "--quiet"])
+        rc, etxt = areas_capture_mutation(["set", "G-01", "area=A-99", "--root=$tmp", "--quiet"])
         @test rc != 0
         @test occursin("set unknown area A-99, expected an existing A-NN node", etxt)
         @test M.read_lock(lock).nodes["G-01"].fields[:area] == "A-02"
@@ -197,19 +197,19 @@ end
 
         rc, d = areas_run_json(["check", "--root=$tmp", "--json"])
         @test rc == M.EXIT_INVARIANT
-        @test d["ok"] == false
-        @test any(e -> e["code"] == "INVARIANT" && occursin("G-01", e["text"]), d["errors"])
+        @test d["data"]["ok"] == false
+        @test any(e -> e["code"] == "INVARIANT" && occursin("G-01", e["text"]), d["data"]["details"])
 
-        rc2, etxt2 = areas_capture_err(["add", "w", "--title=W", "--root=$tmp", "--quiet"])
+        rc2, etxt2 = areas_capture_mutation(["add", "w", "--title=W", "--root=$tmp", "--quiet"])
         @test rc2 == 0
-        @test !occursin("migrated:", etxt2)
+        @test !occursin("Migrated:", etxt2)
         st = M.read_lock(lock)
         @test !haskey(st.nodes, "A-01")
         @test !haskey(st.nodes["G-01"].fields, :area)
 
         rc3, d3 = areas_run_json(["check", "--root=$tmp", "--json"])
         @test rc3 == M.EXIT_INVARIANT
-        @test any(e -> e["code"] == "INVARIANT", d3["errors"])
+        @test any(e -> e["code"] == "INVARIANT", d3["data"]["details"])
     finally
         rm(tmp; recursive=true, force=true)
     end

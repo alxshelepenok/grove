@@ -57,7 +57,7 @@ fn get_digit(number: u32, ntn: u32) -> u32 {
 
 fn get_unit(number: u32, range: u32, index: u32) -> i64 {
     let value = i64::from(number % range);
-    if index != 0 && get_digit(number, index) % 2 == 0 {
+    if index != 0 && get_digit(number, index).is_multiple_of(2) {
         -value
     } else {
         value
@@ -319,11 +319,13 @@ mod tests {
 
     #[test]
     fn pine_structure_stacks_trunk_and_three_bough_tiers() {
-        assert!(TRUNK_TOP_Y < CROTCH_Y[2], "leader pokes above the top tier");
-        assert!(
-            CROTCH_Y[2] < CROTCH_Y[1] && CROTCH_Y[1] < CROTCH_Y[0],
-            "tiers stack up the trunk"
-        );
+        const {
+            assert!(TRUNK_TOP_Y < CROTCH_Y[2], "leader pokes above the top tier");
+            assert!(
+                CROTCH_Y[2] < CROTCH_Y[1] && CROTCH_Y[1] < CROTCH_Y[0],
+                "tiers stack up the trunk"
+            );
+        }
         for name in SAMPLE {
             let layout = tree_layout(name);
             assert_eq!(layout.tiers.len(), 3, "{name} keeps three bough tiers");
@@ -389,11 +391,13 @@ mod tests {
 
     #[test]
     fn stroke_thickness_stays_seeded_and_legible() {
-        assert!(
-            BRANCH_W_MIN * 24.0 / VIEW >= 1.5,
-            "thinnest bough clears 1.5px at 24px"
-        );
-        assert!(TRUNK_W_MIN * 24.0 / VIEW >= 2.0, "trunk clears 2px at 24px");
+        const {
+            assert!(
+                BRANCH_W_MIN * 24.0 / VIEW >= 1.5,
+                "thinnest bough clears 1.5px at 24px"
+            );
+            assert!(TRUNK_W_MIN * 24.0 / VIEW >= 2.0, "trunk clears 2px at 24px");
+        }
         let mut trunk_widths = std::collections::HashSet::new();
         let mut bough_widths = std::collections::HashSet::new();
         for name in SAMPLE {
@@ -462,10 +466,12 @@ mod tests {
 
     #[test]
     fn trunk_anchors_bottom_and_stays_on_the_tile() {
-        assert!(
-            TRUNK_TOP_Y - TRUNK_W_MAX / 2.0 >= MARGIN - 0.01,
-            "leader cap stays on the tile"
-        );
+        const {
+            assert!(
+                TRUNK_TOP_Y - TRUNK_W_MAX / 2.0 >= MARGIN - 0.01,
+                "leader cap stays on the tile"
+            );
+        }
         for name in SAMPLE {
             let layout = tree_layout(name);
             let svg = tree_avatar_svg(name);

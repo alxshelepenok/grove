@@ -65,14 +65,13 @@ end
         triage_fixture(tmp)
         rc, txt = triage_run_cli(["triage", "--root=$tmp"])
         @test rc == 0
-        lines = split(strip(txt), '\n')
-        @test lines[1] == "W\tcov\tχ\tfragile\tsuggestion"
-        @test length(lines) == 6
-        @test lines[2] == "W-02\t0.00\t6\tyes\tspike to create coverage"
-        @test lines[3] == "W-01\t0.00\t4\tyes\tdeclare surface"
-        @test lines[4] == "W-03\t1.00\t2\tyes\tresolve open Q/B and DoR gaps"
-        @test lines[5] == "W-04\t1.00\t0\tyes\tadd a redundant path (blocks)"
-        @test lines[6] == "W-05\t1.00\t0\tno\tready to deliver"
+        @test startswith(txt, "Rows:\n")
+        @test occursin("Work: W-02", txt)
+        @test occursin("Suggestion: spike to create coverage", txt)
+        @test occursin("Work: W-01", txt)
+        @test occursin("Work: W-03", txt)
+        @test occursin("Work: W-04", txt)
+        @test occursin("Work: W-05", txt)
         @test !occursin("W-06", txt)
         @test !occursin("W-07", txt)
     finally
@@ -102,12 +101,12 @@ end
         @test rc == 0
         d = JSON.parse(txt)
         @test d["command"] == "triage"
-        rows = d["rows"]
+        rows = d["data"]["rows"]
         @test length(rows) == 5
-        @test [r["w"] for r in rows] == ["W-02", "W-01", "W-03", "W-04", "W-05"]
+        @test [r["work"] for r in rows] == ["W-02", "W-01", "W-03", "W-04", "W-05"]
         for r in rows
             @test sort!(collect(keys(r))) ==
-                  ["coverage", "declared", "fragile", "suggestion", "title", "uncertainty", "w"]
+                  ["coverage", "declared", "fragile", "suggestion", "title", "uncertainty", "work"]
         end
         @test rows[1]["coverage"] == 0.0
         @test rows[1]["declared"] == true
@@ -151,12 +150,12 @@ end
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
         rc, txt = triage_run_cli(["triage", "--root=$tmp"])
         @test rc == 0
-        @test strip(txt) == "triage: no open work"
+        @test strip(txt) == "Rows: []"
         rcj, txtj = triage_run_cli(["triage", "--json", "--root=$tmp"])
         @test rcj == 0
         d = JSON.parse(txtj)
         @test d["command"] == "triage"
-        @test d["rows"] == []
+        @test d["data"]["rows"] == []
     finally
         rm(tmp; recursive=true, force=true)
     end

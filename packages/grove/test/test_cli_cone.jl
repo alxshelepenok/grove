@@ -12,14 +12,6 @@ function cone_run_cli(args)
     rc[], txt
 end
 
-function cone_md_section(md, heading, following)
-    i = findfirst(heading, md)
-    i === nothing && return ""
-    j = findfirst(following, md)
-    j === nothing && return md[last(i):end]
-    md[last(i):first(j)-1]
-end
-
 function cone_fixture(tmp)
     @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
     @test M.main(["add", "a", "--title=Area", "--root=$tmp", "--quiet"]) == 0
@@ -35,79 +27,76 @@ function cone_fixture(tmp)
     end
 end
 
-@testset "cli cone: contraction order section renders topological backward cone" begin
+@testset "cli Cone: contraction order renders topological backward cone" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
-        rc, md = cone_run_cli(["packet", "W-04", "--cone", "--root=$tmp"])
+        rc, text = cone_run_cli(["packet", "W-04", "--cone", "--root=$tmp"])
         @test rc == 0
-        @test occursin("## Backward cone", md)
-        order = [m.captures[1] for m in eachmatch(r"(?m)^\d+\.\s+(\S+)", md)]
-        @test order == ["G-01", "W-01", "W-02", "W-03"]
-        @test occursin("## Forward cone", md)
-        @test occursin("## Fragility", md)
-        @test !occursin("## Relevant discoveries", md)
-        @test !occursin("cone truncated", md)
+        @test startswith(text, "Work:\n    ID: W-04\n")
+        @test occursin("    Order:\n        - G-01\n        - W-01\n        - W-02\n        - W-03\n", text)
+        @test occursin("    Forward: []\n", text)
+        @test occursin("    Truncated: false\n", text)
+        @test occursin("    Relevant discoveries: []\n", text)
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: forward cone lists downstream impact" begin
+@testset "cli Cone: forward cone lists downstream impact" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
-        rc, md = cone_run_cli(["packet", "W-01", "--cone", "--root=$tmp"])
+        rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
-        fwd = cone_md_section(md, "## Forward cone", "## Fragility")
-        @test occursin("- W-03  ", fwd)
-        @test occursin("- W-04  ", fwd)
+        forward = JSON.parse(txt)["data"]["cone"]["forward"]
+        @test [node["id"] for node in forward] == ["W-03", "W-04"]
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: fragility counts vertex-disjoint goal paths" begin
+@testset "cli Cone: fragility counts vertex-disjoint goal paths" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
-        rc, md = cone_run_cli(["packet", "W-03", "--cone", "--root=$tmp"])
+        rc, txt = cone_run_cli(["packet", "W-03", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
-        @test occursin("- G-01: 2 disjoint blocks-paths", md)
-        rc, md = cone_run_cli(["packet", "W-04", "--cone", "--root=$tmp"])
+        @test JSON.parse(txt)["data"]["cone"]["fragility"][1]["paths"] == 2
+        rc, txt = cone_run_cli(["packet", "W-04", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
-        @test occursin("- G-01: 1 (brittle)", md)
+        @test JSON.parse(txt)["data"]["cone"]["fragility"][1]["paths"] == 1
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: depth horizon truncates backward cone with note" begin
+@testset "cli Cone: depth horizon truncates backward cone with note" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
-        rc, md = cone_run_cli(["packet", "W-04", "--cone", "--cone-depth=1", "--root=$tmp"])
+        rc, txt = cone_run_cli(["packet", "W-04", "--cone", "--cone-depth=1", "--json", "--root=$tmp"])
         @test rc == 0
-        order = [m.captures[1] for m in eachmatch(r"(?m)^\d+\.\s+(\S+)", md)]
-        @test order == ["W-03"]
-        @test occursin("> cone truncated (depth=1, max=50)", md)
+        cone = JSON.parse(txt)["data"]["cone"]
+        @test cone["order"] == ["W-03"]
+        @test cone["truncated"] == true
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: json mode exposes structured cone object" begin
+@testset "cli Cone: json mode exposes structured cone object" begin
     tmp = mktempdir()
     try
         cone_fixture(tmp)
         rc, txt = cone_run_cli(["packet", "W-04", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
         d = JSON.parse(txt)
+        @test d["version"] == 1
         @test d["command"] == "packet"
-        @test d["work"] == "W-04"
-        @test haskey(d, "cone")
-        cone = d["cone"]
-        @test cone["backward"] == ["W-03", "W-01", "W-02", "G-01"]
+        @test d["data"]["work"]["id"] == "W-04"
+        cone = d["data"]["cone"]
+        @test [node["id"] for node in cone["backward"]] == ["W-03", "W-01", "W-02", "G-01"]
         @test cone["order"] == ["G-01", "W-01", "W-02", "W-03"]
         @test cone["forward"] == []
         @test cone["fragility"] == [Dict{String,Any}("goal" => "G-01", "paths" => 1)]
@@ -115,13 +104,12 @@ end
         @test cone["truncated"] == false
         @test cone["depth"] == 4
         @test cone["max"] == 50
-        @test occursin("## Backward cone", d["packet_markdown"])
     finally
         rm(tmp; recursive=true, force=true)
     end
 end
 
-@testset "cli cone: isolated work item reports no blocks-path and exits zero" begin
+@testset "cli Cone: isolated work item reports no blocks-path and exits zero" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -129,10 +117,11 @@ end
         @test M.main(["add", "g", "--title=G", "--fitness-kind=count", "--fitness-target=1", "--area=A-01", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "w", "--type=feature", "--cynefin=clear", "--goals=G-01",
                       "--title=Solo", "--root=$tmp", "--quiet"]) == 0
-        rc, md = cone_run_cli(["packet", "W-01", "--cone", "--root=$tmp"])
+        rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
-        @test occursin("## Backward cone", md)
-        @test occursin("- G-01: no blocks-path", md)
+        cone = JSON.parse(txt)["data"]["cone"]
+        @test cone["backward"] == []
+        @test cone["fragility"][1] == Dict{String,Any}("goal" => "G-01", "paths" => 0)
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -159,7 +148,7 @@ end
     @test M.relevant_discoveries(st, w, ["W-01"]) == String[]
 end
 
-@testset "cli cone: relevant discoveries lists only active Discoveries and truncates to cone max" begin
+@testset "cli Cone: relevant discoveries lists only active Discoveries and truncates to cone max" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
@@ -186,16 +175,13 @@ end
         rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--json", "--root=$tmp"])
         @test rc == 0
         d = JSON.parse(txt)
-        @test d["cone"]["relevant_discoveries"] == ["Y-01", "Y-04", "Y-05"]
-        @test occursin("## Relevant discoveries", d["packet_markdown"])
-        @test occursin("- Y-01  ", d["packet_markdown"])
-        @test !occursin("Y-02", d["packet_markdown"])
-        @test !occursin("Y-03", d["packet_markdown"])
+        discoveries = d["data"]["cone"]["relevant_discoveries"]
+        @test [node["id"] for node in discoveries] == ["Y-01", "Y-04", "Y-05"]
 
         rc, txt = cone_run_cli(["packet", "W-01", "--cone", "--cone-max=2", "--json", "--root=$tmp"])
         @test rc == 0
         d = JSON.parse(txt)
-        @test d["cone"]["relevant_discoveries"] == ["Y-01", "Y-04"]
+        @test [node["id"] for node in d["data"]["cone"]["relevant_discoveries"]] == ["Y-01", "Y-04"]
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -219,7 +205,7 @@ end
     @test M.node_connectivity(st, "W-01", "W-02") == 0
 end
 
-@testset "cli cone: packet rejects non-positive cone depth and max" begin
+@testset "cli Cone: packet rejects non-positive cone depth and max" begin
     tmp = mktempdir()
     try
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0

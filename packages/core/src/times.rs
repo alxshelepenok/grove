@@ -1,4 +1,5 @@
-use crate::model::{Edge, Node};
+use crate::edge::Edge;
+use std::collections::BTreeMap;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 thread_local! {
@@ -87,18 +88,18 @@ fn timestamp_blank(x: &str) -> bool {
     x.trim().is_empty()
 }
 
-pub fn stamp_new_node(n: &mut Node) {
+pub fn stamp_new_node_fields(attrs: &mut BTreeMap<String, String>) {
     let t = utc_stamp_second();
-    n.attrs.insert("t_created".to_string(), t.clone());
-    n.attrs.insert("t_updated".to_string(), t);
+    attrs.insert("t_created".to_string(), t.clone());
+    attrs.insert("t_updated".to_string(), t);
 }
 
-pub fn stamp_touch_node(n: &mut Node) {
+pub fn stamp_touch_node_fields(attrs: &mut BTreeMap<String, String>) {
     let t = utc_stamp_second();
-    n.attrs.insert("t_updated".to_string(), t.clone());
-    let created = n.attr("t_created");
+    attrs.insert("t_updated".to_string(), t.clone());
+    let created = attrs.get("t_created").cloned().unwrap_or_default();
     if timestamp_blank(&created) {
-        n.attrs.insert("t_created".to_string(), t);
+        attrs.insert("t_created".to_string(), t);
     }
 }
 

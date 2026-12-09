@@ -1,27 +1,44 @@
-use crate::cli::{eff_token, json_cli_out, load, CliCtx};
-use crate::dor::{dor, dor_breakdown};
-use crate::json::{julia_float_repr, parse_json, JVal, Json, JuliaDict};
-use crate::message::Code;
-use crate::model::{field_form, field_order, FieldValue, Form, Kind, Node, State};
-use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_NOTFOUND};
-use crate::serialize::serialize_node_string;
-use crate::session::{
-    progress_has_session_record, progress_session_display_stale, session_claim_age_stale,
-    session_token_matches, SESSION_DISPLAY_STALE_AFTER_HOURS,
+use crate::api_compat::{
+    alignment_triggers, progress_has_session_record, progress_session_display_stale,
+    session_claim_age_stale, session_token_matches,
 };
-use crate::status::{alignment_triggers, listnodes};
+use crate::cli::{eff_token, load};
+use crate::command_result::CommandValue;
+use crate::diagnostic_code::Code;
+use crate::dor::{dor, dor_breakdown};
+use crate::execution_context::CommandContext;
+use crate::field::{field_form, field_order, FieldValue, Form};
+use crate::json_number::julia_float_repr;
+use crate::json_parse::{parse_json, Json};
+use crate::json_value::JVal;
+use crate::julia_dict::JuliaDictStorage;
+use crate::kind::Kind;
+use crate::ops::{kw_get, usage_fail, OpResult, EXIT_ERR, EXIT_NOTFOUND};
+use crate::session::SESSION_DISPLAY_STALE_AFTER_HOURS;
+use crate::status::listnodes;
+use crate::{GraphRead, NodeProjection, NodeRead};
 use std::path::Path;
 
-fn julia_dict_copy(pairs: impl Iterator<Item = (String, JVal)>) -> JuliaDict {
-    let mut stage1 = JuliaDict::new();
+fn julia_dict_copy(pairs: impl Iterator<Item = (String, JVal)>) -> JuliaDictStorage<JVal> {
+    let mut stage1 = JuliaDictStorage::new();
     for (k, v) in pairs {
         stage1.insert(k, v);
     }
-    let mut stage2 = JuliaDict::with_sizehint(stage1.len());
+    let mut stage2 = JuliaDictStorage::with_sizehint(stage1.len());
     for (k, v) in stage1.iter_pairs() {
         stage2.insert(k.clone(), v.clone());
     }
     stage2
+}
+
+fn command_data(entries: JuliaDictStorage<JVal>) -> CommandValue {
+    CommandValue::dictionary(
+        entries
+            .iter_pairs()
+            .filter(|(key, _)| key.as_str() != "command")
+            .map(|(key, value)| (key.clone(), CommandValue::from_jval(value)))
+            .collect(),
+    )
 }
 
 fn json_field_value(kind: Kind, fname: &str, v: &FieldValue) -> JVal {
@@ -46,20 +63,22 @@ fn json_field_value(kind: Kind, fname: &str, v: &FieldValue) -> JVal {
     }
 }
 
-pub fn json_node_snapshot(n: &Node) -> JuliaDict {
-    let mut fields = JuliaDict::new();
+pub fn json_node_snapshot(node: &impl NodeProjection) -> JuliaDictStorage<JVal> {
+    let n = node.node_record();
+    let mut fields = JuliaDictStorage::new();
     for fname in field_order(n.kind) {
-        let Some(v) = n.fields.get(*fname) else {
+        let Some(v) = n.data.fields.get(*fname) else {
             continue;
         };
         fields.insert(fname.to_string(), json_field_value(n.kind, fname, v));
     }
     let attrs = julia_dict_copy(
-        n.attrs
+        n.data
+            .attrs
             .iter()
             .map(|(k, v)| (k.clone(), JVal::Str(v.clone()))),
     );
-    let mut record = JuliaDict::from_pairs(vec![
+    let mut record = JuliaDictStorage::from_pairs(vec![
         ("kind".to_string(), JVal::Str(n.kind.as_str().to_string())),
         ("id".to_string(), JVal::Str(n.id.clone())),
         ("title".to_string(), JVal::Str(n.title.clone())),
@@ -74,155 +93,95 @@ pub fn json_node_snapshot(n: &Node) -> JuliaDict {
     if let Some(c) = &n.cynefin {
         record.insert("cynefin".to_string(), JVal::Str(c.clone()));
     }
-    JuliaDict::from_pairs(vec![
+    JuliaDictStorage::from_pairs(vec![
         ("command".to_string(), JVal::Str("show".to_string())),
         ("record".to_string(), JVal::Obj(record)),
     ])
 }
 
-fn load_state(ctx: &CliCtx) -> Result<State, OpResult> {
-    load(ctx, true)
-}
-
-pub fn cmd_deps(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_deps(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "deps requires a node id");
     }
-    let st = match load_state(ctx) {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let pred = crate::algebra::deps(&st, &pos[0]);
-    if ctx.json {
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("deps".to_string())),
-            ("id".to_string(), JVal::Str(pos[0].clone())),
-            (
-                "predecessors".to_string(),
-                JVal::Arr(pred.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in pred {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(pos[0].clone())),
+        ("predecessors".to_string(), CommandValue::strings(pred)),
+    ]))
 }
 
-pub fn cmd_impact(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_impact(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "impact requires a node id");
     }
-    let st = match load_state(ctx) {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let succ = crate::algebra::impact(&st, &pos[0]);
-    if ctx.json {
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("impact".to_string())),
-            ("id".to_string(), JVal::Str(pos[0].clone())),
-            (
-                "successors".to_string(),
-                JVal::Arr(succ.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in succ {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("id".to_string(), CommandValue::String(pos[0].clone())),
+        ("successors".to_string(), CommandValue::strings(succ)),
+    ]))
 }
 
-pub fn cmd_path(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
-    let st = match load_state(ctx) {
+pub fn cmd_path(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let chain = crate::algebra::critical_path(&st);
-    if ctx.json {
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("path".to_string())),
-            (
-                "chain".to_string(),
-                JVal::Arr(chain.into_iter().map(JVal::Str).collect()),
-            ),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    for id in chain {
-        r.out.push_str(&id);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(vec![(
+        "chain".to_string(),
+        CommandValue::strings(chain),
+    )]))
 }
 
-pub fn cmd_triage(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
-    let st = match load_state(ctx) {
+pub fn cmd_triage(
+    ctx: &impl CommandContext,
+    _pos: &[String],
+    _kw: &[(String, String)],
+) -> OpResult {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let rows = crate::algebra::triage_rows(&st);
-    if ctx.json {
-        let jr: Vec<JVal> = rows
-            .iter()
-            .map(|r| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
-                    ("w".to_string(), JVal::Str(r.w.clone())),
-                    ("title".to_string(), JVal::Str(r.title.clone())),
-                    ("coverage".to_string(), JVal::Float(r.cov)),
-                    ("declared".to_string(), JVal::Bool(r.declared)),
-                    ("uncertainty".to_string(), JVal::Int(r.uncertainty)),
-                    ("fragile".to_string(), JVal::Bool(r.fragile)),
-                    ("suggestion".to_string(), JVal::Str(r.suggestion.clone())),
-                ]))
-            })
-            .collect();
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("triage".to_string())),
-            ("rows".to_string(), JVal::Arr(jr)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    if rows.is_empty() {
-        r.out.push_str("triage: no open work\n");
-        return r;
-    }
-    r.out.push_str("W\tcov\t\u{03c7}\tfragile\tsuggestion\n");
-    for row in rows {
-        r.out.push_str(&format!(
-            "{}\t{:.2}\t{}\t{}\t{}\n",
-            row.w,
-            row.cov,
-            row.uncertainty,
-            if row.fragile { "yes" } else { "no" },
-            row.suggestion
-        ));
-    }
-    r
+    let values = rows
+        .into_iter()
+        .map(|row| {
+            CommandValue::dictionary(vec![
+                ("work".to_string(), CommandValue::String(row.w)),
+                ("title".to_string(), CommandValue::String(row.title)),
+                ("coverage".to_string(), CommandValue::Float(row.cov)),
+                ("declared".to_string(), CommandValue::Bool(row.declared)),
+                (
+                    "uncertainty".to_string(),
+                    CommandValue::Integer(row.uncertainty),
+                ),
+                ("fragile".to_string(), CommandValue::Bool(row.fragile)),
+                (
+                    "suggestion".to_string(),
+                    CommandValue::String(row.suggestion),
+                ),
+            ])
+        })
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![(
+        "rows".to_string(),
+        CommandValue::List(values),
+    )]))
 }
 
-pub fn cmd_dor(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_dor(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "dor requires a work id");
     }
-    let st = match load_state(ctx) {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
@@ -233,52 +192,28 @@ pub fn cmd_dor(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpResu
             &format!("not found {}", pos[0]),
         );
     };
-    if ctx.json {
-        let conj: Vec<JVal> = dor_breakdown(&st, n, false)
-            .into_iter()
-            .map(|(label, ok, detail)| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
-                    ("label".to_string(), JVal::Str(label)),
-                    ("ok".to_string(), JVal::Bool(ok)),
-                    ("detail".to_string(), JVal::Str(detail)),
-                ]))
-            })
-            .collect();
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("dor".to_string())),
-            ("work".to_string(), JVal::Str(n.id.clone())),
-            ("conjuncts".to_string(), JVal::Arr(conj)),
-            ("dor".to_string(), JVal::Bool(dor(&st, n, false))),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut out = format!("{} DoR:\n", n.id);
-    for (label, ok, detail) in dor_breakdown(&st, n, false) {
-        let sym = if ok { "\u{22a4}" } else { "\u{22a5}" };
-        if detail.is_empty() {
-            out.push_str(&format!("  {}  {}\n", sym, label));
-        } else {
-            out.push_str(&format!("  {}  {}  \u{2192} {}\n", sym, label, detail));
-        }
-    }
-    let overall = if dor(&st, n, false) {
-        "\u{22a4}"
-    } else {
-        "\u{22a5}"
-    };
-    out.push_str(&format!("result: {}\n", overall));
-    let mut r = OpResult::ok();
-    r.out = out;
-    r
+    let conjuncts = dor_breakdown(&st, n, false)
+        .into_iter()
+        .map(|(label, ok, detail)| {
+            CommandValue::dictionary(vec![
+                ("label".to_string(), CommandValue::String(label)),
+                ("ok".to_string(), CommandValue::Bool(ok)),
+                ("detail".to_string(), CommandValue::String(detail)),
+            ])
+        })
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("work".to_string(), CommandValue::String(n.id.clone())),
+        ("conjuncts".to_string(), CommandValue::List(conjuncts)),
+        ("ready".to_string(), CommandValue::Bool(dor(&st, n, false))),
+    ]))
 }
 
-pub fn cmd_show(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpResult {
+pub fn cmd_show(ctx: &impl CommandContext, pos: &[String], _kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return OpResult::fail(EXIT_ERR, Code::Interface, "show requires a node id");
     }
-    let st = match load_state(ctx) {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
@@ -289,108 +224,79 @@ pub fn cmd_show(ctx: &CliCtx, pos: &[String], _kw: &[(String, String)]) -> OpRes
             &format!("not found {}", pos[0]),
         );
     };
-    if ctx.json {
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(json_node_snapshot(n));
-        return r;
-    }
-    let mut r = OpResult::ok();
-    r.out = serialize_node_string(n);
-    r
+    OpResult::ok().with_data(command_data(json_node_snapshot(n)))
 }
 
-pub fn cmd_list(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
+pub fn cmd_list(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
     if pos.is_empty() {
         return usage_fail("list", "usage: grove list <kind>");
     }
     let kind: Option<Kind> = pos[0].parse().ok();
-    let st = match load_state(ctx) {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
-    let rows: Vec<&Node> = match kind {
+    let rows: Vec<_> = match kind {
         Some(k) => listnodes(&st, k, false),
         None => Vec::new(),
     };
     let fstatus = kw_get(kw, "status").unwrap_or("");
     let fcynefin = kw_get(kw, "cynefin").unwrap_or("");
-    let keep = |n: &Node| {
-        (fstatus.is_empty() || n.status == fstatus)
-            && (fcynefin.is_empty() || n.cynefin.as_deref() == Some(fcynefin))
-    };
-    if ctx.json {
-        let outrows: Vec<JVal> = rows
-            .iter()
-            .filter(|n| keep(**n))
-            .map(|n| {
-                let mut row = JuliaDict::from_pairs(vec![
-                    ("id".to_string(), JVal::Str(n.id.clone())),
-                    ("status".to_string(), JVal::Str(n.status.clone())),
-                    ("title".to_string(), JVal::Str(n.title.clone())),
-                ]);
-                if let Some(c) = &n.cynefin {
-                    row.insert("cynefin".to_string(), JVal::Str(c.clone()));
-                }
-                JVal::Obj(row)
-            })
-            .collect();
-        let mut d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("list".to_string())),
-            ("kind".to_string(), JVal::Str(pos[0].clone())),
-            ("rows".to_string(), JVal::Arr(outrows)),
-        ]);
-        if !fstatus.is_empty() {
-            d.insert("filter_status".to_string(), JVal::Str(fstatus.to_string()));
-        }
-        if !fcynefin.is_empty() {
-            d.insert(
-                "filter_cynefin".to_string(),
-                JVal::Str(fcynefin.to_string()),
-            );
-        }
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
+    let outrows = rows
+        .into_iter()
+        .filter(|node| {
+            (fstatus.is_empty() || node.status == fstatus)
+                && (fcynefin.is_empty() || node.cynefin.as_deref() == Some(fcynefin))
+        })
+        .map(|node| {
+            let mut row = vec![
+                ("id".to_string(), CommandValue::String(node.id.clone())),
+                (
+                    "status".to_string(),
+                    CommandValue::String(node.status.clone()),
+                ),
+                (
+                    "title".to_string(),
+                    CommandValue::String(node.title.clone()),
+                ),
+            ];
+            if let Some(cynefin) = &node.cynefin {
+                row.push(("cynefin".to_string(), CommandValue::String(cynefin.clone())));
+            }
+            CommandValue::dictionary(row)
+        })
+        .collect();
+    let mut data = vec![
+        ("kind".to_string(), CommandValue::String(pos[0].clone())),
+        ("rows".to_string(), CommandValue::List(outrows)),
+    ];
+    if !fstatus.is_empty() {
+        data.push((
+            "filter_status".to_string(),
+            CommandValue::String(fstatus.to_string()),
+        ));
     }
-    let mut r = OpResult::ok();
-    for n in rows.into_iter().filter(|n| keep(*n)) {
-        r.out
-            .push_str(&format!("{}\t{}\t{}\n", n.id, n.status, n.title));
+    if !fcynefin.is_empty() {
+        data.push((
+            "filter_cynefin".to_string(),
+            CommandValue::String(fcynefin.to_string()),
+        ));
     }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(data))
 }
 
-pub fn cmd_graph(ctx: &CliCtx, _pos: &[String], _kw: &[(String, String)]) -> OpResult {
-    let st = match load_state(ctx) {
-        Ok(s) => s,
-        Err(e) => return e,
-    };
-    let text = crate::render::render_graph_section(&st);
-    if ctx.json {
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("graph".to_string())),
-            ("mermaid".to_string(), JVal::Str(text)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut r = OpResult::ok();
-    r.out = text;
-    r
-}
-
-fn status_line2(w: &Node, tok: &str, eff: &str) -> String {
+fn status_line2(node: &impl NodeProjection, tok: &str, eff: &str) -> String {
+    let w = node.node_record();
     if tok.is_empty() {
         return "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
             .to_string();
     }
-    let flag = if session_token_matches(w, eff) {
+    let flag = if session_token_matches(&w, eff) {
         ""
     } else {
         "  [!= this session]"
     };
-    let age = if session_claim_age_stale(w) {
+    let age = if session_claim_age_stale(&w) {
         format!("  (claimed >{}h ago)", SESSION_DISPLAY_STALE_AFTER_HOURS)
     } else {
         String::new()
@@ -398,70 +304,20 @@ fn status_line2(w: &Node, tok: &str, eff: &str) -> String {
     format!("  session={}{}{}", tok, flag, age)
 }
 
-pub fn cmd_status(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpResult {
-    let st = match load_state(ctx) {
+pub fn cmd_status(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, String)]) -> OpResult {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
     let eff = eff_token(ctx, kw);
-    let mut prog: Vec<&Node> = listnodes(&st, Kind::W, false)
+    let mut prog: Vec<_> = listnodes(&st, Kind::W, false)
         .into_iter()
         .filter(|w| w.status == "progress")
         .collect();
     prog.sort_by(|a, b| a.id.cmp(&b.id));
-    if ctx.json {
-        let items: Vec<JVal> = prog
-            .iter()
-            .map(|&w| {
-                let tok = if progress_has_session_record(w) {
-                    w.attr("session")
-                } else {
-                    String::new()
-                };
-                let stale = progress_session_display_stale(w, &eff);
-                let line2 = status_line2(w, &tok, &eff);
-                let opts = if stale {
-                    "resume, revert, or handoff the claim".to_string()
-                } else {
-                    String::new()
-                };
-                JVal::Obj(JuliaDict::from_pairs(vec![
-                    ("id".to_string(), JVal::Str(w.id.clone())),
-                    ("title".to_string(), JVal::Str(w.title.clone())),
-                    ("session".to_string(), JVal::Str(tok)),
-                    ("stale_for_agent".to_string(), JVal::Bool(stale)),
-                    ("session_detail".to_string(), JVal::Str(line2)),
-                    ("options_hint".to_string(), JVal::Str(opts)),
-                ]))
-            })
-            .collect();
-        let al = alignment_triggers(&st);
-        let inv = crate::invariants::check_all(&st);
-        let invd = JuliaDict::from_pairs(vec![
-            ("ok".to_string(), JVal::Bool(inv.is_empty())),
-            (
-                "messages".to_string(),
-                JVal::Arr(inv.iter().map(|e| e.to_jval()).collect()),
-            ),
-        ]);
-        let d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("status".to_string())),
-            ("progress".to_string(), JVal::Arr(items)),
-            (
-                "alignment_triggers".to_string(),
-                JVal::Arr(al.into_iter().map(JVal::Str).collect()),
-            ),
-            ("invariants".to_string(), JVal::Obj(invd)),
-        ]);
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
-    }
-    let mut out = String::from("# Status\n\n## Work in `progress`\n\n");
-    if prog.is_empty() {
-        out.push_str("(none)\n");
-    } else {
-        for &w in &prog {
+    let items = prog
+        .iter()
+        .map(|&w| {
             let tok = if progress_has_session_record(w) {
                 w.attr("session")
             } else {
@@ -469,55 +325,72 @@ pub fn cmd_status(ctx: &CliCtx, _pos: &[String], kw: &[(String, String)]) -> OpR
             };
             let stale = progress_session_display_stale(w, &eff);
             let line2 = status_line2(w, &tok, &eff);
-            if stale {
-                out.push_str(&format!(
-                    "{}\t{}  (stale for this agent)\n{}\n",
-                    w.id, w.title, line2
-                ));
-                out.push_str(&format!(
-                    "  options: resume, revert, or handoff the claim for {0}\n",
-                    w.id
-                ));
+            let opts = if stale {
+                "resume, revert, or handoff the claim".to_string()
             } else {
-                out.push_str(&format!("{}\t{}\n{}\n", w.id, w.title, line2));
-            }
-        }
-    }
-    out.push_str("\n## Alignment triggers\n\n");
-    let al = alignment_triggers(&st);
-    if al.is_empty() {
-        out.push_str("(none)\n");
-    } else {
-        for line in al {
-            out.push_str("- ");
-            out.push_str(&line);
-            out.push('\n');
-        }
-    }
-    out.push_str("\n## Invariants\n\n");
+                String::new()
+            };
+            CommandValue::dictionary(vec![
+                ("id".to_string(), CommandValue::String(w.id.clone())),
+                ("title".to_string(), CommandValue::String(w.title.clone())),
+                ("session".to_string(), CommandValue::String(tok)),
+                ("stale_for_agent".to_string(), CommandValue::Bool(stale)),
+                ("session_detail".to_string(), CommandValue::String(line2)),
+                ("options_hint".to_string(), CommandValue::String(opts)),
+            ])
+        })
+        .collect();
+    let alignment = alignment_triggers(&st);
     let inv = crate::invariants::check_all(&st);
-    if inv.is_empty() {
-        out.push_str("ok\n");
-    } else {
-        for e in inv {
-            out.push_str("- ");
-            out.push_str(&e.render());
-            out.push('\n');
-        }
-    }
-    let mut r = OpResult::ok();
-    r.out = out;
-    r
+    let findings = inv
+        .iter()
+        .map(|diagnostic| CommandValue::from_jval(&diagnostic.to_jval()))
+        .collect();
+    OpResult::ok().with_data(CommandValue::dictionary(vec![
+        ("progress".to_string(), CommandValue::List(items)),
+        (
+            "alignment_triggers".to_string(),
+            CommandValue::strings(alignment),
+        ),
+        (
+            "invariants".to_string(),
+            CommandValue::dictionary(vec![
+                ("ok".to_string(), CommandValue::Bool(inv.is_empty())),
+                ("details".to_string(), CommandValue::List(findings)),
+            ]),
+        ),
+    ]))
 }
 
 struct LogRow {
-    ts: String,
-    tb: String,
-    line: String,
+    date: String,
+    order_key: String,
+    source: String,
+    action: String,
+    subject: Vec<(String, CommandValue)>,
+    details: Vec<(String, CommandValue)>,
 }
 
-fn log_ts(n: &Node, key: &str) -> String {
-    n.attr(key).trim().to_string()
+impl LogRow {
+    fn command_value(self) -> CommandValue {
+        CommandValue::dictionary(vec![
+            ("date".to_string(), CommandValue::String(self.date)),
+            ("source".to_string(), CommandValue::String(self.source)),
+            ("action".to_string(), CommandValue::String(self.action)),
+            (
+                "subject".to_string(),
+                CommandValue::dictionary(self.subject),
+            ),
+            (
+                "details".to_string(),
+                CommandValue::dictionary(self.details),
+            ),
+        ])
+    }
+}
+
+fn log_ts(node: &impl NodeRead, key: &str) -> String {
+    node.attr(key).trim().to_string()
 }
 
 fn json_value_strings(x: &Json, acc: &mut Vec<String>) {
@@ -584,7 +457,7 @@ fn json_interp_string(v: &Json) -> String {
         Json::Int(i) => i.to_string(),
         Json::Float(f) => julia_float_repr(*f),
         Json::Bool(b) => if *b { "true" } else { "false" }.to_string(),
-        other => crate::json::emit_jval(&json_to_jval(other)),
+        other => crate::json_emit::emit_jval(&json_to_jval(other)),
     }
 }
 
@@ -596,7 +469,7 @@ fn json_to_jval(v: &Json) -> JVal {
         Json::Float(f) => JVal::Float(*f),
         Json::Str(s) => JVal::Str(s.clone()),
         Json::Arr(items) => JVal::Arr(items.iter().map(json_to_jval).collect()),
-        Json::Obj(pairs) => JVal::Obj(JuliaDict::from_pairs(
+        Json::Obj(pairs) => JVal::Obj(JuliaDictStorage::from_pairs(
             pairs
                 .iter()
                 .map(|(k, v)| (k.clone(), json_to_jval(v)))
@@ -644,12 +517,11 @@ fn append_journal_timeline(rows: &mut Vec<LogRow>, journal_path: &Path, filt: Op
             Some(Json::Str(s)) if !s.trim().is_empty() => s.trim().to_string(),
             _ => "1980-01-01T00:00:00Z".to_string(),
         };
-        let tb = format!("journal {:09}", li);
         let invop = match inv.get("op") {
             Some(Json::Str(s)) => s.clone(),
             _ => String::new(),
         };
-        let mut parts = vec![invop];
+        let mut subject = Vec::new();
         for k in ["id", "wid", "from", "to", "gid", "goal"] {
             let Some(v) = inv.get(k) else {
                 continue;
@@ -657,23 +529,30 @@ fn append_journal_timeline(rows: &mut Vec<LogRow>, journal_path: &Path, filt: Op
             if matches!(v, Json::Null) {
                 continue;
             }
-            parts.push(format!("{}={}", k, json_interp_string(v)));
+            subject.push((k.to_string(), CommandValue::String(json_interp_string(v))));
         }
-        let brief = parts.join(" ");
         rows.push(LogRow {
-            line: format!("{}\tjournal\t{}\t{}", ts, cmd, brief),
-            ts,
-            tb,
+            date: ts,
+            order_key: format!("journal {:09}", li),
+            source: "journal".to_string(),
+            action: cmd,
+            subject,
+            details: vec![("inverse_operation".to_string(), CommandValue::String(invop))],
         });
     }
 }
 
-fn log_timeline(st: &State, idfilt: Option<&str>, limit: i64, journal_path: &Path) -> Vec<LogRow> {
+fn log_timeline(
+    st: &impl GraphRead,
+    idfilt: Option<&str>,
+    limit: i64,
+    journal_path: &Path,
+) -> Vec<LogRow> {
     let mut rows = Vec::new();
     let filt = idfilt.map(|s| s.trim().to_string());
-    for n in st.nodes.values() {
+    for n in st.nodes().values() {
         if let Some(f) = &filt {
-            if &n.id != f {
+            if n.id() != f {
                 continue;
             }
         }
@@ -688,39 +567,55 @@ fn log_timeline(st: &State, idfilt: Option<&str>, limit: i64, journal_path: &Pat
         if tu.is_empty() {
             tu = tc.clone();
         }
-        let ttl = if n.title.is_empty() {
+        let ttl = if n.title().is_empty() {
             "(no title)"
         } else {
-            n.title.as_str()
+            n.title()
         };
         rows.push(LogRow {
-            line: format!(
-                "{}\tnode\t{}\t{}\tcreated\t{} status={}",
-                tc,
-                n.kind.as_str(),
-                n.id,
-                ttl,
-                n.status
-            ),
-            ts: tc.clone(),
-            tb: format!("{} {} tc", n.kind.as_str(), n.id),
+            date: tc.clone(),
+            order_key: format!("{} {} tc", n.kind().as_str(), n.id()),
+            source: "node".to_string(),
+            action: "created".to_string(),
+            subject: vec![
+                (
+                    "kind".to_string(),
+                    CommandValue::String(n.kind().as_str().to_string()),
+                ),
+                ("id".to_string(), CommandValue::String(n.id().to_string())),
+            ],
+            details: vec![
+                ("title".to_string(), CommandValue::String(ttl.to_string())),
+                (
+                    "status".to_string(),
+                    CommandValue::String(n.status().to_string()),
+                ),
+            ],
         });
         if tu != tc {
             rows.push(LogRow {
-                line: format!(
-                    "{}\tnode\t{}\t{}\tupdated\t{} status={}",
-                    tu,
-                    n.kind.as_str(),
-                    n.id,
-                    ttl,
-                    n.status
-                ),
-                ts: tu.clone(),
-                tb: format!("{} {} tu", n.kind.as_str(), n.id),
+                date: tu.clone(),
+                order_key: format!("{} {} tu", n.kind().as_str(), n.id()),
+                source: "node".to_string(),
+                action: "updated".to_string(),
+                subject: vec![
+                    (
+                        "kind".to_string(),
+                        CommandValue::String(n.kind().as_str().to_string()),
+                    ),
+                    ("id".to_string(), CommandValue::String(n.id().to_string())),
+                ],
+                details: vec![
+                    ("title".to_string(), CommandValue::String(ttl.to_string())),
+                    (
+                        "status".to_string(),
+                        CommandValue::String(n.status().to_string()),
+                    ),
+                ],
             });
         }
     }
-    for e in &st.edges {
+    for e in st.edges() {
         if let Some(f) = &filt {
             if f != &e.from && f != &e.to {
                 continue;
@@ -731,21 +626,28 @@ fn log_timeline(st: &State, idfilt: Option<&str>, limit: i64, journal_path: &Pat
             continue;
         }
         rows.push(LogRow {
-            line: format!("{}\tedge\t{}\t{}\t{}", ts, e.from, e.label, e.to),
-            ts: ts.clone(),
-            tb: format!("edge {} {} {}", e.from, e.label, e.to),
+            date: ts.clone(),
+            order_key: format!("edge {} {} {}", e.from, e.label, e.to),
+            source: "edge".to_string(),
+            action: "created".to_string(),
+            subject: vec![
+                ("from".to_string(), CommandValue::String(e.from.clone())),
+                ("label".to_string(), CommandValue::String(e.label.clone())),
+                ("to".to_string(), CommandValue::String(e.to.clone())),
+            ],
+            details: Vec::new(),
         });
     }
     append_journal_timeline(&mut rows, journal_path, filt.as_deref());
-    rows.sort_by(|a, b| (&b.ts, &b.tb).cmp(&(&a.ts, &a.tb)));
+    rows.sort_by(|a, b| (&b.date, &b.order_key).cmp(&(&a.date, &a.order_key)));
     if limit > 0 && rows.len() as i64 > limit {
         rows.truncate(limit as usize);
     }
     rows
 }
 
-pub fn cmd_log(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResult {
-    let st = match load_state(ctx) {
+pub fn cmd_log(ctx: &impl CommandContext, pos: &[String], kw: &[(String, String)]) -> OpResult {
+    let st = match load(ctx, true) {
         Ok(s) => s,
         Err(e) => return e,
     };
@@ -774,33 +676,13 @@ pub fn cmd_log(ctx: &CliCtx, pos: &[String], kw: &[(String, String)]) -> OpResul
         200
     };
     let rows = log_timeline(&st, lfilt.as_deref(), lim, &ctx.journalpath());
-    if ctx.json {
-        let jr: Vec<JVal> = rows
-            .iter()
-            .map(|r| {
-                JVal::Obj(JuliaDict::from_pairs(vec![
-                    ("ts".to_string(), JVal::Str(r.ts.clone())),
-                    ("sort".to_string(), JVal::Str(r.tb.clone())),
-                    ("line".to_string(), JVal::Str(r.line.clone())),
-                ]))
-            })
-            .collect();
-        let mut d = JuliaDict::from_pairs(vec![
-            ("command".to_string(), JVal::Str("log".to_string())),
-            ("limit".to_string(), JVal::Int(lim)),
-            ("rows".to_string(), JVal::Arr(jr)),
-        ]);
-        if let Some(f) = &lfilt {
-            d.insert("id_filter".to_string(), JVal::Str(f.clone()));
-        }
-        let mut r = OpResult::ok();
-        r.out = json_cli_out(d);
-        return r;
+    let rows = rows.into_iter().map(LogRow::command_value).collect();
+    let mut data = vec![
+        ("limit".to_string(), CommandValue::Integer(lim)),
+        ("rows".to_string(), CommandValue::List(rows)),
+    ];
+    if let Some(filter) = lfilt {
+        data.push(("id_filter".to_string(), CommandValue::String(filter)));
     }
-    let mut r = OpResult::ok();
-    for row in rows {
-        r.out.push_str(&row.line);
-        r.out.push('\n');
-    }
-    r
+    OpResult::ok().with_data(CommandValue::dictionary(data))
 }

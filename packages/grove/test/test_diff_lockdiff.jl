@@ -40,21 +40,21 @@ end
         r, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "check"
-        @test d["ok"] == true
+        @test d["data"]["ok"] == true
         r, d = run_json_cmd(["dor", "W-01", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "dor"
-        @test d["work"] == "W-01"
-        @test d["dor"] isa Bool
-        @test length(d["conjuncts"]) >= 3
+        @test d["data"]["work"] == "W-01"
+        @test d["data"]["ready"] isa Bool
+        @test length(d["data"]["conjuncts"]) >= 3
         r, d = run_json_cmd(["status", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "status"
-        @test haskey(d, "progress") && haskey(d, "invariants")
+        @test haskey(d["data"], "progress") && haskey(d["data"], "invariants")
         r, d = run_json_cmd(["deps", "W-01", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "deps"
-        @test d["predecessors"] isa AbstractVector
+        @test d["data"]["predecessors"] isa AbstractVector
     finally
         rm(tmp; recursive=true, force=true)
     end

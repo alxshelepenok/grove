@@ -13,74 +13,48 @@ mutable struct CliCtx
 end
 CliCtx() = CliCtx(pwd(), false, false, false)
 
+const CANONICAL_COMMAND = Ref{Union{Nothing,String}}(nothing)
+const CANONICAL_DIAGNOSTICS = Ref(Diagnostic[])
+const CANONICAL_DATA = Ref{Union{Nothing,CommandValue}}(nothing)
+
+function command_value_from_any(value; skip_command::Bool=false)::CommandValue
+    value === nothing && return CommandNull()
+    value isa Bool && return CommandBool(value)
+    value isa Integer && return CommandInteger(value)
+    value isa AbstractFloat && return CommandFloat(value)
+    value isa AbstractString && return CommandString(String(value))
+    value isa AbstractVector && return CommandList(
+        CommandValue[command_value_from_any(entry) for entry in value],
+    )
+    if value isa AbstractDict
+        entries = Pair{String,CommandValue}[]
+        for (key, entry) in value
+            skip_command && String(key) == "command" && continue
+            push!(entries, String(key) => command_value_from_any(entry))
+        end
+        return command_dictionary(entries)
+    end
+    throw(ArgumentError("unsupported command value $(typeof(value))"))
+end
+
+function finding_command_value(diagnostic::Diagnostic)::CommandDictionary
+    entries = Pair{String,CommandValue}[]
+    if !isempty(diagnostic.details)
+        details = Pair{String,CommandValue}[
+            key => CommandString(value) for (key, value) in diagnostic.details
+        ]
+        push!(entries, "details" => command_dictionary(details))
+    end
+    append!(entries, Pair{String,CommandValue}[
+        "severity" => CommandString(diagnostic.severity),
+        "code" => CommandString(diagnostic.code.name),
+        "text" => CommandString(diagnostic.text),
+    ])
+    command_dictionary(entries)
+end
+
 devdir(ctx::CliCtx) = joinpath(ctx.root, ".grove")
 lockpath(ctx::CliCtx) = joinpath(devdir(ctx), "state.lock")
-function grove_version()::String
-    for l in eachline(joinpath(@__DIR__, "..", "Project.toml"))
-        startswith(l, "version = ") && return strip(strip(l[11:end]), '"')
-    end
-    return "unknown"
-end
-
-const SKILL_PAGES = ("SKILL.md", "specification.md")
-
-skill_src_dir() = joinpath(@__DIR__, "..", "..", "..", "docs", "skills", "grove")
-specification_src() = joinpath(@__DIR__, "..", "..", "..", "docs", "specification.md")
-
-function stamp_skill(md::AbstractString)::String
-    portable = replace(md, "../../specification.md" => "specification.md")
-    lines = split(portable, '\n')
-    head = lines[1:min(3, length(lines))]
-    any(l -> startswith(l, "version:"), head) && return portable
-    ver = grove_version()
-    out = IOBuffer()
-    for (i, l) in enumerate(lines)
-        (i == length(lines) && isempty(l)) && break
-        print(out, l, '\n')
-        (i == 1 && l == "---") && print(out, "version: ", ver, '\n')
-    end
-    return String(take!(out))
-end
-
-function cmd_skill(ctx::CliCtx, pos, kw)::Int
-    dir = get(kw, "install", "")
-    srcroot = skill_src_dir()
-    if isempty(dir)
-        md = stamp_skill(read(joinpath(srcroot, "SKILL.md"), String))
-        if ctx.json
-            json_cli_out(Dict("command" => "skill", "mode" => "print", "markdown" => md))
-            return EXIT_OK
-        end
-        print(md)
-        return EXIT_OK
-    end
-    target = joinpath(dir, "grove")
-    mkpath(target)
-    n = 0
-    for p in SKILL_PAGES
-        text = p == "SKILL.md" ? stamp_skill(read(joinpath(srcroot, p), String)) : read(specification_src(), String)
-        write(joinpath(target, p), text)
-        n += 1
-    end
-    if ctx.json
-        json_cli_out(Dict("command" => "skill", "mode" => "install", "files" => n, "target" => target))
-        return EXIT_OK
-    end
-    println("installed $n skill files to $target")
-    EXIT_OK
-end
-
-function cmd_specification(ctx::CliCtx, pos, kw)::Int
-    md = read(specification_src(), String)
-    if ctx.json
-        json_cli_out(Dict("command" => "specification", "mode" => "print", "markdown" => md))
-    else
-        print(md)
-    end
-    EXIT_OK
-end
-
-
 indexpath(ctx::CliCtx) = joinpath(devdir(ctx), "index.md")
 glossarypath(ctx::CliCtx) = joinpath(devdir(ctx), "glossary.md")
 
@@ -111,6 +85,10 @@ end
 
 function emit_diag(ctx::CliCtx, d::Diagnostic)
     (ctx.quiet && d.severity == "info") && return
+    if CANONICAL_COMMAND[] !== nothing
+        push!(CANONICAL_DIAGNOSTICS[], d)
+        return
+    end
     println(stderr, render_diag(d))
 end
 
@@ -127,15 +105,18 @@ fsys(ctx::CliCtx, exitcode::Int, text::AbstractString)::Int =
     fail_diag(ctx, exitcode, system_error(text))
 
 function fusage(ctx::CliCtx, cmd::AbstractString, usage::AbstractString)::Int
-    println(stderr, render_diag(interface_error("invalid arguments for $(cmd)")))
-    println(stderr, usage)
+    emit_diag(ctx, interface_error("invalid arguments for $(cmd)"))
+    CANONICAL_COMMAND[] === nothing && println(stderr, usage)
     EXIT_ERR
 end
 
 struct CliFailure <: Exception
     code::Int
     diag::Diagnostic
+    data::CommandValue
 end
+
+CliFailure(code::Int, diag::Diagnostic) = CliFailure(code, diag, CommandNull())
 
 function load(ctx::CliCtx; verify::Bool=true)::State
     p = lockpath(ctx)
@@ -170,17 +151,48 @@ function journal_session_token(ctx::CliCtx, kw::AbstractDict)::String
     isempty(t) ? "none" : t
 end
 
-function persist(ctx::CliCtx, st::State; journal::Union{Nothing,AbstractDict}=nothing, session=nothing)
-    rederive_artifacts!(st)
-    write_lock(lockpath(ctx), st)
-    ctx.no_render || write_index(indexpath(ctx), st; decay=dashboard_decay_count(ctx, st))
-    if journal !== nothing
-        if !haskey(journal, "session")
-            t = session === nothing ? journal_session_token(ctx, Dict{String,String}()) :
-                strip(String(session))
-            journal["session"] = isempty(t) ? "none" : t
+function persist(ctx::CliCtx, st::State; journal::Union{Nothing,AbstractDict}=nothing, session=nothing,
+                 glossary_candidate::Union{Nothing,Vector{UInt8}}=nothing,
+                 journal_candidate::Union{Nothing,Vector{UInt8}}=nothing,
+                 state_candidate::Bool=true, index_candidate::Bool=!ctx.no_render)
+    state_candidate && rederive_artifacts!(st)
+    if journal !== nothing && !haskey(journal, "session")
+        t = session === nothing ? journal_session_token(ctx, Dict{String,String}()) :
+            strip(String(session))
+        journal["session"] = isempty(t) ? "none" : t
+    end
+    before = managed_artifacts(ctx.root)
+    staged = mktempdir()
+    try
+        sctx = CliCtx(staged, ctx.quiet, ctx.json, ctx.no_render)
+        mkpath(devdir(sctx))
+        for name in VALIDATOR_ARTIFACTS
+            bytes = before[name]
+            bytes === nothing || write(joinpath(devdir(sctx), name), bytes)
         end
-        append_journal_record!(journalpath(ctx), journal)
+        state_candidate && write_lock(lockpath(sctx), st)
+        index_candidate && write_index(indexpath(sctx), st; decay=dashboard_decay_count(ctx, st))
+        journal === nothing || append_journal_record!(journalpath(sctx), journal)
+        journal_candidate === nothing ||
+            write(journalpath(sctx), journal_candidate)
+        glossary_candidate === nothing ||
+            write(glossarypath(sctx), glossary_candidate)
+        candidate = managed_artifacts(staged)
+        enforce_validators(VALIDATOR_CURRENT_COMMAND[], ctx.root, before, candidate)
+        for name in VALIDATOR_ARTIFACTS
+            bytes = candidate[name]
+            path = joinpath(devdir(ctx), name)
+            if bytes === nothing
+                rm(path; force=true)
+            else
+                write(path, bytes)
+            end
+        end
+    finally
+        try
+            rm(staged; recursive=true, force=true, allow_delayed_delete=true)
+        catch
+        end
     end
 end
 
@@ -209,13 +221,9 @@ function cmd_init(ctx::CliCtx, pos, kw)
     elseif st.id_stride != 1 || st.id_offset != 1
         st.id_pad_width = max(st.id_pad_width, 3)
     end
-    persist(ctx, st)
-    isfile(glossarypath(ctx)) || open(glossarypath(ctx), "w") do io
-        println(io, "# Glossary")
-        println(io)
-        println(io, "| Term | Definition | Source |")
-        println(io, "| --- | --- | --- |")
-    end
+    glossary = isfile(glossarypath(ctx)) ? nothing :
+        Vector{UInt8}(codeunits("# Glossary\n\n| Term | Definition | Source |\n| --- | --- | --- |\n"))
+    persist(ctx, st; glossary_candidate=glossary, journal_candidate=UInt8[])
     emit_diag(ctx, operational_info("initialised", Pair{String,String}["path" => devdir(ctx)]))
     EXIT_OK
 end
@@ -236,7 +244,16 @@ end
 const USAGE_ADD = "usage: grove add <kind> --title=\"…\" [...]"
 
 function cmd_add(ctx::CliCtx, pos, kw)
-    haskey(kw, "help") && (println(USAGE_ADD); return EXIT_OK)
+    if haskey(kw, "help")
+        if !isempty(pos)
+            CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+                "id" => CommandString(USAGE_ADD),
+                "kind" => CommandString(pos[1]),
+            ])
+        end
+        println(USAGE_ADD)
+        return EXIT_OK
+    end
     length(pos) >= 1 || (return fusage(ctx, "add", USAGE_ADD))
     length(pos) > 1 && (return ferr(ctx, EXIT_ERR, "add received unexpected positional argument $(pos[2])"))
     isempty(kw) && !(pos[1] in ("a", "y")) && (return fusage(ctx, "add", USAGE_ADD))
@@ -334,6 +351,10 @@ function cmd_add(ctx::CliCtx, pos, kw)
 
     persist(ctx, st; journal=wrap_journal_record("add", journal_inverse_rm_node(id)),
             session=journal_session_token(ctx, kw))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(id),
+        "kind" => CommandString(String(kind)),
+    ])
     if ctx.json
         json_cli_out(Dict{String,Any}("command" => "add", "kind" => String(kind), "id" => id))
     else
@@ -418,8 +439,13 @@ function print_lazy_distill_prompt_on_newly_verified_goals!(
         (g === nothing || g.kind !== :g) && continue
         g.status !== :verified && continue
         goal_notes_distill_deferred(g) && continue
-        emit_diag(ctx, operational_info(
-            "goal $(gid) ($(g.title)) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip"))
+        diagnostic = operational_info(
+            "goal $(gid) ($(g.title)) is verified, distill its content or attest a null distillation, or add a notes line containing --distill-deferred to skip")
+        if CANONICAL_COMMAND[] === nothing
+            emit_diag(ctx, diagnostic)
+        else
+            push!(CANONICAL_DIAGNOSTICS[], diagnostic)
+        end
     end
     nothing
 end
@@ -683,11 +709,6 @@ function guard_status_transition(ctx::CliCtx, st::State, n::Node, new::Symbol, k
     end
     if n.kind === :w && new === :progress
         if !dor(st, n)
-            append_journal_record!(journalpath(ctx), wrap_journal_record("set", Dict{String,Any}(
-                "op" => "dor_reject",
-                "id" => String(n.id),
-                "missing" => [String(label) for (label, ok, _) in dor_breakdown(st, n) if !ok],
-            ); session=journal_session_token(ctx, kw)))
             return fail_diag(ctx, EXIT_GUARD,
                 invariant_error("DoR is not satisfied for $(n.id), inspect readiness for the failing conjuncts"))
         end
@@ -973,6 +994,10 @@ function cmd_archive(ctx::CliCtx, pos, kw)
         "id" => String(gid),
         "ids" => String[String(i) for i in all_ids],
     )))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "goal" => CommandString(String(gid)),
+        "archived" => CommandList(CommandValue[CommandString(String(id)) for id in all_ids]),
+    ])
     EXIT_OK
 end
 
@@ -1013,8 +1038,13 @@ function cmd_distill(ctx::CliCtx, pos, kw)
             "goal" => String(gid),
             "empty" => true,
         ); session=journal_session_token(ctx, kw))
-        append_journal_record!(journalpath(ctx), jr)
+        persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
         emit_diag(ctx, operational_info("null-distill attested for $gid"))
+        CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+            "goal" => CommandString(String(gid)),
+            "null" => CommandBool(true),
+            "empty" => CommandBool(true),
+        ])
         ctx.json && json_cli_out(Dict{String,Any}(
             "command" => "distill", "goal" => String(gid), "null" => true, "empty" => true,
         ))
@@ -1027,6 +1057,20 @@ function cmd_distill(ctx::CliCtx, pos, kw)
     end
     cands = distill_candidates(st, pool)
     met = !isempty(linked) || attested
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "goal" => CommandString(String(gid)),
+        "precondition_met" => CommandBool(met),
+        "linked_das" => CommandList(CommandValue[CommandString(String(id)) for id in linked]),
+        "null_attested" => CommandBool(attested),
+        "candidates" => CommandList(CommandValue[
+            command_dictionary(Pair{String,CommandValue}[
+                "id" => CommandString(id),
+                "kind" => CommandString(kind),
+                "title" => CommandString(title),
+                "skeleton" => CommandString(distill_skeleton(id)),
+            ]) for (id, kind, title) in cands
+        ]),
+    ])
     if ctx.json
         json_cli_out(Dict{String,Any}(
             "command" => "distill",
@@ -1177,7 +1221,7 @@ end
 
 function cmd_render(ctx::CliCtx, pos, kw)
     st = load(ctx)
-    write_index(indexpath(ctx), st; decay=dashboard_decay_count(ctx, st))
+    persist(ctx, st; state_candidate=false, index_candidate=true)
     EXIT_OK
 end
 
@@ -1200,6 +1244,8 @@ function cmd_undo(ctx::CliCtx, pos, kw)
         end
     idxs, tail_recs = view
     st = load(ctx)
+    glossary_candidate = nothing
+    glossary_text = isfile(glossarypath(ctx)) ? read(glossarypath(ctx), String) : nothing
     for rec in reverse(tail_recs)
         inv = get(rec, "inv", nothing)
         inv isa AbstractDict || begin
@@ -1211,21 +1257,29 @@ function cmd_undo(ctx::CliCtx, pos, kw)
         msg !== nothing && begin return fail_diag(ctx, EXIT_INVARIANT, msg) end
         if get(inv, "op", "") == "glossary_rename_restore" && get(inv, "glossary_changed", false) === true &&
            haskey(inv, "old") && haskey(inv, "new")
-            gpath = glossarypath(ctx)
-            if isfile(gpath)
-                reversed, gchanged = glossary_rename_in_text(read(gpath, String),
+            if glossary_text !== nothing
+                reversed, gchanged = glossary_rename_in_text(glossary_text,
                     String(inv["new"]), String(inv["old"]))
-                gchanged && write(gpath, reversed)
+                if gchanged
+                    glossary_text = reversed
+                    glossary_candidate = Vector{UInt8}(codeunits(reversed))
+                end
             end
         end
     end
     journal_reconcile_counters!(st)
-    journal_drop_lines_inplace!(jp, idxs)
-    persist(ctx, st)
-    append_journal_record!(jp, wrap_journal_record("undo", Dict{String,Any}(
+    temporary, io = mktemp()
+    close(io)
+    write(temporary, read(jp))
+    journal_drop_lines_inplace!(temporary, idxs)
+    append_journal_record!(temporary, wrap_journal_record("undo", Dict{String,Any}(
         "op" => "undo",
         "steps" => steps,
     ); session=journal_session_token(ctx, kw)))
+    journal_candidate = read(temporary)
+    rm(temporary; force=true)
+    persist(ctx, st; glossary_candidate=glossary_candidate,
+            journal_candidate=journal_candidate)
     EXIT_OK
 end
 
@@ -1244,34 +1298,39 @@ function cmd_ready(ctx::CliCtx, pos, kw)
     cp = Set(critical_path(st))
     rs = ready(st)
     sort!(rs; by=w -> ((w.id in cp) ? 0 : 1, -length(impact(st, w.id)), id_key(w.id)))
-    if ctx.json
-        items = Dict{String,Any}[
-            Dict("id" => w.id, "title" => w.title, "critical" => w.id in cp) for w in rs
-        ]
-        json_cli_out(Dict("command" => "ready", "items" => items))
+    rows = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(w.id),
+        "title" => CommandString(w.title),
+        "critical" => CommandBool(w.id in cp),
+    ]) for w in rs]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "rows" => CommandList(rows),
+    ])
+    EXIT_OK
+end
+
+function emit_packet_result(ctx::CliCtx, command::String, data::CommandValue,
+                            diagnostics::Vector{Diagnostic}=Diagnostic[])::Int
+    if CANONICAL_COMMAND[] !== nothing
+        CANONICAL_DATA[] = data
+        append!(CANONICAL_DIAGNOSTICS[], diagnostics)
         return EXIT_OK
     end
-    for w in rs
-        flag = w.id in cp ? " [crit]" : ""
-        println(w.id, "  ", w.title, flag)
-    end
+    result = CommandResult(command, EXIT_OK, data, diagnostics)
+    renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+    print(render_result(result, renderer))
     EXIT_OK
 end
 
 function cmd_next(ctx::CliCtx, pos, kw)
     st = load(ctx)
     rs = ready(st)
-    isempty(rs) && return fail_diag(ctx, EXIT_OK, operational_info("no ready work items"))
+    isempty(rs) && return emit_packet_result(ctx, "next", CommandNull(),
+        Diagnostic[operational_info("no ready work items")])
     cp = Set(critical_path(st))
     crit = filter(w -> w.id in cp, rs)
     pick = isempty(crit) ? first(rs) : first(crit)
-    pkt = packet(st, pick)
-    if ctx.json
-        json_cli_out(Dict("command" => "next", "work" => pick.id, "packet_markdown" => pkt))
-        return EXIT_OK
-    end
-    print(pkt)
-    EXIT_OK
+    emit_packet_result(ctx, "next", packet(st, pick))
 end
 
 function cmd_packet(ctx::CliCtx, pos, kw)
@@ -1294,47 +1353,21 @@ function cmd_packet(ctx::CliCtx, pos, kw)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found"))
     n.kind === :w || (return ferr(ctx, EXIT_ERR, "not a work item"))
-    cone = haskey(kw, "cone")
-    pkt = packet(st, n)
-    cone && (pkt = pkt * packet_cone(st, n; depth=depth, maxcount=maxcount))
-    if ctx.json
-        out = Dict{String,Any}("command" => "packet", "work" => n.id, "packet_markdown" => pkt)
-        if cone
-            back = backward_cone(st, n.id; depth=depth, maxcount=maxcount)
-            fwd = forward_cone(st, n.id; depth=depth, maxcount=maxcount)
-            out["cone"] = Dict{String,Any}(
-                "backward" => back.ids,
-                "order" => contraction_order(st, back.ids),
-                "forward" => fwd.ids,
-                "fragility" => [Dict{String,Any}("goal" => g, "paths" => k) for (g, k) in goal_fragility(st, n)],
-                "relevant_discoveries" => relevant_discoveries(st, n, back.ids; maxcount=maxcount),
-                "truncated" => back.truncated || fwd.truncated,
-                "depth" => depth,
-                "max" => maxcount,
-            )
-        end
-        json_cli_out(out)
-        return EXIT_OK
+    data = packet(st, n)
+    if haskey(kw, "cone")
+        push!(data.entries, "cone" => packet_cone(st, n; depth=depth, maxcount=maxcount))
     end
-    print(pkt)
-    EXIT_OK
+    emit_packet_result(ctx, "packet", data)
 end
 
 function cmd_deps(ctx::CliCtx, pos, kw)
     length(pos) >= 1 || (return ferr(ctx, EXIT_ERR, "deps requires a node id"))
     st = load(ctx)
     pred = deps(st, pos[1])
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "deps",
-            "id" => String(pos[1]),
-            "predecessors" => pred,
-        ))
-        return EXIT_OK
-    end
-    for id in pred
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(pos[1])),
+        "predecessors" => CommandList(CommandValue[CommandString(id) for id in pred]),
+    ])
     EXIT_OK
 end
 
@@ -1342,59 +1375,37 @@ function cmd_impact(ctx::CliCtx, pos, kw)
     length(pos) >= 1 || (return ferr(ctx, EXIT_ERR, "impact requires a node id"))
     st = load(ctx)
     succ = impact(st, pos[1])
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "impact",
-            "id" => String(pos[1]),
-            "successors" => succ,
-        ))
-        return EXIT_OK
-    end
-    for id in succ
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(pos[1])),
+        "successors" => CommandList(CommandValue[CommandString(id) for id in succ]),
+    ])
     EXIT_OK
 end
 
 function cmd_path(ctx::CliCtx, pos, kw)
     st = load(ctx)
     chain = critical_path(st)
-    if ctx.json
-        json_cli_out(Dict("command" => "path", "chain" => chain))
-        return EXIT_OK
-    end
-    for id in chain
-        println(id)
-    end
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "chain" => CommandList(CommandValue[CommandString(id) for id in chain]),
+    ])
     EXIT_OK
 end
 
 function cmd_triage(ctx::CliCtx, pos, kw)
     st = load(ctx)
     rows = triage_rows(st)
-    if ctx.json
-        json_cli_out(Dict{String,Any}(
-            "command" => "triage",
-            "rows" => [
-                Dict{String,Any}(
-                    "w" => r.w,
-                    "title" => r.title,
-                    "coverage" => r.cov,
-                    "declared" => r.declared,
-                    "uncertainty" => r.uncertainty,
-                    "fragile" => r.fragile,
-                    "suggestion" => r.suggestion,
-                ) for r in rows
-            ],
-        ))
-        return EXIT_OK
-    end
-    isempty(rows) && (println("triage: no open work"); return EXIT_OK)
-    println("W\tcov\tχ\tfragile\tsuggestion")
-    for r in rows
-        println(r.w, "\t", @sprintf("%.2f", r.cov), "\t", r.uncertainty, "\t",
-            r.fragile ? "yes" : "no", "\t", r.suggestion)
-    end
+    values = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "work" => CommandString(r.w),
+        "title" => CommandString(r.title),
+        "coverage" => CommandFloat(r.cov),
+        "declared" => CommandBool(r.declared),
+        "uncertainty" => CommandInteger(r.uncertainty),
+        "fragile" => CommandBool(r.fragile),
+        "suggestion" => CommandString(r.suggestion),
+    ]) for r in rows]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "rows" => CommandList(values),
+    ])
     EXIT_OK
 end
 
@@ -1403,30 +1414,16 @@ function cmd_dor(ctx::CliCtx, pos, kw)
     st = load(ctx)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found $(pos[1])"))
-    if ctx.json
-        conj = [
-            Dict{String,Any}("label" => label, "ok" => ok, "detail" => detail)
-            for (label, ok, detail) in dor_breakdown(st, n)
-        ]
-        json_cli_out(Dict(
-            "command" => "dor",
-            "work" => n.id,
-            "conjuncts" => conj,
-            "dor" => dor(st, n),
-        ))
-        return EXIT_OK
-    end
-    println(n.id, " DoR:")
-    for (label, ok, detail) in dor_breakdown(st, n)
-        sym = ok ? "⊤" : "⊥"
-        if isempty(detail)
-            println("  ", sym, "  ", label)
-        else
-            println("  ", sym, "  ", label, "  → ", detail)
-        end
-    end
-    overall = dor(st, n) ? "⊤" : "⊥"
-    println("result: ", overall)
+    conjuncts = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "label" => CommandString(label),
+        "ok" => CommandBool(ok),
+        "detail" => CommandString(detail),
+    ]) for (label, ok, detail) in dor_breakdown(st, n)]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "work" => CommandString(n.id),
+        "conjuncts" => CommandList(conjuncts),
+        "ready" => CommandBool(dor(st, n)),
+    ])
     EXIT_OK
 end
 
@@ -1435,13 +1432,7 @@ function cmd_show(ctx::CliCtx, pos, kw)
     st = load(ctx)
     n = get(st.nodes, pos[1], nothing)
     n === nothing && (return ferr(ctx, EXIT_NOTFOUND, "not found $(pos[1])"))
-    if ctx.json
-        json_cli_out(json_node_snapshot(n))
-        return EXIT_OK
-    end
-    io = IOBuffer()
-    serialize_node!(io, n)
-    print(String(take!(io)))
+    CANONICAL_DATA[] = command_value_from_any(json_node_snapshot(n); skip_command=true)
     EXIT_OK
 end
 
@@ -1452,49 +1443,27 @@ function cmd_list(ctx::CliCtx, pos, kw)
     rows = listnodes(st, kind)
     fstatus = get(kw, "status", "")
     fcynefin = get(kw, "cynefin", "")
-    outrows = Dict{String,Any}[]
+    outrows = CommandValue[]
     for n in rows
         isempty(fstatus) || String(n.status) == fstatus || continue
         isempty(fcynefin) || (n.cynefin !== nothing && String(n.cynefin) == fcynefin) || continue
-        row = Dict{String,Any}(
-            "id" => n.id,
-            "status" => string(n.status),
-            "title" => n.title,
-        )
+        entries = Pair{String,CommandValue}[
+            "id" => CommandString(n.id),
+            "status" => CommandString(string(n.status)),
+            "title" => CommandString(n.title),
+        ]
         if n.cynefin !== nothing
-            row["cynefin"] = string(n.cynefin)
+            push!(entries, "cynefin" => CommandString(string(n.cynefin)))
         end
-        push!(outrows, row)
+        push!(outrows, command_dictionary(entries))
     end
-    if ctx.json
-        d = Dict{String,Any}(
-            "command" => "list",
-            "kind" => String(kind),
-            "rows" => outrows,
-        )
-        isempty(fstatus) || (d["filter_status"] = fstatus)
-        isempty(fcynefin) || (d["filter_cynefin"] = fcynefin)
-        json_cli_out(d)
-        return EXIT_OK
-    end
-    for n in rows
-        isempty(fstatus) || String(n.status) == fstatus || continue
-        isempty(fcynefin) || (n.cynefin !== nothing && String(n.cynefin) == fcynefin) || continue
-        println(n.id, "\t", n.status, "\t", n.title)
-    end
-    EXIT_OK
-end
-
-function cmd_graph(ctx::CliCtx, pos, kw)
-    st = load(ctx)
-    io = IOBuffer()
-    render_graph!(io, st)
-    text = String(take!(io))
-    if ctx.json
-        json_cli_out(Dict("command" => "graph", "mermaid" => text))
-        return EXIT_OK
-    end
-    print(text)
+    data = Pair{String,CommandValue}[
+        "kind" => CommandString(String(kind)),
+        "rows" => CommandList(outrows),
+    ]
+    isempty(fstatus) || push!(data, "filter_status" => CommandString(fstatus))
+    isempty(fcynefin) || push!(data, "filter_cynefin" => CommandString(fcynefin))
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1519,20 +1488,23 @@ function cmd_log(ctx::CliCtx, pos, kw)
         200
     end
     rows = log_timeline(st; idfilt=lfilt, limit=lim, journal_path=journalpath(ctx))
-    if ctx.json
-        jr = [
-            Dict{String,Any}("ts" => r.ts, "sort" => r.tiebreaker, "line" => r.line) for r in rows
-        ]
-        d = Dict{String,Any}(
-            "command" => "log",
-            "limit" => lim,
-            "rows" => jr,
-        )
-        lfilt === nothing || (d["id_filter"] = lfilt)
-        json_cli_out(d)
-        return EXIT_OK
-    end
-    print_timeline(rows)
+    values = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "date" => CommandString(r.date),
+        "source" => CommandString(r.source),
+        "action" => CommandString(r.action),
+        "subject" => command_dictionary(
+            Pair{String,CommandValue}[key => CommandString(value) for (key, value) in r.subject],
+        ),
+        "details" => command_dictionary(
+            Pair{String,CommandValue}[key => CommandString(value) for (key, value) in r.details],
+        ),
+    ]) for r in rows]
+    data = Pair{String,CommandValue}[
+        "limit" => CommandInteger(lim),
+        "rows" => CommandList(values),
+    ]
+    lfilt === nothing || push!(data, "id_filter" => CommandString(lfilt))
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1575,14 +1547,12 @@ function cmd_diff(ctx::CliCtx, pos, kw)
             Pair{String,String}["error" => sprint(showerror, e), "git_ref" => ref]))
         return EXIT_ERR
     end
-    if ctx.json
-        pl = lock_structural_diff_payload(st_ref, st_wt)
-        pl["command"] = "diff"
-        pl["since"] = ref
-        json_cli_out(pl)
-        return EXIT_OK
-    end
-    print_lock_structural_diff(stdout, ref, st_ref, st_wt)
+    payload = lock_structural_diff_payload(st_ref, st_wt)
+    data = Pair{String,CommandValue}[
+        "since" => CommandString(ref),
+    ]
+    append!(data, command_value_from_any(payload).entries)
+    CANONICAL_DATA[] = command_dictionary(data)
     EXIT_OK
 end
 
@@ -1591,88 +1561,37 @@ function cmd_status(ctx::CliCtx, pos, kw)
     eff = effective_session_token(ctx.root, kw)
     prog = Node[w for w in listnodes(st, :w) if w.status === :progress]
     sort!(prog; by=w -> id_key(w.id))
-    if ctx.json
-        items = Dict{String,Any}[]
-        for w in prog
-            tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
-            stale = progress_session_display_stale(w, eff)
-            line2 = if isempty(tok)
-                        "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
-                    else
-                        flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
-                        age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
-                        string("  session=", tok, flag, age)
-                    end
-            opts = stale ? "resume, revert, or handoff the claim" : ""
-            push!(items, Dict{String,Any}(
-                "id" => w.id,
-                "title" => w.title,
-                "session" => tok,
-                "stale_for_agent" => stale,
-                "session_detail" => line2,
-                "options_hint" => opts,
-            ))
+    items = CommandValue[]
+    for w in prog
+        tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
+        stale = progress_session_display_stale(w, eff)
+        line2 = if isempty(tok)
+            "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
+        else
+            flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
+            age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
+            string("  session=", tok, flag, age)
         end
-        al = alignment_triggers(st)
-        inv = check_all(st)
-        json_cli_out(Dict(
-            "command" => "status",
-            "progress" => items,
-            "alignment_triggers" => al,
-            "invariants" => Dict(
-                "ok" => isempty(inv),
-                "messages" => Any[diag_json_obj(e) for e in inv],
-            ),
-        ))
-        return EXIT_OK
+        push!(items, command_dictionary(Pair{String,CommandValue}[
+            "id" => CommandString(w.id),
+            "title" => CommandString(w.title),
+            "session" => CommandString(tok),
+            "stale_for_agent" => CommandBool(stale),
+            "session_detail" => CommandString(line2),
+            "options_hint" => CommandString(stale ? "resume, revert, or handoff the claim" : ""),
+        ]))
     end
-    println("# Status")
-    println()
-    println("## Work in `progress`")
-    println()
-    if isempty(prog)
-        println("(none)")
-    else
-        for w in prog
-            tok = progress_has_session_record(w) ? String(w.attrs["session"]) : ""
-            stale = progress_session_display_stale(w, eff)
-            line2 = if isempty(tok)
-                        "  (no session on record, I11 broken, adopt the claim or re-claim progress)"
-                    else
-                        flag = session_token_matches(w, eff) ? "" : "  [!= this session]"
-                        age = session_claim_age_stale(w) ? "  (claimed >$(SESSION_DISPLAY_STALE_AFTER_HOURS)h ago)" : ""
-                        string("  session=", tok, flag, age)
-                    end
-            if stale
-                println(w.id, "\t", w.title, "  (stale for this agent)\n", line2)
-                println("  options: resume, revert, or handoff the claim for $(w.id)")
-            else
-                println(w.id, "\t", w.title, "\n", line2)
-            end
-        end
-    end
-    println()
-    println("## Alignment triggers")
-    println()
     al = alignment_triggers(st)
-    if isempty(al)
-        println("(none)")
-    else
-        for line in al
-            println("- ", line)
-        end
-    end
-    println()
-    println("## Invariants")
-    println()
     inv = check_all(st)
-    if isempty(inv)
-        println("ok")
-    else
-        for e in inv
-            println("- ", e)
-        end
-    end
+    findings = CommandValue[finding_command_value(diagnostic) for diagnostic in inv]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "progress" => CommandList(items),
+        "alignment_triggers" => CommandList(CommandValue[CommandString(line) for line in al]),
+        "invariants" => command_dictionary(Pair{String,CommandValue}[
+            "ok" => CommandBool(isempty(inv)),
+            "details" => CommandList(findings),
+        ]),
+    ])
     EXIT_OK
 end
 
@@ -1704,29 +1623,8 @@ function cmd_gate(ctx::CliCtx, pos, kw)
         "overflow_counts" => Dict{String,Any}(String(wid) => length(paths) for (wid, paths) in rep.overflows),
         "invalidated" => String[String(b.id) for b in rep.invalidated],
     ); session=journal_session_token(ctx, kw))
-    append_journal_record!(jp, jr)
-    if ctx.json
-        json_cli_out(gate_json_payload(rep))
-        return EXIT_OK
-    end
-    println("baseline: ", rep.baseline === nothing ? "none" : rep.baseline.ts)
-    println("treewidth: ", rep.tw_now, " (Δ ", rep.tw_delta >= 0 ? "+" : "", rep.tw_delta, ")")
-    println("done since baseline: ", rep.dones)
-    println("due: ", rep.due)
-    if isempty(rep.overflows) && isempty(rep.invalidated) && isempty(rep.accepted)
-        println("would distill: none")
-        return EXIT_OK
-    end
-    println("would distill:")
-    for (wid, paths) in rep.overflows
-        println("- overflow ", wid, ": ", join(paths, ", "))
-    end
-    for b in rep.invalidated
-        println("- invalidated ", b.id, ": ", b.title)
-    end
-    for d in rep.accepted
-        println("- accepted ", d.id, ": ", d.title)
-    end
+    persist(ctx, st; journal=jr, state_candidate=false, index_candidate=false)
+    CANONICAL_DATA[] = command_value_from_any(gate_json_payload(rep); skip_command=true)
     EXIT_OK
 end
 
@@ -1734,11 +1632,7 @@ function cmd_stats(ctx::CliCtx, pos, kw)
     st = load(ctx)
     _, recs = journal_read_nonempty_pairs(journalpath(ctx))
     payload = compute_stats(st, recs)
-    if ctx.json
-        json_cli_out(payload)
-        return EXIT_OK
-    end
-    print_stats_human(payload)
+    CANONICAL_DATA[] = command_value_from_any(payload; skip_command=true)
     EXIT_OK
 end
 
@@ -1798,6 +1692,13 @@ function cmd_revalidate(ctx::CliCtx, pos, kw)
     push!(get!(n.fields, :revalidation, String[]), line)
     stamp_touch_node!(n)
     persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw))
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(String(id)),
+        "status" => CommandString("active"),
+        "line" => CommandString(line),
+        "surface" => CommandList(CommandValue[CommandString(String(path)) for path in surface]),
+        "from" => CommandList(CommandValue[CommandString(String(source)) for source in froms]),
+    ])
     ctx.json && json_cli_out(Dict{String,Any}(
         "command" => "revalidate", "id" => String(id), "status" => "active", "line" => line,
     ))
@@ -1830,8 +1731,10 @@ function cmd_glossary_rename(ctx::CliCtx, pos, kw)
     if in_glossary
         renamed, changed = glossary_rename_in_text(read(gpath, String), old, new)
         changed || (return ferr(ctx, EXIT_NOTFOUND, "glossary term $old is absent"))
-        write(gpath, renamed)
+        glossary_candidate = Vector{UInt8}(codeunits(renamed))
         changed_in_glossary = true
+    else
+        glossary_candidate = nothing
     end
     snap = Dict{String,Any}()
     for x in users
@@ -1847,7 +1750,8 @@ function cmd_glossary_rename(ctx::CliCtx, pos, kw)
         "new" => new,
         "glossary_changed" => changed_in_glossary,
     ))
-    persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw))
+    persist(ctx, st; journal=jr, session=journal_session_token(ctx, kw),
+            glossary_candidate=glossary_candidate)
     ctx.json && json_cli_out(Dict{String,Any}(
         "command" => "glossary", "subcommand" => "rename",
         "old" => old, "new" => new, "nodes" => String[x.id for x in users],
@@ -1933,20 +1837,11 @@ function cmd_check(ctx::CliCtx, pos, kw)
     end
     errs = check_all(st)
     append!(errs, discovery_decay_errors(st, ctx.root, glossarypath(ctx)))
-    if ctx.json
-        json_cli_out(Dict(
-            "command" => "check",
-            "ok" => isempty(errs),
-            "errors" => Any[diag_json_obj(e) for e in errs],
-        ))
-        return isempty(errs) ? EXIT_OK : EXIT_INVARIANT
-    end
-    if isempty(errs)
-        emit_diag(ctx, operational_info("ok"))
-        return EXIT_OK
-    end
-    for e in errs; println(stderr, render_diag(e)); end
-    EXIT_INVARIANT
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "ok" => CommandBool(isempty(errs)),
+        "details" => CommandList(CommandValue[finding_command_value(error) for error in errs]),
+    ])
+    isempty(errs) ? EXIT_OK : EXIT_INVARIANT
 end
 
 function cmd_projects(ctx::CliCtx, pos, kw)
@@ -1956,18 +1851,15 @@ function cmd_projects(ctx::CliCtx, pos, kw)
             Pair{String,String}["path" => registry_path()]))
         reg = ProjectEntry[]
     end
-    if ctx.json
-        json_cli_out(Dict{String,Any}(
-            "command" => "projects",
-            "projects" => [Dict{String,Any}(
-                "name" => e.name, "path" => e.path,
-                "created" => e.created, "last_opened" => e.last_opened) for e in reg],
-        ))
-        return EXIT_OK
-    end
-    for e in reg
-        println(e.name, "\t", e.path, "\t", e.last_opened)
-    end
+    entries = CommandValue[command_dictionary(Pair{String,CommandValue}[
+        "name" => CommandString(e.name),
+        "path" => CommandString(e.path),
+        "created" => CommandString(e.created),
+        "last_opened" => CommandString(e.last_opened),
+    ]) for e in reg]
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "rows" => CommandList(entries),
+    ])
     EXIT_OK
 end
 
@@ -2003,8 +1895,7 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     for x in listnodes(tst, :y)
         if get(x.attrs, "origin_project", "") == origin_project &&
            get(x.attrs, "origin_id", "") == origin_id
-            println(stderr, render_diag(invariant_error("already promoted as $(x.id)")))
-            return EXIT_GUARD
+            return fail_diag(tctx, EXIT_GUARD, invariant_error("already promoted as $(x.id)"))
         end
     end
     nid = next_id!(tst, :y)
@@ -2019,10 +1910,16 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     n.attrs["origin_version"] = get(src.attrs, "t_updated", "")
     stamp_new_node!(n)
     tst.nodes[nid] = n
-    promote_glossary_terms!(glossarypath(tctx),
-                            String[String(t) for t in get(n.fields, :tags, String[])],
-                            origin_project)
-    persist(tctx, tst; journal=wrap_journal_record("promote", journal_inverse_rm_node(nid)))
+    glossary_candidate = promote_glossary_terms(
+        glossarypath(tctx), String[String(t) for t in get(n.fields, :tags, String[])],
+        origin_project)
+    persist(tctx, tst; journal=wrap_journal_record("promote", journal_inverse_rm_node(nid)),
+            glossary_candidate=glossary_candidate)
+    CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
+        "id" => CommandString(nid),
+        "origin_project" => CommandString(origin_project),
+        "origin_id" => CommandString(origin_id),
+    ])
     tctx.json && json_cli_out(Dict{String,Any}(
         "command" => "promote", "id" => nid,
         "origin_project" => origin_project, "origin_id" => origin_id,
@@ -2030,26 +1927,26 @@ function promote_into_target(sctx::CliCtx, src::Node, tctx::CliCtx)::Int
     EXIT_OK
 end
 
-function promote_glossary_terms!(gpath::AbstractString, tags::Vector{String},
-                                 origin_project::AbstractString)::Nothing
+function promote_glossary_terms(gpath::AbstractString, tags::Vector{String},
+                                origin_project::AbstractString)::Union{Nothing,Vector{UInt8}}
     isempty(tags) && return nothing
     terms = glossary_terms(gpath)
     missing = String[t for t in tags if !(t in terms)]
     isempty(missing) && return nothing
-    if !isfile(gpath)
-        mkpath(dirname(gpath))
-        open(gpath, "w") do io
-            println(io, "| Term | Meaning |")
-            println(io, "| --- | --- |")
-        end
+    io = IOBuffer()
+    if isfile(gpath)
+        print(io, read(gpath, String))
+    else
+        println(io, "| Term | Meaning |")
+        println(io, "| --- | --- |")
     end
-    open(gpath, "a") do io
-        for t in missing
-            println(io, "| ", t, " | copied from ", origin_project, " |")
-        end
+    for t in missing
+        println(io, "| ", t, " | copied from ", origin_project, " |")
     end
-    nothing
+    take!(io)
 end
+
+include("validators.jl")
 
 const COMMANDS = Dict{String,Function}(
     "init" => cmd_init,
@@ -2074,8 +1971,8 @@ const COMMANDS = Dict{String,Function}(
     "dor" => cmd_dor,
     "show" => cmd_show,
     "list" => cmd_list,
-    "graph" => cmd_graph,
     "check" => cmd_check,
+    "validate" => cmd_validate,
     "status" => cmd_status,
     "stats" => cmd_stats,
     "diff" => cmd_diff,
@@ -2088,8 +1985,6 @@ const COMMANDS = Dict{String,Function}(
     "gate" => cmd_gate,
     "revalidate" => cmd_revalidate,
     "glossary" => cmd_glossary,
-    "skill" => cmd_skill,
-    "specification" => cmd_specification,
     "projects" => cmd_projects,
     "promote" => cmd_promote,
 )
@@ -2109,13 +2004,11 @@ Read:
   show      <ID>               record dump
   list      <kind>             list nodes (g|w|d|q|b|t|y|a) [--status= --cynefin=]
   check                        verify lock checksum and invariants
-  graph                        print mermaid block
+  validate                     run configured validators over complete current state
   status                       summary: progress work, alignment triggers, invariant notes
   stats                        read-only telemetry from journal + lock (cycle time, DoR, bets, discovery, undo, surprise, C/V)
   diff                         structural diff vs git ref (--since=REF, default HEAD)
   projects                     registry table: name, path, last opened
-  skill     [--install=<dir>]  print the agent skill or install it with specification.md
-  specification                print the embedded normative specification
   log       [<ID>]             timeline from t_* on nodes/edges + journal.log (--limit=N, default 200; 0=unlimited)
   gate                         report-only distillation gate: tw delta, surface overflows, invalidated B, accepted D [--theta=N] [--n=N]
 
@@ -2143,12 +2036,19 @@ Mutate:
 
 Global flags: --root=<path> --project=<name|path> --quiet --json --no-render [--session=<token>]  (--since for diff; --limit for log; --steps for undo)
 Root resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.
+
+Canonical read data:
+  check {ok,details}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants:{ok,details}}; ready {rows}; next/packet {structured packet[,cone]}
+  deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,ready}; ready {rows}; triage {rows}
+  show {record}; list {kind,rows,filter_*}; log {limit,rows,id_filter}; gate {baseline,tw_now,tw_delta,dones,due,...}
+  stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {rows}
+  Default output is NestedText data; --json emits the versioned command result envelope.
 """
 
 const SESSION_READ_COMMANDS = Set([
     "ready", "next", "packet", "deps", "impact", "path", "dor", "triage",
-    "show", "list", "graph", "check", "status", "diff", "log", "stats",
-    "projects", "promote", "skill", "specification",
+    "show", "list", "check", "validate", "status", "diff", "log", "stats",
+    "projects", "promote",
 ])
 
 const SESSION_MUTATE_COMMANDS = Set([
@@ -2158,6 +2058,117 @@ const SESSION_MUTATE_COMMANDS = Set([
 ])
 
 include("session_lock.jl")
+
+const CANONICAL_RESULT_COMMANDS = Set([
+    "init", "add", "set", "field", "link", "unlink", "evidence", "fitness",
+    "archive", "distill", "repair", "render", "undo", "renumber", "resume",
+    "handoff", "revert", "revalidate", "glossary", "promote",
+    "ready", "next", "packet", "deps", "impact", "path", "triage", "dor",
+    "show", "list", "check", "validate", "status", "stats", "diff", "log",
+    "gate", "projects",
+])
+
+command_string(value::AbstractString) = CommandString(String(value))
+
+function mutation_command_data(ctx::CliCtx, command::String, pos::Vector{String},
+                               kw::Dict{String,String})::CommandValue
+    CANONICAL_DATA[] !== nothing && return CANONICAL_DATA[]
+    if command == "set"
+        key, value = length(pos) >= 2 && occursin('=', pos[2]) ?
+            split(pos[2], '='; limit=2) : ("", "")
+        return command_dictionary(Pair{String,CommandValue}[
+            "id" => command_string(get(pos, 1, "")),
+            "key" => command_string(key),
+            "value" => command_string(value),
+        ])
+    elseif command == "field"
+        value = length(pos) >= 4 ? command_string(pos[4]) : CommandNull()
+        return command_dictionary(Pair{String,CommandValue}[
+            "id" => command_string(get(pos, 1, "")),
+            "field" => command_string(get(pos, 2, "")),
+            "operation" => command_string(get(pos, 3, "")),
+            "value" => value,
+        ])
+    elseif command in ("link", "unlink")
+        return command_dictionary(Pair{String,CommandValue}[
+            "from" => command_string(get(pos, 1, "")),
+            "label" => command_string(get(pos, 2, "")),
+            "to" => command_string(get(pos, 3, "")),
+        ])
+    elseif command == "evidence"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "text" => command_string(get(pos, 2, "")),
+        ])
+    elseif command == "fitness"
+        delta = something(tryparse(Int64, get(pos, 3, "")), 0)
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "goal" => command_string(get(pos, 2, "")),
+            "delta" => CommandInteger(delta),
+        ])
+    elseif command == "renumber"
+        return command_dictionary(Pair{String,CommandValue}[
+            "from" => command_string(get(pos, 1, "")),
+            "to" => command_string(get(kw, "to", "")),
+        ])
+    elseif command == "resume"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "session" => command_string(effective_session_token(ctx.root, kw)),
+        ])
+    elseif command == "handoff"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "session" => command_string(get(kw, "to", "")),
+        ])
+    elseif command == "revert"
+        return command_dictionary(Pair{String,CommandValue}[
+            "work" => command_string(get(pos, 1, "")),
+            "status" => command_string("ready"),
+        ])
+    elseif command == "undo"
+        steps = max(something(tryparse(Int64, get(kw, "steps", "1")), 1), 0)
+        return command_dictionary(Pair{String,CommandValue}[
+            "steps" => CommandInteger(steps),
+        ])
+    elseif command == "glossary"
+        return command_dictionary(Pair{String,CommandValue}[
+            "old" => command_string(get(pos, 2, "")),
+            "new" => command_string(get(pos, 3, "")),
+        ])
+    end
+    CommandNull()
+end
+
+function invoke_command(ctx::CliCtx, cmd::String, thunk::Function)::Int
+    try
+        if cmd in SESSION_READ_COMMANDS
+            with_session_shared(ctx, thunk)
+        elseif cmd in SESSION_MUTATE_COMMANDS
+            with_session_exclusive(ctx, thunk)
+        else
+            thunk()
+        end
+    catch e
+        if e isa CliFailure
+            if CANONICAL_COMMAND[] !== nothing && !(e.data isa CommandNull)
+                CANONICAL_DATA[] = e.data
+            end
+            return fail_diag(ctx, e.code, e.diag)
+        end
+        if e isa SessionLockTimeoutError
+            return cmd == "validate" ? emit_validation_failure(ctx, EXIT_GUARD, e.diag) :
+                (emit_diag(ctx, e.diag); EXIT_GUARD)
+        end
+        if e isa LockParseError
+            fail_diag(ctx, EXIT_ERR, system_error("lock file could not be parsed",
+                Pair{String,String}["error" => sprint(showerror, e)]))
+            return EXIT_ERR
+        end
+        rethrow()
+    end
+end
 
 function main(args::Vector{String})::Int
     isempty(args) && (print(HELP); return EXIT_OK)
@@ -2174,30 +2185,27 @@ function main(args::Vector{String})::Int
     resolved === nothing && return EXIT_NOTFOUND
     ctx.root = resolved
     registry_note_open(ctx.root, cmd)
+    VALIDATOR_CURRENT_COMMAND[] = cmd
+    VALIDATOR_COMMAND_DIAGNOSTICS[] = Diagnostic[]
     thunk = () -> fn(ctx, pos, kw)
+    cmd in CANONICAL_RESULT_COMMANDS || return invoke_command(ctx, cmd, thunk)
+    CANONICAL_COMMAND[] = cmd
+    CANONICAL_DIAGNOSTICS[] = Diagnostic[]
+    CANONICAL_DATA[] = nothing
     try
-        rc = if cmd in SESSION_READ_COMMANDS
-            with_session_shared(ctx, thunk)
-        elseif cmd in SESSION_MUTATE_COMMANDS
-            with_session_exclusive(ctx, thunk)
-        else
-            thunk()
+        rc = redirect_stdout(devnull) do
+            invoke_command(ctx, cmd, thunk)
         end
-        return rc
-    catch e
-        if e isa CliFailure
-            return fail_diag(ctx, e.code, e.diag)
-        end
-        if e isa SessionLockTimeoutError
-            emit_diag(ctx, e.diag)
-            return EXIT_GUARD
-        end
-        if e isa LockParseError
-            fail_diag(ctx, EXIT_ERR, system_error("lock file could not be parsed",
-                Pair{String,String}["error" => sprint(showerror, e)]))
-            return EXIT_ERR
-        end
-        rethrow()
+        data = CANONICAL_DATA[] !== nothing ? CANONICAL_DATA[] :
+            rc == EXIT_OK ? mutation_command_data(ctx, cmd, pos, kw) : CommandNull()
+        result = CommandResult(cmd, rc, data, CANONICAL_DIAGNOSTICS[])
+        renderer = ctx.json ? JsonResultRenderer() : NestedTextResultRenderer()
+        print(render_result(result, renderer))
+        rc
+    finally
+        CANONICAL_COMMAND[] = nothing
+        CANONICAL_DIAGNOSTICS[] = Diagnostic[]
+        CANONICAL_DATA[] = nothing
     end
 end
 

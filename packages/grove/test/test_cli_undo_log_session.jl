@@ -3,7 +3,8 @@
     try
         jp = joinpath(tmp, ".grove", "journal.log")
         @test M.main(["init", "--root=$tmp", "--quiet"]) == 0
-        @test !isfile(jp)
+        @test isfile(jp)
+        @test isempty(read(jp))
         @test M.main(["add", "a", "--title=Area", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["add", "g", "--title=X", "--area=A-01", "--fitness-kind=manual", "--root=$tmp", "--quiet"]) == 0
         @test isfile(jp)
@@ -38,9 +39,9 @@ end
         end
         @test rc == 0
         blob = read(cap, String)
-        @test occursin('\t', blob)
-        @test occursin("node", blob)
-        @test occursin("\tjournal\t", blob)
+        @test !occursin('\t', blob)
+        @test occursin("Source: node", blob)
+        @test occursin("Source: journal", blob)
         @test M.main(["log", "X-zz", "--root=$tmp"]) == 5
     finally
         rm(tmp; recursive=true)

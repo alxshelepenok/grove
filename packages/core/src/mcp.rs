@@ -1,7 +1,12 @@
 use crate::cli::{run_cli, HELP, SESSION_MUTATE_COMMANDS};
-use crate::json::{emit_jval, julia_num_repr, parse_json, JVal, Json};
-use crate::message::{Code, Diagnostic};
-use crate::ops::{OpResult, EXIT_ERR, EXIT_OK};
+use crate::command_result::{JsonResultRenderer, NestedTextResultRenderer};
+use crate::diagnostic::Diagnostic;
+use crate::diagnostic_code::Code;
+use crate::json_emit::emit_jval;
+use crate::json_number::julia_num_repr;
+use crate::json_parse::{parse_json, Json};
+use crate::json_value::JVal;
+use crate::ops::{command_result, OpResult, EXIT_ERR, EXIT_OK};
 use crate::toml::{
     bare_key, line_bracket_delta, line_without_comment, parse_line, Line, TomlVal,
     CONFIG_LINE_POLICY,
@@ -110,7 +115,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "init",
         title: "Initialise project",
-        desc: "Initialise a grove project: create .grove/state.lock, index.md and glossary.md under the project root. Run once per project; every other tool fails until the lock exists, and a second run refuses rather than overwrites. id-stride, id-offset and id-width tune numeric id allocation for new nodes. Returns the initialised .grove path.",
+        desc: "Initialise a grove project: create .grove/state.lock, index.md and glossary.md under the project root. Run once per project; every other tool fails until the lock exists, and a second run refuses rather than overwrites. id-stride, id-offset and id-width tune numeric id allocation for new nodes. Canonical data is null and diagnostics identify the initialised path; text content is canonical NestedText.",
         ann: MUT,
         props: &[
             Prop { key: "id_stride", cli: "id-stride", typ: PropType::Int, desc: "additive gap between successive numeric id suffixes", choices: &[] },
@@ -122,7 +127,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "add",
         title: "Add node",
-        desc: "Create one node of the given kind and return its assigned id (for example W-12); nothing else is printed. Only kind and title are always required; other fields apply per kind (goals and theme for w, surface or why for y, fitness for g, supersedes for d, targets for q and b) and invalid combinations are rejected on write. To modify an existing node use set or field; to connect nodes use link.",
+        desc: "Create one node of the given kind. Only kind and title are always required; other fields apply per kind (goals and theme for w, surface or why for y, fitness for g, supersedes for d, targets for q and b) and invalid combinations are rejected on write. Canonical data contains id and kind; text content is canonical NestedText. To modify an existing node use set or field; to connect nodes use link.",
         ann: MUT,
         props: &[
             Prop { key: "kind", cli: "", typ: PropType::Str, desc: "node kind", choices: &KINDS },
@@ -149,7 +154,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "set",
         title: "Set node attribute",
-        desc: "Apply one guarded transition of a scalar attribute on a node: status, cynefin, type, title, fitness_kind, fitness_target, area or requires_coverage. Illegal transitions (a status skip, a work item whose DoR is not met) are rejected with the reason and a pointer to dor; success is silent. For list-valued fields such as ac or evidence use field.",
+        desc: "Apply one guarded transition of a scalar attribute on a node: status, cynefin, type, title, fitness_kind, fitness_target, area or requires_coverage. Illegal transitions (a status skip, a work item whose DoR is not met) are rejected with the reason and a pointer to dor. Canonical data contains id, key and value; text content is canonical NestedText. For list-valued fields such as ac or evidence use field.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "target node id, e.g. W-12, G-03 or D-40", choices: &[] },
@@ -161,7 +166,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "field",
         title: "Edit node field",
-        desc: "Edit one list-valued field of a node (ac, hypothesis, evidence_strategy, evidence, outcome, goals, surface, and so on): op add appends value, rm removes the entry at the 1-based index given in value, clear empties the field. Success is silent. For scalar attributes use set; for done-work proof on a work item prefer evidence.",
+        desc: "Edit one list-valued field of a node (ac, hypothesis, evidence_strategy, evidence, outcome, goals, surface, and so on): op add appends value, rm removes the entry at the 1-based index given in value, clear empties the field. Canonical data contains id, field, operation and value; text content is canonical NestedText. For scalar attributes use set; for done-work proof on a work item prefer evidence.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "target node id, e.g. W-12, G-03 or D-40", choices: &[] },
@@ -174,7 +179,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "link",
         title: "Link nodes",
-        desc: "Create a directed edge from one node to another with a label: blocks, implements, asks, tests, targets, produces, causes, supersedes or distills. Edges feed the ready, next, path, deps and impact analytics and are checked by invariants, so invalid combinations are rejected; success is silent. To remove an edge use unlink.",
+        desc: "Create a directed edge from one node to another with a label: blocks, implements, asks, tests, targets, produces, causes, supersedes or distills. Edges feed the ready, next, path, deps and impact analytics and are checked by invariants, so invalid combinations are rejected. Canonical data contains from, label and to; text content is canonical NestedText. To remove an edge use unlink.",
         ann: MUT,
         props: &[
             Prop { key: "from", cli: "", typ: PropType::Str, desc: "source node id", choices: &[] },
@@ -186,7 +191,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "unlink",
         title: "Unlink nodes",
-        desc: "Remove one directed edge identified by its from node, label and to node. Refuses when the removal would break graph invariants; success is silent. To create an edge use link.",
+        desc: "Remove one directed edge identified by its from node, label and to node. Refuses when the removal would break graph invariants. Canonical data contains from, label and to; text content is canonical NestedText. To create an edge use link.",
         ann: MUT,
         props: &[
             Prop { key: "from", cli: "", typ: PropType::Str, desc: "source node id", choices: &[] },
@@ -198,7 +203,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "evidence",
         title: "Append evidence",
-        desc: "Append one evidence line to a work item's evidence field: the canonical way to record done-work proof, which dor, gate and distill read. Success is silent. Equivalent to field with field=evidence and op=add, but self-documenting.",
+        desc: "Append one evidence entry to a work item's evidence field: the canonical way to record done-work proof, which dor, gate and distill read. Canonical data contains work and text; text content is canonical NestedText. Equivalent to field with field=evidence and op=add, but self-documenting.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -209,7 +214,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "fitness",
         title: "Set fitness delta",
-        desc: "Record how much one work item contributes toward one goal: the per-goal delta, where +N advances the goal, 0 is neutral and -N regresses it. Typically set at creation and re-set when scope changes (the last write wins); the deltas surface in dor breakdowns and execution packets. Success is silent; an unknown work item or goal id fails with `missing: <id>` (exit 5). Use set for scalar attributes and field for list fields; this tool only edits the delta.",
+        desc: "Record how much one work item contributes toward one goal: the per-goal delta, where +N advances the goal, 0 is neutral and -N regresses it. Typically set at creation and re-set when scope changes (the last write wins); the deltas surface in dor breakdowns and execution packets. Canonical data contains work, goal and delta; text content is canonical NestedText. An unknown work item or goal id fails with `missing: <id>` (exit 5). Use set for scalar attributes and field for list fields; this tool only edits the delta.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -221,7 +226,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "archive",
         title: "Archive goal",
-        desc: "Archive a verified goal together with its exclusive subgraph (w, d, q, b, t) by setting their archived flag; archived nodes stay in the lock but leave active views, so this is a soft removal, not a deletion, and hard to reverse. Requires distillation first: a linked Discovery or a null-distill attestation from distill; gate reports whether the goal is due.",
+        desc: "Archive a verified goal together with its exclusive subgraph (w, d, q, b, t) by setting their archived flag; archived nodes stay in the lock but leave active views, so this is a soft removal, not a deletion, and hard to reverse. Requires distillation first: a linked Discovery or a null-distill attestation from distill; gate reports whether the goal is due. Canonical data contains goal and archived; text content is canonical NestedText.",
         ann: DES,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "goal id G-NN", choices: &[] },
@@ -231,7 +236,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "distill",
         title: "Distillation worksheet",
-        desc: "Print the distillation worksheet for a verified goal: what its subgraph produced and what should survive in Discoveries before archive. Refuses with the current status when the goal is not verified. Read-only unless null=true, which appends a null-distill attestation to the audit journal; state.lock itself is not mutated. Run this before archive when no Discovery captures the goal.",
+        desc: "Derive distillation candidates for a verified goal: what its subgraph produced and what should survive in Discoveries before archive. Refuses with the current status when the goal is not verified. Read-only unless null=true, which appends a null-distill attestation to the audit journal; state.lock itself is not mutated. Canonical data contains goal, precondition_met, linked_das, null_attested and candidates, or the null attestation result; text content is canonical NestedText. Run this before archive when no Discovery captures the goal.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "goal id G-NN", choices: &[] },
@@ -242,7 +247,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "render",
         title: "Render index",
-        desc: "Regenerate index.md from the current state.lock. Idempotent, safe to re-run and silent on success; most mutating tools already auto-render, so use it after out-of-band edits or when index.md looks stale.",
+        desc: "Regenerate index.md from the current state.lock. Idempotent and safe to re-run; most mutating tools already auto-render, so use it after out-of-band edits or when index.md looks stale. Canonical data is null and diagnostics report transaction findings; text content is canonical NestedText.",
         ann: IDEM,
         props: &[],
         required: &[],
@@ -250,7 +255,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "repair",
         title: "Repair lock checksum",
-        desc: "Accept whatever is currently in state.lock and recompute its checksum; confirm=true is required. Last resort when check reports a checksum mismatch after a manual edit or merge: it blesses the file as-is, so inspect the contents first.",
+        desc: "Accept whatever is currently in state.lock and recompute its checksum; confirm=true is required. Last resort when check reports a checksum mismatch after a manual edit or merge: it blesses the file as-is, so inspect the contents first. Canonical data is null and diagnostics identify the repaired path; text content is canonical NestedText.",
         ann: IDEM,
         props: &[
             Prop { key: "confirm", cli: "confirm", typ: PropType::Bool, desc: "accept current lock contents", choices: &[] },
@@ -260,7 +265,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "ready",
         title: "List ready work items",
-        desc: "List work items in status ready, one line per item (id, title, and a [crit] marker when the item sits on the critical path), critical-path first. Use this for the whole queue; use next when you want a single recommendation, or packet for one item's full context.",
+        desc: "List work items in status ready, critical-path first. Canonical data contains rows with id, title and critical; text content is canonical NestedText. Use this for the whole queue; use next when you want a single recommendation, or packet for one item's full context.",
         ann: RO,
         props: &[],
         required: &[],
@@ -268,7 +273,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "next",
         title: "Propose next work item",
-        desc: "Propose the single next work item to execute and return its full execution packet: the same markdown bundle packet produces. The start-of-session default; ready shows the whole queue instead, and packet fetches an arbitrary work item.",
+        desc: "Propose the single next work item to execute. Canonical data contains the same execution-packet fields as packet, or null with a diagnostic when no work is ready; text content is canonical NestedText. The start-of-session default; ready shows the whole queue instead, and packet fetches an arbitrary work item.",
         ann: RO,
         props: &[],
         required: &[],
@@ -276,7 +281,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "packet",
         title: "Execution packet",
-        desc: "Full execution packet for one work item as markdown: record, goals and fitness contribution, hypotheses, linked decisions, blocking questions and the outcome of every blocker. Fetch this before starting or resuming any work item; next returns the same bundle only for its single proposal, and show prints the bare record without execution context. cone=true appends multi-hop structural context over blocks edges (cone-depth default 4, cone-max default 50 nodes); deps returns just the blocker ids. An unknown id fails with `not found` (exit 5).",
+        desc: "Fetch the full execution context for one work item. Canonical data contains work, goals, fitness, rationale, reproduction, hypothesis, exit and acceptance criteria, evidence strategy, plan, evidence, linked decisions, dependencies and readiness; text content is canonical NestedText. Fetch this before starting or resuming any work item; next returns the same context only for its single proposal, and show returns the node record without execution context. cone=true adds multi-hop structural context over blocks edges (cone-depth default 4, cone-max default 50 nodes); deps returns just the blocker ids. An unknown id fails with `not found` (exit 5).",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -289,7 +294,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "deps",
         title: "Upstream blockers",
-        desc: "Transitive predecessors over blocks edges: every node that must finish before the given node can start, returned as one id per line in dependency order. impact is the downstream mirror; path shows the whole critical chain.",
+        desc: "Find transitive predecessors over blocks edges: every node that must finish before the given node can start. Canonical data contains id and predecessors in dependency order; text content is canonical NestedText. impact is the downstream mirror; path shows the whole critical chain.",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "target node id, e.g. W-12, G-03 or D-40", choices: &[] },
@@ -299,7 +304,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "impact",
         title: "Downstream impact",
-        desc: "Transitive successors over blocks edges: every node the given node blocks from starting, returned as one id per line. deps is the upstream mirror.",
+        desc: "Find transitive successors over blocks edges: every node the given node blocks from starting. Canonical data contains id and successors; text content is canonical NestedText. deps is the upstream mirror.",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "target node id, e.g. W-12, G-03 or D-40", choices: &[] },
@@ -309,7 +314,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "path",
         title: "Critical path",
-        desc: "Print the critical path: the longest chain of unfinished blocks edges, as one id per line in chain order. Use it to see the current bottleneck end to end; deps and impact cover a single node's neighborhood.",
+        desc: "Find the critical path: the longest chain of unfinished blocks edges. Canonical data contains chain in dependency order; text content is canonical NestedText. Use it to see the current bottleneck end to end; deps and impact cover a single node's neighborhood.",
         ann: RO,
         props: &[],
         required: &[],
@@ -317,7 +322,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "triage",
         title: "Triage discovery need",
-        desc: "Rank open work items by discovery need in a table (coverage, chi-square, fragility, suggestion). Read-only advisory input for deciding which work item needs a Discovery next; gate is the pass-or-fail check on the project.",
+        desc: "Rank open work items by discovery need. Canonical data contains rows with work, title, coverage, declared, uncertainty, fragile and suggestion; text content is canonical NestedText. Read-only advisory input for deciding which work item needs a Discovery next; gate is the pass-or-fail check on the project.",
         ann: RO,
         props: &[],
         required: &[],
@@ -325,7 +330,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "dor",
         title: "DoR breakdown",
-        desc: "Definition-of-Ready breakdown for one work item: one line per conjunct with its current pass or fail and a final result line. Run it before resume to confirm a work item is actually startable; set status=progress consults the same conjuncts.",
+        desc: "Evaluate Definition of Ready for one work item. Canonical data contains work, conjuncts with label, ok and detail, and the final ready value; text content is canonical NestedText. Run it before resume to confirm a work item can start; set status=progress consults the same conjuncts.",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -335,7 +340,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "show",
         title: "Show node record",
-        desc: "Dump one node's full record as plain text: kind, status, timestamps, every populated field and incident edges. An unknown id fails with no output (exit code 5). list filters many nodes by kind or status; packet wraps a work item's record in execution context.",
+        desc: "Fetch one node's full record. Canonical data contains record with kind, status, timestamps, populated fields and incident edges; text content is canonical NestedText. An unknown id returns null data and a diagnostic (exit code 5). list filters many nodes by kind or status; packet adds a work item's execution context.",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "target node id, e.g. W-12, G-03 or D-40", choices: &[] },
@@ -345,7 +350,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "list",
         title: "List nodes",
-        desc: "List nodes filtered by required kind (g, w, d, q, b, t, y or a), one tab-separated line per node: id, status, title. Optional status and cynefin filters (cynefin = the clear/complicated/complex/chaotic complexity class) narrow the set; when nothing matches, nothing is printed. show dumps one record in full; status summarises the whole project.",
+        desc: "List nodes filtered by required kind (g, w, d, q, b, t, y or a). Canonical data contains kind and rows with id, status, title and optional cynefin, plus applied filters; text content is canonical NestedText. Optional status and cynefin filters (cynefin = the clear/complicated/complex/chaotic complexity class) narrow the set. show returns one record in full; status summarises the whole project.",
         ann: RO,
         props: &[
             Prop { key: "kind", cli: "", typ: PropType::Str, desc: "node kind", choices: &KINDS },
@@ -355,17 +360,17 @@ const TOOL_SPECS: &[ToolSpec] = &[
         required: &["kind"],
     },
     ToolSpec {
-        cmd: "graph",
-        title: "Graph as mermaid",
-        desc: "Render the whole graph as a fenced mermaid flowchart block: one node per id with status classes and labelled edges. Read-only; deps and impact give a single node's neighborhood.",
+        cmd: "check",
+        title: "Check invariants",
+        desc: "Verify the state.lock checksum and all structural invariants. Canonical data contains ok and diagnostic details; text content is canonical NestedText. On a checksum mismatch after a deliberate edit see repair.",
         ann: RO,
         props: &[],
         required: &[],
     },
     ToolSpec {
-        cmd: "check",
-        title: "Check invariants",
-        desc: "Verify the state.lock checksum and all structural invariants. Returns ok on success, otherwise the first failing invariant; on a checksum mismatch after a deliberate edit see repair.",
+        cmd: "validate",
+        title: "Run external validators",
+        desc: "Run every configured external validator in file order over the complete current state, including archived records. Read-only and refuses pending transaction recovery. Canonical data contains ordered validators with name, status and details; text content is canonical NestedText. Exit 0 means all allow, exit 3 means at least one denial, and exit 1 means a configuration, runner, or protocol failure.",
         ann: RO,
         props: &[],
         required: &[],
@@ -373,7 +378,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "status",
         title: "Status summary",
-        desc: "One-screen markdown project summary: work in progress, alignment triggers and invariant notes, prefixed by the embedded-skill banner. stats is the historical counterpart; check is pass-or-fail on invariants.",
+        desc: "Summarise the current project. Canonical data contains progress, alignment_triggers and invariants; text content is canonical NestedText. stats is the historical counterpart; check is pass-or-fail on invariants.",
         ann: RO,
         props: &[],
         required: &[],
@@ -381,7 +386,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "stats",
         title: "Workflow statistics",
-        desc: "Read-only telemetry computed from the journal and the lock, in metric sections: record and mutation counts, cycle time, DoR first-pass rate, bets, discovery, undo and surprise. status summarises current state instead.",
+        desc: "Compute read-only telemetry from the journal and the lock: record and mutation counts, cycle time, DoR first-pass rate, bets, discovery, undo and surprise. Canonical data contains the metric groups; text content is canonical NestedText. status summarises current state instead.",
         ann: RO,
         props: &[],
         required: &[],
@@ -389,7 +394,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "diff",
         title: "Structural diff",
-        desc: "Structural diff of nodes and edges against a git ref (since, default HEAD): grove structures, not text hunks. Requires the project root to be a git repository; outside one it fails with a `not a git repository` error naming the root. log shows who changed what and when.",
+        desc: "Compute a structural diff of nodes and edges against a git ref (since, default HEAD). Canonical data contains since, nodes and edges; text content is canonical NestedText. Requires the project root to be a git repository; outside one it fails with a `not a git repository` error naming the root. log shows who changed what and when.",
         ann: RO,
         props: &[
             Prop { key: "since", cli: "since", typ: PropType::Str, desc: "git ref to diff against (default HEAD)", choices: &[] },
@@ -399,7 +404,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "log",
         title: "Journal timeline",
-        desc: "Timeline of node and edge timestamps plus raw journal records, newest first, one line each; optional id filter and limit (default 200 rows, 0 for unlimited). stats aggregates the same history into metrics.",
+        desc: "Build a timeline of node and edge timestamps plus journal records, newest first. Canonical data contains limit, rows and an optional id_filter; each row contains date, source, action, subject and details. Text content is canonical NestedText. The limit defaults to 200 and 0 means unlimited; stats aggregates the same history into metrics.",
         ann: RO,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "optional node id filter", choices: &[] },
@@ -410,7 +415,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "renumber",
         title: "Renumber node",
-        desc: "Change a node's id and rewrite every reference to it across the graph. Refuses while the old id appears in done-work evidence; success is silent. Journal-recorded, but ids quoted in external documents will dangle.",
+        desc: "Change a node's id and rewrite every reference to it across the graph. Refuses while the old id appears in done-work evidence. Canonical data contains from and to; text content is canonical NestedText. Journal-recorded, but ids quoted in external documents will dangle.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "current node id", choices: &[] },
@@ -421,7 +426,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "resume",
         title: "Resume work item",
-        desc: "Adopt this session's token on a progress work item, taking ownership of it: on success the item stays in progress with the session id and timestamp stamped on it (visible as session= in show output) and nothing is printed. Refuses when the item is not in progress. handoff transfers ownership to another session; revert drops the claim and returns the work item to ready.",
+        desc: "Adopt this session's token on a progress work item, taking ownership of it: on success the item stays in progress with the session id and timestamp stamped on it. Canonical data contains work and session; text content is canonical NestedText. Refuses when the item is not in progress. handoff transfers ownership to another session; revert drops the claim and returns the work item to ready.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -431,7 +436,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "handoff",
         title: "Hand off work item",
-        desc: "Transfer ownership of a progress work item to another session token; only the current holder can. resume is how the receiving session picks the item up.",
+        desc: "Transfer ownership of a progress work item to another session token; only the current holder can. Canonical data contains work and session; text content is canonical NestedText. resume is how the receiving session picks the item up.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -442,7 +447,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "revert",
         title: "Revert to ready",
-        desc: "Return a progress work item to ready and clear its session claim (holder or stale claim only); refuses when the item is not in progress. For rolling back graph mutations use undo.",
+        desc: "Return a progress work item to ready and clear its session claim (holder or stale claim only); refuses when the item is not in progress. Canonical data contains work and status; text content is canonical NestedText. For rolling back graph mutations use undo.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "work item id W-NN", choices: &[] },
@@ -452,7 +457,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "undo",
         title: "Undo mutations",
-        desc: "Roll back the last N mutations (steps, default 1) by truncating the journal and replaying it. Destructive to audit history: the undone journal records are gone for good, and success is silent. For session claims use revert instead.",
+        desc: "Roll back the last N mutations (steps, default 1) by truncating the journal and replaying it. Destructive to audit history: the undone journal records are gone for good. Canonical data contains steps; text content is canonical NestedText. For session claims use revert instead.",
         ann: DES,
         props: &[
             Prop { key: "steps", cli: "steps", typ: PropType::Int, desc: "number of mutations to revert (default 1)", choices: &[] },
@@ -462,7 +467,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "gate",
         title: "Distillation gate",
-        desc: "Report whether the project passes the distillation gate: baseline, treewidth delta, work items done since baseline and what would distill (thresholds theta default 0 and n default 5). Appends a gate record to the audit journal but never mutates state.lock; distill is the worksheet and archive is the action.",
+        desc: "Evaluate whether the project passes the distillation gate: baseline, treewidth delta, work items done since baseline and what would distill (thresholds theta default 0 and n default 5). Canonical data contains the gate measurements and due result; text content is canonical NestedText. Appends a gate record to the audit journal but never mutates state.lock; distill derives the candidates and archive is the action.",
         ann: MUT,
         props: &[
             Prop { key: "theta", cli: "theta", typ: PropType::Int, desc: "surface overflow threshold (default 0)", choices: &[] },
@@ -473,7 +478,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "revalidate",
         title: "Revalidate discovery",
-        desc: "Move a stale Discovery back to active by paying a fresh anchor: new surface paths and/or provenance ids. Success is silent; the Discovery's new status and revalidation log are visible via show. An unknown id fails with `not found` (exit 5). To copy a Discovery into another project use promote.",
+        desc: "Move a stale Discovery back to active by paying a fresh anchor: new surface paths and/or provenance ids. Canonical data contains id, status, line, surface and from; text content is canonical NestedText. The Discovery's new status and revalidation log are visible via show. An unknown id fails with `not found` (exit 5). To copy a Discovery into another project use promote.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "discovery id Y-NN", choices: &[] },
@@ -485,7 +490,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "glossary",
         title: "Rename glossary term",
-        desc: "Atomically rename one glossary term in glossary.md and rewrite the Discovery tags that reference it: both halves change together or not at all. Refuses when the term is unknown.",
+        desc: "Atomically rename one glossary term in glossary.md and rewrite the Discovery tags that reference it: both halves change together or not at all. Refuses when the term is unknown. Canonical data contains old and new; text content is canonical NestedText.",
         ann: MUT,
         props: &[
             Prop { key: "old", cli: "", typ: PropType::Str, desc: "existing glossary term", choices: &[] },
@@ -496,7 +501,7 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "projects",
         title: "List projects",
-        desc: "List the project registry, one line per project: name, path and last-opened time. Entries are created and refreshed automatically as grove commands run inside a project; this server is bound to a single root at startup.",
+        desc: "List the project registry. Canonical data contains rows with name, path, created and last_opened; text content is canonical NestedText. Entries are created and refreshed automatically as grove commands run inside a project; this server is bound to a single root at startup.",
         ann: RO,
         props: &[],
         required: &[],
@@ -504,35 +509,13 @@ const TOOL_SPECS: &[ToolSpec] = &[
     ToolSpec {
         cmd: "promote",
         title: "Promote discovery",
-        desc: "Copy a Discovery into another project (registry name or directory) with origin provenance; the copy arrives as proposed and the target project's state is written, unlike revalidate, which refreshes in place.",
+        desc: "Copy a Discovery into another project (registry name or directory) with origin provenance; the copy arrives as proposed and the target project's state is written, unlike revalidate, which refreshes in place. Canonical data contains id, origin_project and origin_id; text content is canonical NestedText.",
         ann: MUT,
         props: &[
             Prop { key: "id", cli: "", typ: PropType::Str, desc: "discovery id Y-NN", choices: &[] },
             Prop { key: "to", cli: "to", typ: PropType::Str, desc: "target project (directory or registry name)", choices: &[] },
         ],
         required: &["id", "to"],
-    },
-    ToolSpec {
-        cmd: "specification",
-        title: "Normative specification",
-        desc: "Print the embedded normative Grove specification independently of the agent skill.",
-        ann: RO,
-        props: &[],
-        required: &[],
-    },
-    ToolSpec {
-        cmd: "skill",
-        title: "Embedded skill",
-        desc: "Print the embedded agent skill (the SKILL.md workflow guide with frontmatter), or install it with specification.md when install names one.",
-        ann: IDEM,
-        props: &[Prop {
-            key: "install",
-            cli: "install",
-            typ: PropType::Str,
-            desc: "directory to install the skill into (omit to print)",
-            choices: &[],
-        }],
-        required: &[],
     },
 ];
 
@@ -640,13 +623,99 @@ fn prop_schema_json(prop: &Prop) -> String {
     s
 }
 
-const TOOL_OUTPUT_SCHEMA_JSON: &str = concat!(
-    r#"{"type":"object","properties":{"output":{"anyOf":[{"type":"string"},{"type":"null"}]},"#,
-    r#""exitCode":{"type":"integer"},"diagnostics":{"type":"array","items":{"type":"object","#,
-    r#""properties":{"severity":{"type":"string","enum":["error","warning","info"]},"code":{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]},"text":{"type":"string"},"details":{"type":"object","additionalProperties":{"type":"string"}}},"#,
-    r#""required":["severity","code","text"],"additionalProperties":false}}},"#,
-    r#""required":["output","exitCode","diagnostics"],"additionalProperties":false}"#,
-);
+fn string_map_schema_json() -> &'static str {
+    r#"{"type":"object","additionalProperties":{"type":"string"}}"#
+}
+
+fn diagnostic_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"#,
+            r#""code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"#,
+            r#""details":{}}},"required":["severity","code","text"],"additionalProperties":false}}"#,
+        ),
+        string_map_schema_json(),
+    )
+}
+
+fn check_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"ok":{{"type":"boolean"}},"details":{{"type":"array","items":{}}}}},"#,
+            r#""required":["ok","details"],"additionalProperties":false}}"#,
+        ),
+        diagnostic_schema_json(),
+    )
+}
+
+fn status_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"progress":{{"type":"array","items":{{"type":"object","properties":{{"#,
+            r#""id":{{"type":"string"}},"title":{{"type":"string"}},"session":{{"type":"string"}},"stale_for_agent":{{"type":"boolean"}},"#,
+            r#""session_detail":{{"type":"string"}},"options_hint":{{"type":"string"}}}},"#,
+            r#""required":["id","title","session","stale_for_agent","session_detail","options_hint"],"additionalProperties":false}}}},"#,
+            r#""alignment_triggers":{{"type":"array","items":{{"type":"string"}}}},"invariants":{{"type":"object","properties":{{"#,
+            r#""ok":{{"type":"boolean"}},"details":{{"type":"array","items":{}}}}},"#,
+            r#""required":["ok","details"],"additionalProperties":false}}}},"#,
+            r#""required":["progress","alignment_triggers","invariants"],"additionalProperties":false}}"#,
+        ),
+        diagnostic_schema_json(),
+    )
+}
+
+fn validate_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"validators":{{"type":"array","items":{{"type":"object","properties":{{"#,
+            r#""name":{{"type":"string"}},"status":{{"type":"string","enum":["allow","deny","error"]}},"#,
+            r#""details":{{"type":"array","items":{{"type":"object","properties":{{"text":{{"type":"string"}},"details":{}}},"#,
+            r#""required":["text"],"additionalProperties":false}}}}}},"#,
+            r#""required":["name","status","details"],"additionalProperties":false}}}}}},"#,
+            r#""required":["validators"],"additionalProperties":false}}"#,
+        ),
+        string_map_schema_json(),
+    )
+}
+
+fn tool_output_schema_json(command: &str) -> String {
+    let data_schema = match command {
+        "ready" => concat!(
+            r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"id":{"type":"string"},"title":{"type":"string"},"critical":{"type":"boolean"}},"#,
+            r#""required":["id","title","critical"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
+        )
+        .to_string(),
+        "dor" => concat!(
+            r#"{"type":"object","properties":{"work":{"type":"string"},"conjuncts":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"label":{"type":"string"},"ok":{"type":"boolean"},"detail":{"type":"string"}},"#,
+            r#""required":["label","ok","detail"],"additionalProperties":false}},"ready":{"type":"boolean"}},"#,
+            r#""required":["work","conjuncts","ready"],"additionalProperties":false}"#,
+        )
+        .to_string(),
+        "projects" => concat!(
+            r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"name":{"type":"string"},"path":{"type":"string"},"created":{"type":"string"},"last_opened":{"type":"string"}},"#,
+            r#""required":["name","path","created","last_opened"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
+        )
+        .to_string(),
+        "check" => check_data_schema_json(),
+        "status" => status_data_schema_json(),
+        "validate" => validate_data_schema_json(),
+        _ => r#"{"type":"object"}"#.to_string(),
+    };
+    let diagnostic_schema = diagnostic_schema_json();
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"version":{{"type":"integer","const":1}},"command":{{"type":"string","const":{}}},"#,
+            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{}}}}},"#,
+            r#""required":["version","command","exitCode","data","diagnostics"],"additionalProperties":false}}"#,
+        ),
+        jstr(command),
+        data_schema,
+        diagnostic_schema,
+    )
+}
 
 fn tool_json(spec: &ToolSpec) -> String {
     let mut props = String::new();
@@ -664,7 +733,7 @@ fn tool_json(spec: &ToolSpec) -> String {
         jstr(&tool_description(spec)),
         props,
         required.join(","),
-        TOOL_OUTPUT_SCHEMA_JSON,
+        tool_output_schema_json(spec.cmd),
         spec.ann.read_only,
         spec.ann.destructive,
         spec.ann.idempotent
@@ -982,40 +1051,20 @@ fn build_argv(
     Ok(argv)
 }
 
-fn tool_result_json(r: &OpResult) -> String {
-    let output = r.out.trim_end();
-    let mut text = output.to_string();
-    let diagnostics = r.err_rendered(false);
-    let diagnostics = diagnostics.trim_end();
-    if !diagnostics.is_empty() {
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(diagnostics);
-    }
-    let output_json = if output.is_empty() {
-        "null".to_string()
-    } else {
-        jstr(output)
-    };
-    let diagnostic_json = r
-        .diags
-        .iter()
-        .map(Diagnostic::to_json)
-        .collect::<Vec<_>>()
-        .join(",");
+fn tool_result_json(command: &str, r: &OpResult) -> String {
+    let result = command_result(command, r);
+    let text = result.render(&NestedTextResultRenderer);
+    let structured = result.render(&JsonResultRenderer);
     format!(
-        "{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"structuredContent\":{{\"output\":{},\"exitCode\":{},\"diagnostics\":[{}]}},\"isError\":{}}}",
+        "{{\"content\":[{{\"type\":\"text\",\"text\":{}}}],\"structuredContent\":{},\"isError\":{}}}",
         jstr(&text),
-        output_json,
-        r.code,
-        diagnostic_json,
+        structured,
         r.code != EXIT_OK
     )
 }
 
-fn tool_error_json(diag: Diagnostic) -> String {
-    tool_result_json(&OpResult::fail_diag(EXIT_ERR, diag))
+fn tool_error_json(command: &str, diag: Diagnostic) -> String {
+    tool_result_json(command, &OpResult::fail_diag(EXIT_ERR, diag))
 }
 
 fn negotiate_version(params: Option<&Json>) -> String {
@@ -1028,7 +1077,7 @@ fn negotiate_version(params: Option<&Json>) -> String {
     }
 }
 
-const MCP_INSTRUCTIONS: &str = "Grove is a graph-driven workflow protocol. Run the skill tool for the SKILL.md workflow guide before driving work items. Use the specification tool for normative requirements. Start every session with the status and next tools; keep check green.";
+const MCP_INSTRUCTIONS: &str = "Grove is a graph-driven workflow protocol. Start every session with the status and next tools; keep check green.";
 
 fn mcp_instructions(server: &McpServer) -> String {
     let base = match &server.role {
@@ -1043,12 +1092,7 @@ fn mcp_instructions(server: &McpServer) -> String {
             format!("Active grove role: {role}.\n{text}")
         }
     };
-    format!(
-        "{} Binary v{}; embedded skill v{}.",
-        base,
-        MCP_SERVER_VERSION,
-        crate::skill::skill_version()
-    )
+    format!("{} Binary v{}.", base, MCP_SERVER_VERSION)
 }
 
 fn initialize_result_json(server: &McpServer, version: &str) -> String {
@@ -1193,14 +1237,14 @@ fn handle_tools_call(server: &McpServer, id: &Json, params: Option<&Json>) -> St
         }
     };
     if let Err(d) = validate_args(spec, args) {
-        return result_response(id, &tool_error_json(d));
+        return result_response(id, &tool_error_json(name, d));
     }
     let argv = match build_argv(server, spec, args) {
         Ok(a) => a,
-        Err(d) => return result_response(id, &tool_error_json(d)),
+        Err(d) => return result_response(id, &tool_error_json(name, d)),
     };
     let r = run_cli(&argv);
-    result_response(id, &tool_result_json(&r))
+    result_response(id, &tool_result_json(name, &r))
 }
 
 #[cfg(test)]
@@ -1211,17 +1255,27 @@ mod tests {
     fn structured_output_preserves_partial_stdout_on_failure() {
         let mut result = OpResult::fail_diag(4, Diagnostic::error(Code::Invariant, "guard failed"));
         result.out = "partial output\n".to_string();
-        let value = parse_json(&tool_result_json(&result)).unwrap();
+        result.data = Some(Box::new(crate::CommandValue::dictionary(vec![(
+            "partial".to_string(),
+            crate::CommandValue::String("output".to_string()),
+        )])));
+        let value = parse_json(&tool_result_json("set", &result)).unwrap();
         let structured = value.get("structuredContent").unwrap();
         assert_eq!(
-            structured.get("output").and_then(Json::as_str),
-            Some("partial output")
+            structured
+                .get("data")
+                .and_then(|data| data.get("partial"))
+                .and_then(Json::as_str),
+            Some("output")
         );
         assert_eq!(structured.get("exitCode").and_then(Json::as_i64), Some(4));
         let text = match value.get("content") {
             Some(Json::Arr(items)) => items[0].get("text").and_then(Json::as_str).unwrap(),
             _ => panic!("content must be an array"),
         };
-        assert_eq!(text, "partial output\nerror INVARIANT guard failed");
+        assert_eq!(
+            text,
+            "Partial: output\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: guard failed\n"
+        );
     }
 }
