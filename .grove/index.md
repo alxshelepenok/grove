@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 74 | validated B 1 · answered Q 6 · accepted D 47 · active Discovery 20 |
+| C (content) | 55 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 26 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -14,9 +14,9 @@
 | Area | Title | C (content) | V (uncertainty) | Composition |
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 26 | 0 | C: validated B 0 · answered Q 0 · accepted D 21 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
+| A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -30,12 +30,8 @@
 | --- | --- | --- | --- |
 | G-17 | Scaling and performance budget | count; current= target=2 | unverified |
 | G-44 | grove-mcp serves role-scoped tool sets | count; current=11 target=12 | partial |
-| G-45 | Decision immutability holds for accepted decisions across CLI mutations in both implementations | count; current=3 target=3 | verified |
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
-| G-52 | Unify result formats across CLI and MCP surfaces | manual | verified |
-| G-53 | Configured validators reject unsafe Grove state before durable mutation | count; current=4 target=4 | verified |
-| G-54 | Validator integration tests remain reliable on CI runners | boolean; current=true target=true | verified |
 
 ## Work items
 
@@ -56,51 +52,9 @@
 | W-202 | feature | Unify terminology across the CLI outputs, the MCP surface and the skill | G-44 | complicated | ⊤ | done |  |
 | W-203 | bug | Remove the machine readable skill key from next and status JSON output | G-44 | clear | ⊤ | done |  |
 | W-204 | feature | Remove the resources subsystem from the MCP server | G-44 | clear | ⊤ | done |  |
-| W-205 | bug | Rust core rejects field and title mutations on accepted decisions | G-45 | clear | ⊤ | done |  |
-| W-206 | bug | Julia reference rejects field and title mutations on accepted decisions | G-45 | clear | ⊤ | done |  |
-| W-207 | bug | Pin accepted-decision immutability in the conformance corpus | G-45 | clear | ⊤ | done |  |
-| W-208 | bug | Unknown field and unsupported key diagnostics precede the accepted-decision guard | G-45 | clear | ⊤ | done |  |
 | W-209 | bug | add --supersedes flips the old decision automatically | G-46 | clear | ⊤ | ready |  |
 | W-210 | bug | Guard text for rejected attempts stops advising supersession | G-47 | clear | ⊤ | ready |  |
 | W-211 | refactor | Accepted-decision predicate collapses into a single helper | G-47 | clear | ⊤ | ready |  |
-| W-212 | refactor | Test catalogs derive from production field catalogs | G-45 | clear | ⊤ | done |  |
-| W-226 | feature | Carry structured diagnostics in Rust results | G-52 | complicated | ⊤ | done |  |
-| W-227 | feature | Match structured diagnostics in Julia | G-52 | complicated | ⊤ | done |  |
-| W-228 | feature | Expose neutral diagnostics through MCP | G-52 | complicated | ⊤ | done |  |
-| W-229 | feature | Pin diagnostic contract in specification and conformance | G-52 | complicated | ⊤ | done |  |
-| W-230 | feature | Verify unified diagnostics end to end | G-52 | complicated | ⊤ | done |  |
-| W-231 | feature | Collapse diagnostic codes into four semantic categories | G-52 | complicated | ⊤ | done |  |
-| W-232 | bug | Julia diff attribute details drift in Linux CI | G-52 | clear | ⊤ | done |  |
-| W-233 | bug | MCP structured results omit primary tool output | G-52 | complicated | ⊤ | done |  |
-| W-234 | feature | Centralize Grove mutations in a staged transaction | G-53 | complicated | ⊤ | done |  |
-| W-235 | feature | Load and enforce user-configured validators | G-53 | complicated | ⊤ | done |  |
-| W-236 | feature | Expose full-state validation through CLI and MCP | G-53 | clear | ⊤ | done |  |
-| W-237 | feature | Mirror validator behavior in the Julia reference | G-53 | complicated | ⊤ | done |  |
-| W-238 | refactor | Decouple Rust public state model and split oversized tests | G-53 | complicated | ⊤ | done |  |
-| W-239 | feature | Condense and clarify the validator specification | G-53 | clear | ⊤ | done |  |
-| W-240 | feature | Use numeric versions in validator messages | G-53 | clear | ⊤ | done |  |
-| W-241 | refactor | Replace verdict terminology with result | G-53 | clear | ⊤ | done |  |
-| W-242 | bug | Prevent pre-command root flags from panicking mutations | G-53 | clear | ⊤ | done |  |
-| W-243 | feature | Remove skill specification and graph interface commands | G-53 | clear | ⊤ | done |  |
-| W-244 | feature | Introduce canonical JSON and NestedText result renderers | G-53 | complicated | ⊤ | done |  |
-| W-245 | feature | Represent validation findings as command data | G-53 | clear | ⊤ | done |  |
-| W-246 | feature | Validate mutations by comparing before and candidate findings | G-53 | complicated | ⊤ | done |  |
-| W-247 | feature | Replace packet Markdown with structured command data | G-53 | complicated | ⊤ | done |  |
-| W-248 | feature | Migrate read and report commands to canonical results | G-53 | complicated | ⊤ | done |  |
-| W-249 | feature | Migrate mutation commands to canonical results | G-53 | complicated | ⊤ | done |  |
-| W-250 | feature | Align MCP tools with canonical command results | G-53 | complicated | ⊤ | done |  |
-| W-251 | feature | Mirror canonical command results in Julia | G-53 | complicated | ⊤ | done |  |
-| W-252 | feature | Render human labels and compact readiness in NestedText | G-53 | complicated | ⊤ | done |  |
-| W-253 | feature | Complete contextual display labels for command output | G-53 | complicated | ⊤ | done |  |
-| W-254 | feature | Replace log presentation rows with structured events | G-53 | complicated | ⊤ | done |  |
-| W-255 | feature | Render canonical NestedText in the desktop Packet view | G-53 | clear | ⊤ | done |  |
-| W-256 | feature | Separate readiness conjuncts and normalize ready output | G-53 | clear | ⊤ | done |  |
-| W-257 | feature | Replace diff detail lines with typed changes | G-53 | complicated | ⊤ | done |  |
-| W-258 | feature | Return automatic validator findings as typed data | G-53 | complicated | ⊤ | done |  |
-| W-259 | bug | Prevent Julia validator fixture startup timeouts in CI | G-54 | clear | ⊤ | done |  |
-| W-260 | feature | Rename projects collection to rows | G-53 | clear | ⊤ | done |  |
-| W-261 | feature | Unify command finding collections as details | G-53 | complicated | ⊤ | done |  |
-| W-262 | refactor | Rewrite MCP descriptions for canonical results | G-53 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -123,37 +77,12 @@
 | D-47 | The mcp.toml tool config lives in the grove home directory next to projects.toml | accepted | D-41 |
 | D-48 | CLI and MCP output carries no skill pointer line | accepted |  |
 | D-49 | The MCP server serves no resources subsystem | accepted | D-45 |
-| D-50 | Lock accepted decisions against field and title mutations | accepted |  |
 | D-51 | add --supersedes flips the old decision to superseded | accepted |  |
 | D-52 | Rejected transition attempts get a status-aware guard text | accepted |  |
 | D-53 | Terminal statuses impose uniform immutability with sanctioned lanes | accepted |  |
 | D-54 | I8 (chaotic-question human-only transitions) stays at the skill layer | accepted |  |
 | D-55 | Archive cascade rewrites goal citations and archives the orphaned shared resource | accepted | D-53 |
 | D-56 | Archive completion sweep takes the shared resource with the last goal | accepted | D-55 |
-| D-57 | Use structured interface-neutral diagnostics | accepted |  |
-| D-58 | Classify diagnostics by four semantic categories | accepted |  |
-| D-59 | MCP structured results carry primary output | accepted |  |
-| D-60 | Validate a staged mutation through one transactional commit boundary | accepted |  |
-| D-61 | Run mandatory user validators from validators.toml | accepted |  |
-| D-62 | Complete Rust coupling remediation as a dedicated blocking refactor | accepted |  |
-| D-63 | Treat configured validators as trusted user executables | accepted |  |
-| D-64 | Version validator messages with a numeric field | accepted |  |
-| D-65 | Name validator responses results | accepted |  |
-| D-66 | Accept global CLI flags before or after the command | accepted |  |
-| D-67 | Render command results as JSON envelopes and NestedText data | accepted |  |
-| D-68 | Keep validator findings in result data without a count limit | accepted |  |
-| D-69 | Mutation validation rejects only introduced findings | accepted |  |
-| D-70 | Remove embedded document and graph commands from interfaces | accepted |  |
-| D-71 | Use human display labels for NestedText command output | accepted |  |
-| D-72 | Render desktop packets from canonical NestedText | accepted |  |
-| D-73 | Expose structured log rows without presentation artifacts | accepted |  |
-| D-74 | Normalize readiness presentation and ready rows | accepted |  |
-| D-75 | Represent diffs as typed path changes | accepted |  |
-| D-76 | Return automatic validator findings as command data | accepted |  |
-| D-77 | Preserve specification content while allowing canonical formatting | accepted |  |
-| D-78 | Use rows for every tabular command collection | accepted |  |
-| D-79 | Use details for every command finding collection | accepted |  |
-| D-80 | Describe MCP results through canonical data and NestedText | accepted |  |
 
 ## Open questions
 
@@ -187,12 +116,7 @@
 | T-06 | Graph view grows a 3D renderer | open | W-122, W-139 | – |
 | T-09 | Shared TOML machinery concentrates inside the projects module | done | W-196 | W-196 |
 | T-10 | Accepted-decision rule is duplicated across core call sites | open | W-211 | – |
-| T-11 | Test suites restate the production field catalog | open | W-212 | – |
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
-| T-13 | Foundational Rust model coupling | open | W-238 | – |
-| T-14 | Verdict terminology is overloaded and misleading | open | W-241 | – |
-| T-15 | Pre-command root flags are treated as diagnostic command text | open | W-242 | – |
-| T-16 | Canonical result vocabulary follow-up | open | W-262 | – |
 
 ## Discoveries
 
@@ -259,6 +183,12 @@
 | Y-59 | Markdown prose reflows to a hard 80-column limit | markdown-reflow | proposed |
 | Y-60 | Skill corpus changes need fixture refresh and page mapping sync | embedded-skill, markdown-reflow | proposed |
 | Y-61 | Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement | terminal-integrity | active |
+| Y-62 | Accepted decisions are immutable and evolve through successors | terminal-integrity | active |
+| Y-63 | Canonical results separate typed command data from transport rendering | rendered-contract, thin-adapter | active |
+| Y-64 | Mutation validators run atomically over staged differential candidates | terminal-integrity | active |
+| Y-65 | Canonical command data renders consistently as JSON and NestedText | rendered-contract, thin-adapter | active |
+| Y-66 | Interface contracts stay explicit, versioned and implementation-neutral | rendered-contract, thin-adapter | active |
+| Y-67 | Canonical markdown formatting may reflow prose without changing content | markdown-reflow | active |
 
 ## Dependency graph
 
@@ -266,12 +196,8 @@
 graph TD
   G_17["G-17: Scaling and performance budget"]:::goal
   G_44["G-44: grove-mcp serves role-scoped tool sets"]:::goal
-  G_45["G-45: Decision immutability holds for accepted decisions across CLI mutations in both implementations"]:::goal
   G_46["G-46: Supersession completes the old decision in one command"]:::goal
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
-  G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
-  G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
-  G_54["G-54: Validator integration tests remain reliable on CI runners"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -287,51 +213,9 @@ graph TD
   W_202["W-202: Unify terminology across the CLI outputs, the MCP surface and the skill"]:::done
   W_203["W-203: Remove the machine readable skill key from next and status JSON output"]:::done
   W_204["W-204: Remove the resources subsystem from the MCP server"]:::done
-  W_205["W-205: Rust core rejects field and title mutations on accepted decisions"]:::done
-  W_206["W-206: Julia reference rejects field and title mutations on accepted decisions"]:::done
-  W_207["W-207: Pin accepted-decision immutability in the conformance corpus"]:::done
-  W_208["W-208: Unknown field and unsupported key diagnostics precede the accepted-decision guard"]:::done
   W_209["W-209: add --supersedes flips the old decision automatically"]:::ready
   W_210["W-210: Guard text for rejected attempts stops advising supersession"]:::ready
   W_211["W-211: Accepted-decision predicate collapses into a single helper"]:::ready
-  W_212["W-212: Test catalogs derive from production field catalogs"]:::done
-  W_226["W-226: Carry structured diagnostics in Rust results"]:::done
-  W_227["W-227: Match structured diagnostics in Julia"]:::done
-  W_228["W-228: Expose neutral diagnostics through MCP"]:::done
-  W_229["W-229: Pin diagnostic contract in specification and conformance"]:::done
-  W_230["W-230: Verify unified diagnostics end to end"]:::done
-  W_231["W-231: Collapse diagnostic codes into four semantic categories"]:::done
-  W_232["W-232: Julia diff attribute details drift in Linux CI"]:::done
-  W_233["W-233: MCP structured results omit primary tool output"]:::done
-  W_234["W-234: Centralize Grove mutations in a staged transaction"]:::done
-  W_235["W-235: Load and enforce user-configured validators"]:::done
-  W_236["W-236: Expose full-state validation through CLI and MCP"]:::done
-  W_237["W-237: Mirror validator behavior in the Julia reference"]:::done
-  W_238["W-238: Decouple Rust public state model and split oversized tests"]:::done
-  W_239["W-239: Condense and clarify the validator specification"]:::done
-  W_240["W-240: Use numeric versions in validator messages"]:::done
-  W_241["W-241: Replace verdict terminology with result"]:::done
-  W_242["W-242: Prevent pre-command root flags from panicking mutations"]:::done
-  W_243["W-243: Remove skill specification and graph interface commands"]:::done
-  W_244["W-244: Introduce canonical JSON and NestedText result renderers"]:::done
-  W_245["W-245: Represent validation findings as command data"]:::done
-  W_246["W-246: Validate mutations by comparing before and candidate findings"]:::done
-  W_247["W-247: Replace packet Markdown with structured command data"]:::done
-  W_248["W-248: Migrate read and report commands to canonical results"]:::done
-  W_249["W-249: Migrate mutation commands to canonical results"]:::done
-  W_250["W-250: Align MCP tools with canonical command results"]:::done
-  W_251["W-251: Mirror canonical command results in Julia"]:::done
-  W_252["W-252: Render human labels and compact readiness in NestedText"]:::done
-  W_253["W-253: Complete contextual display labels for command output"]:::done
-  W_254["W-254: Replace log presentation rows with structured events"]:::done
-  W_255["W-255: Render canonical NestedText in the desktop Packet view"]:::done
-  W_256["W-256: Separate readiness conjuncts and normalize ready output"]:::done
-  W_257["W-257: Replace diff detail lines with typed changes"]:::done
-  W_258["W-258: Return automatic validator findings as typed data"]:::done
-  W_259["W-259: Prevent Julia validator fixture startup timeouts in CI"]:::done
-  W_260["W-260: Rename projects collection to rows"]:::done
-  W_261["W-261: Unify command finding collections as details"]:::done
-  W_262["W-262: Rewrite MCP descriptions for canonical results"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -349,37 +233,12 @@ graph TD
   D_47["D-47: The mcp.toml tool config lives in the grove home directory next to projects.toml"]:::decision
   D_48["D-48: CLI and MCP output carries no skill pointer line"]:::decision
   D_49["D-49: The MCP server serves no resources subsystem"]:::decision
-  D_50["D-50: Lock accepted decisions against field and title mutations"]:::decision
   D_51["D-51: add --supersedes flips the old decision to superseded"]:::decision
   D_52["D-52: Rejected transition attempts get a status-aware guard text"]:::decision
   D_53["D-53: Terminal statuses impose uniform immutability with sanctioned lanes"]:::decision
   D_54["D-54: I8 (chaotic-question human-only transitions) stays at the skill layer"]:::decision
   D_55["D-55: Archive cascade rewrites goal citations and archives the orphaned shared resource"]:::decision
   D_56["D-56: Archive completion sweep takes the shared resource with the last goal"]:::decision
-  D_57["D-57: Use structured interface-neutral diagnostics"]:::decision
-  D_58["D-58: Classify diagnostics by four semantic categories"]:::decision
-  D_59["D-59: MCP structured results carry primary output"]:::decision
-  D_60["D-60: Validate a staged mutation through one transactional commit boundary"]:::decision
-  D_61["D-61: Run mandatory user validators from validators.toml"]:::decision
-  D_62["D-62: Complete Rust coupling remediation as a dedicated blocking refactor"]:::decision
-  D_63["D-63: Treat configured validators as trusted user executables"]:::decision
-  D_64["D-64: Version validator messages with a numeric field"]:::decision
-  D_65["D-65: Name validator responses results"]:::decision
-  D_66["D-66: Accept global CLI flags before or after the command"]:::decision
-  D_67["D-67: Render command results as JSON envelopes and NestedText data"]:::decision
-  D_68["D-68: Keep validator findings in result data without a count limit"]:::decision
-  D_69["D-69: Mutation validation rejects only introduced findings"]:::decision
-  D_70["D-70: Remove embedded document and graph commands from interfaces"]:::decision
-  D_71["D-71: Use human display labels for NestedText command output"]:::decision
-  D_72["D-72: Render desktop packets from canonical NestedText"]:::decision
-  D_73["D-73: Expose structured log rows without presentation artifacts"]:::decision
-  D_74["D-74: Normalize readiness presentation and ready rows"]:::decision
-  D_75["D-75: Represent diffs as typed path changes"]:::decision
-  D_76["D-76: Return automatic validator findings as command data"]:::decision
-  D_77["D-77: Preserve specification content while allowing canonical formatting"]:::decision
-  D_78["D-78: Use rows for every tabular command collection"]:::decision
-  D_79["D-79: Use details for every command finding collection"]:::decision
-  D_80["D-80: Describe MCP results through canonical data and NestedText"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -398,12 +257,7 @@ graph TD
   T_06["T-06: Graph view grows a 3D renderer"]:::theme
   T_09["T-09: Shared TOML machinery concentrates inside the projects module"]:::theme
   T_10["T-10: Accepted-decision rule is duplicated across core call sites"]:::theme
-  T_11["T-11: Test suites restate the production field catalog"]:::theme
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
-  T_13["T-13: Foundational Rust model coupling"]:::theme
-  T_14["T-14: Verdict terminology is overloaded and misleading"]:::theme
-  T_15["T-15: Pre-command root flags are treated as diagnostic command text"]:::theme
-  T_16["T-16: Canonical result vocabulary follow-up"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -465,6 +319,12 @@ graph TD
   Y_59["Y-59: Markdown prose reflows to a hard 80-column limit"]:::discovery
   Y_60["Y-60: Skill corpus changes need fixture refresh and page mapping sync"]:::discovery
   Y_61["Y-61: Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement"]:::discovery
+  Y_62["Y-62: Accepted decisions are immutable and evolve through successors"]:::discovery
+  Y_63["Y-63: Canonical results separate typed command data from transport rendering"]:::discovery
+  Y_64["Y-64: Mutation validators run atomically over staged differential candidates"]:::discovery
+  Y_65["Y-65: Canonical command data renders consistently as JSON and NestedText"]:::discovery
+  Y_66["Y-66: Interface contracts stay explicit, versioned and implementation-neutral"]:::discovery
+  Y_67["Y-67: Canonical markdown formatting may reflow prose without changing content"]:::discovery
   A_01["A-01: Evals"]:::area
   A_02["A-02: API"]:::area
   A_03["A-03: Rust core"]:::area
@@ -786,6 +646,31 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
+  Y_62 -->|distills| D_50
+  Y_63 -->|distills| D_57
+  Y_63 -->|distills| D_58
+  Y_63 -->|distills| D_59
+  Y_64 -->|distills| D_60
+  Y_64 -->|distills| D_61
+  Y_64 -->|distills| D_63
+  Y_64 -->|distills| D_68
+  Y_64 -->|distills| D_69
+  Y_64 -->|distills| D_76
+  Y_65 -->|distills| D_67
+  Y_65 -->|distills| D_71
+  Y_65 -->|distills| D_72
+  Y_65 -->|distills| D_73
+  Y_65 -->|distills| D_74
+  Y_65 -->|distills| D_75
+  Y_65 -->|distills| D_78
+  Y_65 -->|distills| D_79
+  Y_65 -->|distills| D_80
+  Y_66 -->|distills| D_62
+  Y_66 -->|distills| D_64
+  Y_66 -->|distills| D_65
+  Y_66 -->|distills| D_66
+  Y_66 -->|distills| D_70
+  Y_67 -->|distills| D_77
   class W_04 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
