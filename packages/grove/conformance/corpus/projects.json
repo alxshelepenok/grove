@@ -6,7 +6,7 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "Projects: []\n",
+      "stdout": "Rows: []\n",
       "stderr": "",
       "lock": null,
       "journal": null
@@ -27,7 +27,7 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "Projects:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -49,7 +49,7 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "Projects:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -60,7 +60,7 @@
         "--json"
       ],
       "exit": 0,
-      "stdout": "{\"version\":1,\"command\":\"projects\",\"exitCode\":0,\"data\":{\"projects\":[{\"name\":\"main\",\"path\":\"<root>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"},{\"name\":\"other\",\"path\":\"<root2>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"}]},\"diagnostics\":[]}",
+      "stdout": "{\"version\":1,\"command\":\"projects\",\"exitCode\":0,\"data\":{\"rows\":[{\"name\":\"main\",\"path\":\"<root>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"},{\"name\":\"other\",\"path\":\"<root2>\",\"created\":\"<ts>\",\"last_opened\":\"<ts>\"}]},\"diagnostics\":[]}",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -183,7 +183,7 @@
         "projects"
       ],
       "exit": 0,
-      "stdout": "Projects:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
+      "stdout": "Rows:\n    -\n        Name: main\n        Path: <root>\n        Created: <ts>\n        Last opened: <ts>\n    -\n        Name: other\n        Path: <root2>\n        Created: <ts>\n        Last opened: <ts>\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=proposed t_created=<ts> t_updated=<ts> \"Ctx\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n"

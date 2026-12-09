@@ -6,8 +6,8 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 71 | validated B 1 · answered Q 6 · accepted D 44 · active Discovery 20 |
-| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
+| C (content) | 74 | validated B 1 · answered Q 6 · accepted D 47 · active Discovery 20 |
+| V (uncertainty) | 12 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 3 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 23 | 0 | C: validated B 0 · answered Q 0 · accepted D 18 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 26 | 2 | C: validated B 0 · answered Q 0 · accepted D 21 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 2 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -41,7 +41,7 @@
 
 | ID | Type | Title | Goals | Cynefin | DoR | Status | Critical |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed | ★ |
+| W-04 | feature | Benchmark suite: 10k-node lock, cone, render budgets | G-17 | complicated | ⊥ | proposed |  |
 | W-05 | refactor | Adjacency-list max-flow and lazy min-fill for treewidth | G-17 | complicated | ⊥ | proposed |  |
 | W-192 | feature | Parse mcp.toml tool config | G-44 | clear | ⊤ | done |  |
 | W-193 | feature | Filter grove-mcp tools by role | G-44 | clear | ⊤ | done |  |
@@ -98,6 +98,9 @@
 | W-257 | feature | Replace diff detail lines with typed changes | G-53 | complicated | ⊤ | done |  |
 | W-258 | feature | Return automatic validator findings as typed data | G-53 | complicated | ⊤ | done |  |
 | W-259 | bug | Prevent Julia validator fixture startup timeouts in CI | G-54 | clear | ⊤ | done |  |
+| W-260 | feature | Rename projects collection to rows | G-53 | clear | ⊤ | done |  |
+| W-261 | feature | Unify command finding collections as details | G-53 | complicated | ⊤ | ready | ★ |
+| W-262 | refactor | Rewrite MCP descriptions for canonical results | G-53 | clear | ⊤ | ready | ★ |
 
 ## Decisions
 
@@ -148,6 +151,9 @@
 | D-75 | Represent diffs as typed path changes | accepted |  |
 | D-76 | Return automatic validator findings as command data | accepted |  |
 | D-77 | Preserve specification content while allowing canonical formatting | accepted |  |
+| D-78 | Use rows for every tabular command collection | accepted |  |
+| D-79 | Use details for every command finding collection | accepted |  |
+| D-80 | Describe MCP results through canonical data and NestedText | accepted |  |
 
 ## Open questions
 
@@ -186,6 +192,7 @@
 | T-13 | Foundational Rust model coupling | open | W-238 | – |
 | T-14 | Verdict terminology is overloaded and misleading | open | W-241 | – |
 | T-15 | Pre-command root flags are treated as diagnostic command text | open | W-242 | – |
+| T-16 | Canonical result vocabulary follow-up | open | W-262 | – |
 
 ## Discoveries
 
@@ -265,7 +272,7 @@ graph TD
   G_52["G-52: Unify result formats across CLI and MCP surfaces"]:::goal
   G_53["G-53: Configured validators reject unsafe Grove state before durable mutation"]:::goal
   G_54["G-54: Validator integration tests remain reliable on CI runners"]:::goal
-  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
+  W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
   W_193["W-193: Filter grove-mcp tools by role"]:::done
@@ -322,6 +329,9 @@ graph TD
   W_257["W-257: Replace diff detail lines with typed changes"]:::done
   W_258["W-258: Return automatic validator findings as typed data"]:::done
   W_259["W-259: Prevent Julia validator fixture startup timeouts in CI"]:::done
+  W_260["W-260: Rename projects collection to rows"]:::done
+  W_261["W-261: Unify command finding collections as details"]:::ready,critical
+  W_262["W-262: Rewrite MCP descriptions for canonical results"]:::ready,critical
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -367,6 +377,9 @@ graph TD
   D_75["D-75: Represent diffs as typed path changes"]:::decision
   D_76["D-76: Return automatic validator findings as command data"]:::decision
   D_77["D-77: Preserve specification content while allowing canonical formatting"]:::decision
+  D_78["D-78: Use rows for every tabular command collection"]:::decision
+  D_79["D-79: Use details for every command finding collection"]:::decision
+  D_80["D-80: Describe MCP results through canonical data and NestedText"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -390,6 +403,7 @@ graph TD
   T_13["T-13: Foundational Rust model coupling"]:::theme
   T_14["T-14: Verdict terminology is overloaded and misleading"]:::theme
   T_15["T-15: Pre-command root flags are treated as diagnostic command text"]:::theme
+  T_16["T-16: Canonical result vocabulary follow-up"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -525,6 +539,7 @@ graph TD
   T_13 -->|causes| W_238
   T_14 -->|causes| W_241
   T_15 -->|causes| W_242
+  T_16 -->|causes| W_262
   W_02 -->|produces| Y_02
   W_03 ==>|blocks| W_06
   W_03 -->|produces| D_11
@@ -692,6 +707,11 @@ graph TD
   W_257 -->|implements| D_75
   W_258 -->|implements| D_76
   W_259 -->|implements| D_77
+  W_260 ==>|blocks| W_262
+  W_260 -->|implements| D_78
+  W_261 ==>|blocks| W_262
+  W_261 -->|implements| D_79
+  W_262 -->|implements| D_80
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
@@ -766,7 +786,7 @@ graph TD
   Y_56 -->|distills| Q_14
   Y_57 -->|distills| D_38
   Y_58 -->|distills| D_39
-  class W_04 critical
+  class W_261,W_262 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff
 classDef theme fill:#2a4a3a,color:#fff

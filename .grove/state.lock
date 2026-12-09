@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:fb71d5da27e10d9abff8e4e787558f5a97cbf4d4f968a8a99b528efc4b22cf35
+# checksum: sha256:69ef31d3a25d61111487f6064f54d2df479eda79ce2e4885cc85f32e1a420553
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -264,7 +264,7 @@ w W-203 type=bug status=done cynefin=clear t_created=2026-10-23T17:19:56Z t_upda
   hypothesis:
     | The dev tree already dropped the pointer line in W-199, so the only surviving source is the stale release install and refreshing it delivers the fix with no further code change.
   repro:
-    | Run next from the installed release binary at C:\Users\Alexander\.local\grove\bin\grove.exe (v0.2.1) in a project holding a ready work item: the output opens with "skill: grove://skill (skill v0.2.1, binary v0.2.1)"; the dev build against the same project opens with the execution packet outright.
+    | Run next from the installed release binary at *** (v0.2.1) in a project holding a ready work item: the output opens with "skill: grove://skill (skill v0.2.1, binary v0.2.1)"; the dev build against the same project opens with the execution packet outright.
   evidence_strategy:
     | Live probes of the Rust and Julia tracks and the installed binary, the conformance corpus replays, and the user confirmed refresh of the installed binary path.
   evidence:
@@ -1226,6 +1226,68 @@ w W-259 type=bug status=done cynefin=clear t_created=2026-12-07T21:31:01Z t_upda
   why:
     | This is a test-harness reliability correction; the goal advances when the CI-sensitive validator paths pass deterministically.
 
+w W-260 type=feature status=done cynefin=clear t_created=2026-12-09T09:50:25Z t_updated=2026-12-09T10:38:32Z "Rename projects collection to rows"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/projects.rs, packages/core/src/cli.rs, packages/core/src/mcp.rs, packages/core/tests/projects_tests.rs, packages/grove/src/cli.jl, packages/grove/test/test_projects.jl, packages/grove/conformance/corpus/projects.json, packages/mcp/tests/mcp_tests.rs, docs/specification.md
+  ac:
+    | The canonical `projects` result contains exactly top-level `rows`; the retired top-level `projects` collection is absent.
+    | Each project row retains exactly `name`, `path`, `created`, and `last_opened`, with ordering, malformed-registry warning behavior, and empty-registry behavior unchanged.
+    | Rust, Julia, CLI help, specification, MCP schemas/runtime tests, shared fixtures, and conformance corpus use `rows` consistently.
+    | Focused project tests, full Rust and Julia suites, 38-scenario conformance, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | Replacing the command-specific collection key with `rows` will complete the tabular result convention without changing project registry semantics.
+  evidence_strategy:
+    | Exercise empty, populated, and malformed project registries through Rust, Julia, JSON, NestedText, and MCP; compare canonical bytes and row ordering.
+    | Search production, schemas, specification, help, tests, and corpus for the retired `data.projects` collection and run all project-wide quality gates.
+  evidence:
+    | AC 1: Empty, populated, and malformed Rust, Julia, and MCP project results contained only the top-level `rows` collection; the retired `projects` collection was absent.
+    | AC 2: Project rows contained exactly `name`, `path`, `created`, and `last_opened`; populated order was preserved, empty registries returned empty rows, and malformed registries returned empty rows with the established warning.
+    | AC 3: Rust, Julia, CLI help, specification, MCP schema/runtime tests, shared fixtures, and the conformance corpus used `rows`; retired-shape searches found no obsolete collection references, and Rust/Julia JSON and NestedText bytes matched.
+    | AC 4: Focused project and MCP tests, the full Rust and Julia suites, all 38 conformance scenarios, Rust and Markdown formatting, Clippy, coupling, Rust test-layout, whitespace, and Grove integrity checks exited successfully.
+  plan:
+    | Migrate the projects result builder and all consumers to `rows`, update contracts and fixtures, and verify cross-implementation and MCP parity.
+  why:
+    | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
+
+w W-261 type=feature status=ready cynefin=complicated t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T09:51:18Z "Unify command finding collections as details"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/check.rs, packages/core/src/report.rs, packages/core/src/cli.rs, packages/core/src/mcp.rs, packages/core/tests, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests/mcp_tests.rs, docs/specification.md
+  ac:
+    | `check` returns exactly `{ok,details}` and `status.invariants` returns exactly `{ok,details}`; retired `errors` and `findings` collection keys are absent.
+    | Validator result objects remain `{name,status,details}`, and nested diagnostic or validator-finding `details` dictionaries remain string-valued and unchanged.
+    | Rust, Julia, CLI help, specification, MCP schemas/runtime tests, shared fixtures, and conformance corpus use the unified collection name consistently.
+    | Empty and nonempty findings, nested detail dictionaries, full Rust and Julia suites, 38-scenario conformance, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | One collection name for command findings will reduce schema exceptions while preserving the distinct nested diagnostic detail map.
+  evidence_strategy:
+    | Exercise successful and failing check results, clean and violated status invariants, and validator findings with and without nested details across JSON, NestedText, Rust, Julia, and MCP.
+    | Search production, schemas, specification, help, tests, and corpus for retired `check.errors` and `status.invariants.findings`, prove diagnostic shape stability, and run all project-wide gates.
+  plan:
+    | Rename the two outlier collections to `details`, migrate every consumer and fixture, retain validator and diagnostic inner shapes, and pin parity.
+  why:
+    | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
+
+w W-262 type=refactor status=ready cynefin=clear t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T09:51:49Z "Rewrite MCP descriptions for canonical results"
+  goals: G-53
+  fitness: G-53=+0
+  surface: packages/core/src/mcp.rs, packages/core/tests/mcp_tests.rs, packages/mcp/tests/mcp_tests.rs
+  ac:
+    | Every MCP `ToolSpec.desc` describes current behavior and canonical result data without promising Markdown, TSV, plain text, tables, worksheets, or line-oriented legacy output.
+    | Descriptions for ready, next, packet, deps, impact, path, triage, dor, show, list, status, log, projects, distill, and any other presentation-sensitive tool identify canonical fields where useful and canonical NestedText text content.
+    | Behavioral guidance, ordering, guards, annotations, argument schemas, output schemas, and execution results remain unchanged apart from description text.
+    | Representative metadata assertions, exhaustive legacy-phrase searches, full Rust and MCP suites, formatting, lint, coupling, and Grove integrity checks pass.
+  hypothesis:
+    | A complete metadata audit after the final schema migrations will make MCP self-description trustworthy without affecting command behavior.
+  evidence_strategy:
+    | Audit every tool description rather than only reported lines; classify and replace each presentation-specific claim while preserving behavioral semantics.
+    | Pin representative tools/list descriptions, compare non-description metadata before and after, search for legacy phrases, and run all project-wide quality gates.
+  plan:
+    | Rewrite presentation-sensitive MCP descriptions around canonical data and NestedText, add metadata regressions, and verify no runtime or schema drift.
+  why:
+    | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
@@ -1857,6 +1919,57 @@ d D-77 status=accepted t_created=2026-12-07T22:59:53Z t_updated=2026-12-07T23:00
   validation:
     | Require an unchanged whitespace-delimited token sequence, a formatting-only diff, and a passing project Markdown formatter check.
 
+d D-78 status=accepted t_created=2026-12-09T09:49:36Z t_updated=2026-12-09T09:50:56Z "Use rows for every tabular command collection"
+  context:
+    | Canonical tabular read commands use a top-level `rows` collection, but `projects` currently exposes `data.projects`.
+    | The collection contains project registry rows rather than a distinct project-domain envelope.
+  options:
+    | OC1: Retain `projects` as a command-specific exception.
+    | OC2: Add `rows` while retaining `projects` as an alias.
+    | OC3: Replace `projects` with `rows` across Rust, Julia, CLI, MCP, specification, tests, and conformance.
+  decision:
+    | Use OC3. The canonical `projects` result is `{rows:[{name,path,created,last_opened}]}`.
+    | No compatibility alias is retained because canonical result schemas are closed and migrated atomically.
+  consequences:
+    | JSON consumers must read `data.rows`; canonical NestedText labels continue to derive from the shared renderer.
+    | Rust and Julia output, schemas, fixtures, and corpus bytes change together.
+  validation:
+    | Verify empty and populated registries, malformed-registry diagnostics, Rust and Julia parity, MCP schema/runtime output, and absence of the retired `data.projects` collection.
+
+d D-79 status=accepted t_created=2026-12-09T09:49:36Z t_updated=2026-12-09T09:51:02Z "Use details for every command finding collection"
+  context:
+    | Three command-result locations name the same semantic collection differently: `check.errors`, `status.invariants.findings`, and `validators[].details`.
+    | The collection elements are structured diagnostic or finding values, while the canonical diagnostic object already uses its own optional string-valued `details` dictionary.
+  options:
+    | OC1: Preserve command-specific names.
+    | OC2: Rename every collection to `findings`.
+    | OC3: Standardize command finding collections on `details`, retaining nested diagnostic `details` dictionaries.
+  decision:
+    | Use OC3. `check` returns `{ok,details}` and `status.invariants` returns `{ok,details}`; validator results remain `{name,status,details}`.
+    | `details` at the collection level is an ordered list; a diagnostic or validator finding may itself contain a string-valued `details` dictionary.
+  consequences:
+    | Rust, Julia, CLI help, specification, MCP schemas/tests, and conformance bytes migrate atomically.
+    | The closed diagnostic object contract remains unchanged.
+  validation:
+    | Cover empty and nonempty check details, status invariant details, validator findings with and without nested details, JSON and NestedText rendering, MCP parity, and searches for retired collection keys.
+
+d D-80 status=accepted t_created=2026-12-09T09:49:37Z t_updated=2026-12-09T09:51:09Z "Describe MCP results through canonical data and NestedText"
+  context:
+    | MCP tool descriptions still promise Markdown, TSV, plain-text, table, worksheet, and line-oriented legacy output even though tools return canonical structured content plus canonical NestedText.
+    | Presentation-specific claims occur beyond ready, next, packet, list, and status, including deps, impact, path, triage, dor, show, log, projects, and distill.
+  options:
+    | OC1: Correct only the originally reported descriptions.
+    | OC2: Remove all result-shape information from descriptions.
+    | OC3: Audit every tool description and express result contracts through canonical data fields and canonical NestedText without legacy presentation promises.
+  decision:
+    | Use OC3. MCP descriptions identify canonical data fields where useful and state that text content is canonical NestedText, never Markdown, TSV, plain text, tables, worksheets, or one-line-per-item output.
+    | Descriptions retain behavioral guidance, guards, ordering, and exit semantics that remain accurate.
+  consequences:
+    | Tool metadata changes without changing command execution or envelopes.
+    | The metadata audit runs after the `rows` and `details` migrations so descriptions name the final canonical fields.
+  validation:
+    | Inspect every `ToolSpec.desc`, assert reported legacy presentation phrases are absent, pin representative descriptions in MCP tests, and verify tools/list schemas and runtime results remain unchanged apart from descriptions.
+
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
     | attestations already give a GitHub-backed second path; cosign keyless would add a Sigstore-anchored one without storing another key, at the cost of another tool in the sign job; deferred from v1, revisit after the first releases
@@ -1961,6 +2074,8 @@ t T-13 status=open t_created=2026-12-03T16:05:47Z t_updated=2026-12-03T16:05:47Z
 t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-05T00:54:56Z "Verdict terminology is overloaded and misleading"
 
 t T-15 status=open t_created=2026-12-05T11:23:35Z t_updated=2026-12-05T11:24:03Z "Pre-command root flags are treated as diagnostic command text"
+
+t T-16 status=open t_created=2026-12-09T09:51:49Z t_updated=2026-12-09T09:51:49Z "Canonical result vocabulary follow-up"
 
 y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-12-03T14:59:58Z "Normalize at capture, never inject test clocks"
   tags: normalization
@@ -2378,6 +2493,7 @@ e T-12 causes W-224 t_created=2026-10-25T23:56:55Z
 e T-13 causes W-238 t_created=2026-12-03T16:05:47Z
 e T-14 causes W-241 t_created=2026-12-05T00:54:56Z
 e T-15 causes W-242 t_created=2026-12-05T11:24:03Z
+e T-16 causes W-262 t_created=2026-12-09T09:51:49Z
 e W-02 produces Y-02 t_created=2026-07-27T18:20:21Z
 e W-03 blocks W-06 t_created=2026-07-19T01:21:11Z
 e W-03 produces D-11 t_created=2026-08-08T23:06:24Z
@@ -2545,6 +2661,11 @@ e W-257 blocks W-258 t_created=2026-12-07T11:47:56Z
 e W-257 implements D-75 t_created=2026-12-07T11:47:38Z
 e W-258 implements D-76 t_created=2026-12-07T11:47:45Z
 e W-259 implements D-77 t_created=2026-12-07T23:00:14Z
+e W-260 blocks W-262 t_created=2026-12-09T09:51:16Z
+e W-260 implements D-78 t_created=2026-12-09T09:50:56Z
+e W-261 blocks W-262 t_created=2026-12-09T09:51:17Z
+e W-261 implements D-79 t_created=2026-12-09T09:51:02Z
+e W-262 implements D-80 t_created=2026-12-09T09:51:09Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
@@ -3108,10 +3229,10 @@ w W-107 type=refactor status=done cynefin=complicated t_created=2026-08-17T11:43
     | Test suite green before and after the move (vitest still in place at this step); bun install/build output; dump-config output; git status check that the three artifacts are ignored.
   evidence:
     | Before: vitest 28/28 on packages/dsh-plugin. After: directory at packages/dsh (copy+remove; plain mv hit a transient Windows lock), bun install OK (12 packages) with an overrides stub for the unpublished peer @deepseek-ai/dsh-type-meta (test/stubs/dsh-type-meta), bun run build emits target/, vitest still 28/28 after the move.
-    | .gitignore: /packages/dsh/{node_modules,target,bun.lock} verified via git check-ignore. Profiles demo and headless re-linked (link:Y:/Projects/grove/packages/dsh); dump-config shows the '# == dsh-grove' layer.
+    | .gitignore: packages/dsh/{node_modules,target,bun.lock} verified via git check-ignore. Profiles demo and headless re-linked (link:packages/dsh); dump-config shows the '# == dsh-grove' layer.
 
 w W-108 type=refactor status=done cynefin=clear t_created=2026-08-17T11:43:09Z t_updated=2026-10-22T20:14:20Z "Migrate the plugin tests to bun test"
-  goals: G-25
+  goals: G-25`
   fitness: G-25=+1
   ac:
     | Every spec file runs under bun test (bun:test imports, mock.module instead of vi.mock) with the same argv and error-propagation coverage.
@@ -3153,12 +3274,12 @@ w W-11 type=feature status=done cynefin=clear t_created=2026-07-19T01:16:19Z t_u
   evidence_strategy:
     | validation transcript summary (loop, guard refusal, I11) plus the README diff; Claude Desktop is best-effort if a client is available
   evidence:
-    | README +42: MCP server section with verified Kimi Code CLI snippet (~/.kimi-code/mcp.json, transport stdio, command grove-mcp.exe --root) and Claude Desktop snippet (Windows/macOS paths); Claude Desktop not installed on this host, live check N/A per best-effort clause
-    | user-level config present: ~/.kimi-code/mcp.json registers server 'grove' -> grove-core/target/release/grove-mcp.exe --root=Y:/Projects/grove; binary usage line verified: grove-mcp [--root=<dir>] [--session=<token>]
+    | README +42: MCP server section with verified Kimi Code CLI snippet (***, transport stdio, command grove-mcp.exe --root) and Claude Desktop snippet (Windows/macOS paths); Claude Desktop not installed on this host, live check N/A per best-effort clause
+    | user-level config present: *** registers server 'grove' -> grove-core/target/release/grove-mcp.exe --root=***; binary usage line verified: grove-mcp [--root=<dir>] [--session=<token>]
     | stdio transcript on scratch copy of the real lock (38 tools listed, names = bare CLI commands): full loop add a(A-06)/g(G-06)/w(W-15) -> field x4 -> set ready -> fitness +1 -> set progress -> evidence -> set done -> check = ok; W-15 closed done, G-06 atomically re-derived to partial, only legitimate evidence lines persisted
     | guard refusal via MCP: set W-15 status=progress with DoR incomplete returned isError=true with 'grove exit code: 4' (DoR =/= top, missing: fitness deltas); decay exit 3 also surfaces correctly (scratch missing Y-01 surface files flagged dead surface)
     | I11 live via MCP: W-15 in progress owned by --session=mcp-transcript; a second server process with --session=other-token got refused on both evidence append and status=done (I11/session: owned by another session, claim fresh <24h)
-    | remaining for client sign-off: repeat loop + refusals through mcp__grove__* tools in a Kimi session (server config confirmed at ~/.kimi-code/mcp.json); checklist prepared, zero-side-effect refusal demos possible on proposed W-12..W-14 and on W-11 itself
+    | remaining for client sign-off: repeat loop + refusals through mcp__grove__* tools in a Kimi session (server config confirmed at ***); checklist prepared, zero-side-effect refusal demos possible on proposed W-12..W-14 and on W-11 itself
     | client sign-off: live Kimi Code CLI session (2026-08-08) drove a full goal-restructure loop using only mcp__grove__* tools against the real lock: show (orientation), resume W-11 (adopted stale claim from 2026-07-20), add g (G-17 Scaling and performance budget, area A-02, count/2), field goals rm/add x4 (W-04, W-05 moved G-02 -> G-17), fitness x4 (G-17=+1 staged, G-02 zeroed), set W-03 rejected, add d + set accepted (D-11), link (W-03 produces D-11), set G-02 fitness_kind=manual + status=verified, distill G-02 --null, archive G-02 (W-03/W-06 archived with it; W-04/W-05 stayed proposed), evidence, check = ok. No CLI, no manual lock edits, no protocol workarounds needed.
     | client findings: (1) add g assigned G-17 where G-07 was expected - id allocator skips unused suffixes rather than allocating the lowest free one; cosmetic, but surprises scripted clients. (2) field goals rm with the entry text as value failed with exit code 1 and EMPTY stderr via MCP; only the 1-based index form works - the CLI should print the usage error so MCP clients can see it. (3) link D-11 -causes-> W-03, D-11 -supersedes-> W-03 and D-11 -causes-> G-17 all refused with exit 4 'edge type mismatch' - the schema has no d->w or d->g edge at all (w->d via implements/produces only); error message was clear and the refusal correct.
   why:
@@ -3347,7 +3468,7 @@ w W-12 type=feature status=done cynefin=complex t_created=2026-07-19T01:16:30Z t
     | five levels on the real repo lock: L0 glossary normalization=1, causal inversion=1, unattributed D-04/Q-01, global C=4 V=11 via grove_core::content_health; L1 G-02 0/2 chi=3, G-04 boolean 100%, G-05 0/3 chi=2; L2 theme T-01 plus unthemed cluster plus B-01..04 cloud; L3 27/38 nodes and 3/12 edges (9 edges lead into archive, hidden by default, Include archived checkbox); L4 packet for W-03 with DoR conjuncts
     | WebGL renderer ui/js/views/graph.js: edges GL_LINES, nodes quads with circle discard, mermaid classDef palette, d3-force layout with freeze and reheat, pan/zoom, quadtree hit-test, click on W node opens its L4 packet, labels hidden above 200 nodes or scale<0.4; model embedded as application/json script tag inside the fragment (CSP-legal)
     | tests: 11 new view tests in packages/desktop/src-tauri/tests/views.rs; full workspace re-run by closing agent: 31 binaries, 312 passed, 0 failed; julia --project=packages/grove bin/grove.jl check = ok
-    | smoke: CDP Page.captureScreenshot run, 0 console errors, click W-03 navigates to its L4 packet; screenshots l0..l4, l4-packet, l3-archived in C:/tmp/w12-shots; deviations: style-src unsafe-inline for progress bars, icon.ico mandatory on Windows, invoke() added to tauri-bridge.js, L2 critical path shorter than 2 rendered as empty
+    | smoke: CDP Page.captureScreenshot run, 0 console errors, click W-03 navigates to its L4 packet; screenshots l0..l4, l4-packet, l3-archived in ***; deviations: style-src unsafe-inline for progress bars, icon.ico mandatory on Windows, invoke() added to tauri-bridge.js, L2 critical path shorter than 2 rendered as empty
   why:
     | G-05 (+1 of 3): read-only browse milestone before mutations (W-13) and checkpoint UI (W-14); the shell is also the first real consumer of grove-core as a library
 
@@ -3543,13 +3664,13 @@ w W-13 type=feature status=done cynefin=complicated t_created=2026-07-19T01:16:4
     | CDP smoke run on the built app with screenshots: add-node modal, evidence on W-13 visible in its L4 packet after in-app refresh, inline DoR refusal
     | explicit list of deviations
   evidence:
-    | smoke: evidence appended through the desktop L4 form during a CDP-driven run, visible after in-app refresh; screenshot C:/tmp/w13-shots/l4-evidence.png
+    | smoke: evidence appended through the desktop L4 form during a CDP-driven run, visible after in-app refresh; screenshot ***
     | write bridge: run_write in packages/desktop/src-tauri/src/bridge.rs with 9-verb whitelist (add, set, field, link, unlink, evidence, fitness, distill, archive); user-supplied --root/--session/--project rejected; app injects root and session; failures return exit code plus stdout+stderr verbatim so DoR and guard refusals render complete
     | app session: derived via grove_core::derive_default_session_token (resolves to the same desktop-5a9h5ko token family as CLI sessions on this machine, shares 24h claim freshness semantics); deliberate choice over a pid-based token, which would have tripped I11 on the W-13 claim during the smoke run
     | forms: add-node modal (kind w/q/b/d/y/g/t/a with per-kind attrs matching the core op_add grammar discovered and cross-checked against the Julia CLI; fitness deltas and tags applied as follow-up calls since core add does not set them); L4 Mutate card with add-evidence, set-status select, link add/remove; all wiring in JS view modules, no inline scripts; success re-renders via grove_view round trip, refusal renders inline without refresh
     | tests: 7 new in tests/write.rs (whitelist, blocklist, injected argv, full temp-root round trip add a/g/w/q through unlink with journal session assertion, verbatim DoR refusal, full distill-to-archive round trip); views.rs 13/13; workspace re-run by closing agent: 32 binaries, 321 passed, 0 failed; cargo build -p grove-desktop green; julia suite green per subagent run (no file in packages/grove touched, confirmed by mtimes)
-    | smoke: CDP run against the repo lock, 0 console errors; evidence line appended to W-13 through the app (persisted at .grove/state.lock:124, screenshot C:/tmp/w13-shots/l4-evidence.png); DoR refusal on W-04 set status=progress rendered inline (screenshot l4-refusal.png, W-04 untouched); add-node modal screenshot modal.png (never submitted)
-    | deviations: status select omits archived (archiving flows through distill/archive with its audit record); link form offers all 9 labels with invalid combos refused inline by the invariant guard; css gotcha fixed: component display rules override the hidden attribute, toggleable sections need an explicit [hidden] guard; pre-existing unrelated warning surfaced: malformed registry C:/Users/Alexander/.grove/projects.toml
+    | smoke: CDP run against the repo lock, 0 console errors; evidence line appended to W-13 through the app (persisted at .grove/state.lock:124, screenshot ***); DoR refusal on W-04 set status=progress rendered inline (screenshot l4-refusal.png, W-04 untouched); add-node modal screenshot modal.png (never submitted)
+    | deviations: status select omits archived (archiving flows through distill/archive with its audit record); link form offers all 9 labels with invalid combos refused inline by the invariant guard; css gotcha fixed: component display rules override the hidden attribute, toggleable sections need an explicit [hidden] guard; pre-existing unrelated warning surfaced: malformed registry .grove/projects.toml
   why:
     | G-05 (+1 of 3): mutation plumbing before the checkpoint UI (W-14); forms prove the write surface of grove-core is reachable in-process
 
@@ -3741,7 +3862,7 @@ w W-14 type=feature status=done cynefin=complicated t_created=2026-07-19T01:16:4
     | resolution actions via the write bridge extended to 11 verbs (resume, revert added): verified-G card renders the real distill worksheet verbatim and offers add-y prefill, --null attestation, and Defer (notes line containing --distill-deferred, value prefixed so parse_args does not swallow it); stale claims offer resume/revert; deep links W to l4, Q/B to l2, G to l1, D to l3 (packet refuses non-W)
     | dismissal: informational triggers (done significant W) dismissible via grove_checkpoint_dismiss, persisted app-locally in the Tauri app data dir with the journal length at dismissal; any journal write re-arms; dismiss refuses non-significant ids; the lock is never touched by dismissal state
     | tests: 14 new detector tests (per clause, trivial-spike negative, cp clause, 3 stale branches, dismissal re-arm, status --json equivalence), views.rs 16, write.rs whitelist updated; workspace re-run by closing agent: 33 binaries, 338 passed, 0 failed; cargo build -p grove-desktop green; no file outside packages/desktop touched (mtime-verified)
-    | smoke on a temp copy of the repo lock: initial badge 5 (real G-04 verified plus significant W-10 plus idle, plus W-11 and W-14 stale claims); manufactured chaotic Q-03 via the app, badge 6 (screenshots C:/tmp/w14-shots/badge.png, center.png); G-04 card showed the real worksheet with the D-04 candidate (verified-g.png); resolutions completed via UI: null attestation flipped the archive precondition, resume W-11 and dismiss W-10 dropped the badge to 4 (resolved.png); 0 console errors; real lock md5 identical before and after
+    | smoke on a temp copy of the repo lock: initial badge 5 (real G-04 verified plus significant W-10 plus idle, plus W-11 and W-14 stale claims); manufactured chaotic Q-03 via the app, badge 6 (screenshots ***, center.png); G-04 card showed the real worksheet with the D-04 candidate (verified-g.png); resolutions completed via UI: null attestation flipped the archive precondition, resume W-11 and dismiss W-10 dropped the badge to 4 (resolved.png); 0 console errors; real lock md5 identical before and after
     | deviations: badge counts stale claims alongside 2.5 triggers (2.6 requires surfacing them first); null attestation and defer intentionally do not clear the verified-G trigger (protocol-exact: 2.5 fires until archive); dismissal re-arm is global (any journal write voids all dismissals); revert has no confirm dialog yet
   why:
     | G-05 (+1 of 3, completes the goal): the human checkpoint is load-bearing per the D2 trust split; first-class checkpoint UI turns the app from a viewer with forms into the operating surface of the protocol
@@ -3942,9 +4063,9 @@ w W-15 type=feature status=done cynefin=clear t_created=2026-07-27T14:30:23Z t_u
     | both test suites and grove check output after the move; git rename detection left to the user's commit
   evidence:
     | layout landed: docs/skill; packages/grove (Project+Manifest+src+test+coverage+conformance); packages/core (grove-core crate + grove CLI bin); packages/mcp (grove-mcp crate, thin bin over grove-core, tests/mcp.rs moved + serde_json dev-dep); packages/desktop (ui: css/js/fonts/icons/views from desktop-shared-ui, tools: icon sync + TS manifests as port reference); root Cargo.toml workspace, single target/, Cargo.lock at root; grove-core/ removed
-    | refs updated: bin/grove.jl activates packages/grove; Makefile/CI use --project=packages/grove; lcov artifact path packages/grove/coverage; .gitignore /target/ + /packages/grove/coverage/; README install alias + MCP build section; docs/skill aliases; roadmap path sweep (crate names kept, paths prefixed); differential.sh moved to bin/ with new BIN and project paths
+    | refs updated: bin/grove.jl activates packages/grove; Makefile/CI use --project=packages/grove; lcov artifact path packages/grove/coverage; .gitignore target + packages/grove/coverage; README install alias + MCP build section; docs/skill aliases; roadmap path sweep (crate names kept, paths prefixed); differential.sh moved to bin/ with new BIN and project paths
     | lock surfaces rewritten via field clear/add on W-01 W-03 W-05 Y-01 A-01 A-02 to packages/* paths; grove check ok
-    | fixes exposed by the move: corpus fixture path ../grove/conformance/corpus in core tests (common/mod.rs, corpus_roundtrip.rs); test_repo_attributes .gitattributes lookup 3 levels up; test_coverage_trace_storage bin include 3 levels up
+    | fixes exposed by the move: corpus fixture path packages/grove/conformance/corpus in core tests (common/mod.rs, corpus_roundtrip.rs); test_repo_attributes .gitattributes lookup 3 levels up; test_coverage_trace_storage bin include 3 levels up
     | pre-existing time-bomb found and fixed: report.rs status stale ground truth pinned to 2026-07-19 fixture; session_at now refreshed to now-3600s in the test, deterministic
     | verification: cargo test 27 binaries 0 failures (291 tests incl. moved mcp tests); julia --project=packages/grove runtests.jl exit 0 full suite incl. conformance corpus replay from new location; grove.exe + grove-mcp.exe smoke ok from root target/release
   why:
@@ -4192,7 +4313,7 @@ w W-16 type=bug status=done cynefin=clear t_created=2026-07-27T23:44:55Z t_updat
     | tooltips: sticky rail tooltip was :focus-within in tooltip.css, changed to :focus-visible so mouse clicks never pin it while keyboard Tab still shows it; modal clipping came from modal-body overflow-y auto acting as a clip container, fixed by ui/js/utils/tooltip-float.js which floats top tooltips to position fixed with viewport clamping and below-flip inside modal overlays
     | registry isolation: every registry-touching desktop test now holds a static mutex plus a per-test temp GROVE_HOME (tests/common/mod.rs); the override is honored throughout the rust call path and mirrored in julia, no core changes; new test seeds a fake user registry, points USERPROFILE/HOME at the fake profile and GROVE_HOME elsewhere, runs init plus add q plus status through the bridge, asserts the seed byte-identical and the GROVE_HOME file non-empty (cannot pass vacuously)
     | tests: workspace re-run by closing agent 339 passed, 0 failed, 33 binaries, zero malformed-registry warnings; the real user registry at %USERPROFILE%/.grove/projects.toml verified byte-identical before and after the closing agent's own full suite run; cargo build -p grove-desktop green; julia check ok; no file outside packages/desktop touched (mtime-verified)
-    | smoke: CDP run read-only against the repo lock, lock sha256 identical before and after, 0 console errors; screenshots C:/tmp/w16-shots/: scroll-bottom.png (W-16 packet scrolled to bottom, rail and status bar fixed), tooltip-unhover.png (clicked L2 rail item, pointer off, bubble opacity 0), modal-tooltip.png (Add node kind=b, Tests hint fully visible across the modal edge)
+    | smoke: CDP run read-only against the repo lock, lock sha256 identical before and after, 0 console errors; screenshots ***: *** (W-16 packet scrolled to bottom, rail and status bar fixed), tooltip-unhover.png (clicked L2 rail item, pointer off, bubble opacity 0), modal-tooltip.png (Add node kind=b, Tests hint fully visible across the modal edge)
     | deviations: dead .surface-scrollable-area removed together with page-fill (same mechanism, explicitly in scope); scroll-position handling added to loadView (required UX once scrolling exists); the two whitelist-rejection write tests also take the guard since they can invoke run_cli by construction
   why:
     | G-06 (+1 of 5): correctness before polish; the registry corruption hit the real user file three times in two days and is a data-loss class bug
@@ -4404,7 +4525,7 @@ w W-17 type=refactor status=done cynefin=clear t_created=2026-07-27T23:45:10Z t_
     | rename: all five views moved to named routes (discovery, goals, themes, graph, packet) across hbs filenames, js view modules, LEVELS maps in main.js and views/mod.rs, rail data-level attributes and labels, goto_level deep links (W to packet, Q/B to themes, G to goals, D to graph), graph DOM ids, packet form ids, tests, smoke example, and the desktop README; checkpoint was already named
     | separators: middot and en/em dash removed from all rendered copy; subtitles rewritten (plain name or labeled colon), themes works list status chip converted to the existing badge partial idiom (status_variant was already in the model), graph tooltip and info meta use parens and labeled colons, status bar shows plain route names
     | proofs re-run by closing agent: grep for l0..l4 word-boundary identifiers across rs/js/hbs/html/css/md/json/toml in packages/desktop gives 0 hits; grep for middot and en/em dash (incl. html entities) gives 0 hits; cargo test workspace 339 passed, 0 failed, 33 binaries; julia check ok; no file outside packages/desktop touched (mtime-verified)
-    | smoke: CDP run, 7 screenshots in C:/tmp/w17-shots (six named routes plus checkpoint-to-packet deep link), scripted assertions on nav order, per-route status-bar text, zero separators in rendered view-root text, live badge (4), deep link landing with mutation forms; 0 console errors; lock sha256 identical before and after
+    | smoke: CDP run, 7 screenshots in *** (six named routes plus checkpoint-to-packet deep link), scripted assertions on nav order, per-route status-bar text, zero separators in rendered view-root text, live badge (4), deep link landing with mutation forms; 0 console errors; lock sha256 identical before and after
     | deviations: none; plain mv used instead of git mv (git mutations are the user's), rename detection happens at commit time; Y-03 activated separately by the operator during this window (distillation approval), unrelated to the refactor
   why:
     | G-06 (+1 of 5): named routes are the vocabulary every later screen (W-18, W-19, W-20) and all user-facing docs will use; renaming now is cheap, renaming after three more screens is not
@@ -4621,7 +4742,7 @@ w W-18 type=feature status=done cynefin=complicated t_created=2026-07-27T23:45:2
     | status bar gained labeled spans C, V, open, triggers plus view and mode; refresh hooks into the same loadView path as the checkpoint badge, so every navigation and every successful mutation repaints them; triggers span deep-links to checkpoint
     | CLI parity cross-checked on the repo lock: C 5 equals stats --json cv_series last point, V 11 same, open 7 equals list w (5 proposed, 2 progress), WIP 2 of 2 equals status, trend +1 over 30 points equals the 4-to-5 window, badge 5 equals 4 alignment triggers plus 1 stale claim (W-11 age-stale)
     | tests: 9 new (per-card models on a hand-built temp-root lock, status-bar model, trend window and direction, sparkline points, hbs fragment, checkpoint-badge equality); workspace re-run by closing agent: 348 passed, 0 failed; cargo build green; no file outside packages/desktop touched (mtime-verified); julia check ok
-    | smoke: CDP run read-only, landing equals overview, rail order overview-discovery-goals-themes-graph-packet-checkpoint, metrics filled on all 7 routes, deep-links card-to-themes and status-triggers-to-checkpoint verified, zero separators in rendered text, 0 console errors; screenshots C:/tmp/w18-shots/overview-landing.png and status-bar-*.png; lock sha256 identical before and after
+    | smoke: CDP run read-only, landing equals overview, rail order overview-discovery-goals-themes-graph-packet-checkpoint, metrics filled on all 7 routes, deep-links card-to-themes and status-triggers-to-checkpoint verified, zero separators in rendered text, 0 console errors; screenshots *** and status-bar-*.png; lock sha256 identical before and after
     | deviations: a stale grove-desktop.exe from an earlier smoke run held the build output lock and was killed; the hand-built-lock test writes the lock directly plus repair --confirm (strict parse needs a valid checksum placeholder; CLI-driven Y transitions would need anchor edges); triggers intentionally show badge_count (triggers plus stale claims) to match the rail badge
   why:
     | G-06 (+1 of 5): overview is the landing surface and the status bar carries the same vitals on every route; that is what makes the app feel instrumented rather than navigational
@@ -4837,7 +4958,7 @@ w W-19 type=feature status=done cynefin=complicated t_created=2026-07-27T23:45:4
     | area_health reproduced exactly from public grove-core algebra functions (area_goals, area_work, area_node_ids, area_relevant_discoveries, area_surface, area_tags, coverage, dor, is_terminal): C counts answered Q, validated B, accepted D, relevant active Y; V counts open Q, proposed/testing B, non-terminal W below DoR, non-terminal W with under-covered surface; no core change needed
     | parity verified against the rendered index.md for all five areas (A-01 0/0, A-02 1/5, A-03 0/0, A-04 2/0, A-05 0/1) including per-kind composition; the CDP run asserted the same totals live in the app
     | tests: 3 new (shared node counted in both areas on a temp root with full per-kind assertions, fragment cards/health/links/separator sweep, empty state); workspace re-run by closing agent: 351 passed, 0 failed; cargo build green; no file outside packages/desktop touched; julia check ok
-    | smoke: CDP read-only, rail order overview-areas-discovery-goals-themes-graph-packet-checkpoint with overview before areas before goals as specified, deep links verified, 0 console errors; screenshots C:/tmp/w19-shots/areas.png and rail-order.png; lock and index.md sha256 identical before and after
+    | smoke: CDP read-only, rail order overview-areas-discovery-goals-themes-graph-packet-checkpoint with overview before areas before goals as specified, deep links verified, 0 console errors; screenshots *** and rail-order.png; lock and index.md sha256 identical before and after
     | deviations: composition text uses commas instead of the render middot (banned separators) and separate C/V rows; discovery kept its original rail position, the spec satisfied as overview before areas before goals in relative order; area status badge uses the neutral status_variant arm
   why:
     | G-06 (+1 of 5): areas are the skeleton of the lock; making their coverage visible turns the area concept from metadata into an instrument
@@ -4893,7 +5014,7 @@ w W-20 type=feature status=done cynefin=clear t_created=2026-07-27T23:45:55Z t_u
     | filters: status chips all/proposed/ready/progress/done/rejected with counts, include-archived toggle defaulting off (graph idiom), chip clicks preserve archived state and the toggle preserves the active filter; params validated server-side with fallback to all
     | parity proven three ways by script: headers, ordering, and every cell of all 11 rows equal between the desktop render, .grove/index.md work section, and grove list w --json (PARITY OK 11/11/11)
     | tests: 4 new (render_work semantics on a temp root incl. star chain members and nothing fallbacks, filter and archived toggle, fragment table/chips/deep-links/separator sweep, empty state); workspace re-run by closing agent: 355 passed, 0 failed; cargo build green; no file outside packages/desktop touched; julia check ok
-    | smoke: CDP read-only, rail order overview-areas-discovery-goals-work-themes-graph-packet-checkpoint, chip counts asserted (all 11, proposed 3, progress 2, done 5, rejected 1), progress filter shows W-11 and W-20 (2 of 11), both deep-link paths land on packets, separator sweep clean on all 9 routes, 0 console errors; screenshots C:/tmp/w20-shots/work.png, work-filter-progress.png, work-deep-link-packet.png, rail-order.png; lock sha256 identical before and after
+    | smoke: CDP read-only, rail order overview-areas-discovery-goals-work-themes-graph-packet-checkpoint, chip counts asserted (all 11, proposed 3, progress 2, done 5, rejected 1), progress filter shows W-11 and W-20 (2 of 11), both deep-link paths land on packets, separator sweep clean on all 9 routes, 0 console errors; screenshots ***, work-filter-progress.png, work-deep-link-packet.png, rail-order.png; lock sha256 identical before and after
     | deviations: the AC line about critical-path-first ordering was overridden by its own parity arbiter (render_work and list w are id-ordered; mirrored and proven); status badge inherits the row id from context (pre-existing partial behavior, harmless); allowed glyphs are top/bot and star only
   why:
     | G-06 (+1 of 5, completes the goal): the work table is the operational list view; with overview, areas, and work in place the rail covers glance, structure, and execution
@@ -4917,7 +5038,7 @@ w W-21 type=feature status=done cynefin=clear t_created=2026-07-28T15:57:54Z t_u
   evidence:
     | cargo test --workspace: 355 passed, 0 failed (baseline preserved; status-bar model test updated to assert the five segments c/v/g/ready/done with fixture values 3/6/2/1/1)
     | CLI parity on repo lock: Content 5, Uncertainty 11, Goals 4, Work ready 0, Work done 6 (done=6 after W-20 closure) - matches grove status / list g / list w
-    | CDP smoke (GROVE_HOME=C:/tmp/w21-home): status bar on #/overview and #/work renders exactly five labeled spans in spec order; view/mode/open/triggers absent; screenshots C:/tmp/w21-shots/bar-overview.png and bar-work.png verified; 0 console errors
+    | CDP smoke (GROVE_HOME=***): status bar on #/overview and #/work renders exactly five labeled spans in spec order; view/mode/open/triggers absent; screenshots *** and bar-work.png verified; 0 console errors
     | grove check: ok; mtimes confirm changes confined to packages/desktop
     | deviations: none; checkpoint count remains on the rail badge only as specified
   why:
@@ -5051,7 +5172,7 @@ w W-22 type=feature status=done cynefin=complicated t_created=2026-07-28T15:58:0
     | explicit list of deviations
   evidence:
     | cargo test --workspace: 356 passed, 0 failed (baseline 355; checkpoint test removed, segmented-bar/discovery-cap tests added; tests/common isolation preserved)
-    | CDP smoke (GROVE_HOME=C:/tmp/w22-home, rebuilt binary): bento rows equal height (172px each), checkpoint card absent, Work segmented-bar 5 legend items / 4 track segments, compact goals with (fitness) parens + ellipsis/nowrap, discovery list 3 items, trend badge-free, nav cards 8 in 3 columns below grid with working goto, 0 console errors; screenshots C:/tmp/w22-shots/overview.png verified
+    | CDP smoke (GROVE_HOME=***, rebuilt binary): bento rows equal height (172px each), checkpoint card absent, Work segmented-bar 5 legend items / 4 track segments, compact goals with (fitness) parens + ellipsis/nowrap, discovery list 3 items, trend badge-free, nav cards 8 in 3 columns below grid with working goto, 0 console errors; screenshots *** verified
     | grove check: ok; git status confirms changes confined to packages/desktop (plus own dogfood journal)
     | deviations: nav icon field named icon_name (handlebars hash-shadowing); nav cards render a title tooltip via button partial fall-through; discovery nav icon sparkles.svg (home.svg unfit); work goto still targets themes (pre-existing); trend_variant kept in model though badge removed
   why:
@@ -5166,7 +5287,7 @@ w W-23 type=feature status=done cynefin=clear t_created=2026-07-28T15:58:21Z t_u
     | explicit list of deviations
   evidence:
     | cargo test --workspace: 356 passed, 0 failed (matches W-22 baseline; areas model/fragment tests updated for compact goal rows and full-word health composition incl. conditional parts)
-    | CDP smoke (GROVE_HOME=C:/tmp/w23-home): 5 area cards, equal heights per row (413/413/413, 316/316), keys Content (C) / Uncertainty (V), full-word composition verified per card incl. live conditionals (A-02 Uncovered surfaces (2), A-04 Active discoveries (1)), 4 compact goal rows with (fitness) parens, ellipsis + nowrap computed styles, no bars/badges, goto buttons via button partial, 0 console errors; screenshot C:/tmp/w23-shots/areas.png verified
+    | CDP smoke (GROVE_HOME=***): 5 area cards, equal heights per row (413/413/413, 316/316), keys Content (C) / Uncertainty (V), full-word composition verified per card incl. live conditionals (A-02 Uncovered surfaces (2), A-04 Active discoveries (1)), 4 compact goal rows with (fitness) parens, ellipsis + nowrap computed styles, no bars/badges, goto buttons via button partial, 0 console errors; screenshot *** verified
     | grove check: ok; git status confirms changes confined to packages/desktop (plus own dogfood journal)
     | deviations: flex:none added to .area-health-key (longer keys wrapped mid-label otherwise); dead .area-goal-* css removed; one leftover grove-desktop.exe killed before build
   why:
@@ -5190,7 +5311,7 @@ w W-24 type=feature status=done cynefin=clear t_created=2026-07-28T19:06:44Z t_u
     | explicit list of deviations
   evidence:
     | cargo test --workspace: 356 passed, 0 failed (baseline preserved; fragment test gained ordered-position assertion pinning both column wrappers, card placement, nav-cards after grid)
-    | CDP smoke (GROVE_HOME=C:/tmp/w24-home): grid-template-columns 354.664px / 709.336px (ratio exactly 2), left column [content, goals], right [work, discovery], equal 380px column heights, all 5 sb-label ::after content ':', narrow 600px collapses to single column, 0 console errors; screenshots C:/tmp/w24-shots/overview.png + overview-narrow.png verified
+    | CDP smoke (GROVE_HOME=***): grid-template-columns 354.664px / 709.336px (ratio exactly 2), left column [content, goals], right [work, discovery], equal 380px column heights, all 5 sb-label ::after content ':', narrow 600px collapses to single column, 0 console errors; screenshots *** + overview-narrow.png verified
     | grove check: ok; changes confined to packages/desktop (4 files: status-bar.css, overview.hbs, views.css, tests/views.rs)
     | deviations: single-column breakpoint set at 720px (nav-cards has two breakpoints, chose the one where nav-cards itself collapses); innerText excludes generated colon (Blink behavior, verified via computed style)
   why:
@@ -5215,7 +5336,7 @@ w W-25 type=feature status=done cynefin=complicated t_created=2026-07-28T19:07:1
     | explicit list of deviations
   evidence:
     | cargo test --workspace: 360 passed, 0 failed (baseline 356 + 4 new graph model tests: root synthesis, project naming, orphan attachment, archived filter)
-    | CDP smoke (GROVE_HOME=C:/tmp/w25-home): 42 nodes (41 real + ROOT), 8 real + 30 contains edges, BFS from ROOT reaches every a/g/w (islands: []), ROOT identity correct, include-archived toggle 58 nodes / 0 islands, 0 console errors; screenshots C:/tmp/w25-shots/graph.png + graph-archived.png verified
+    | CDP smoke (GROVE_HOME=***): 42 nodes (41 real + ROOT), 8 real + 30 contains edges, BFS from ROOT reaches every a/g/w (islands: []), ROOT identity correct, include-archived toggle 58 nodes / 0 islands, 0 console errors; screenshots *** + graph-archived.png verified
     | grove check: ok; changes confined to packages/desktop (graph.rs, graph.js, graph.hbs, tests/views.rs)
     | deviations: WebGL1 has no line stipple - contains edges drawn as distinct green batch instead of dashed; orphan definition includes nodes whose parent is hidden by the archive filter; W with multiple goals gets one contains edge per goal; root title 'grove' fallback when registry empty
   why:
@@ -5267,7 +5388,7 @@ w W-27 type=feature status=done cynefin=complicated t_created=2026-07-28T19:08:0
     | explicit list of deviations including the tabs-component choice
   evidence:
     | cargo: workspace --exclude grove-desktop 301/0 + direct prebuilt desktop binaries 59/0 (views 37 incl. rewritten work fragment tests, triggers 14, write 8) = 360/0 baseline preserved
-    | CDP smoke (fresh binary, C:/tmp/w27-target): 26 checks - filter row under header above table, tablist aria-label, 6 tabs all/proposed/ready/progress/done/rejected, count badges 18x18 radius 50%, active tab accent, counts consistent (all=20=rows=sum), click proposed -> 5 rows + active moves, include-archived 20 -> 29 rows, IDs plain text, row click -> W-03 packet, 0 console errors; screenshots C:/tmp/w27-shots/work-default.png + 3 more verified
+    | CDP smoke (fresh binary, ***): 26 checks - filter row under header above table, tablist aria-label, 6 tabs all/proposed/ready/progress/done/rejected, count badges 18x18 radius 50%, active tab accent, counts consistent (all=20=rows=sum), click proposed -> 5 rows + active moves, include-archived 20 -> 29 rows, IDs plain text, row click -> W-03 packet, 0 console errors; screenshots *** + 3 more verified
     | grove check: ok; changes confined to packages/desktop (new partials/filter-tabs.hbs, css/components/filter-tabs.css, work.hbs, views.css, index.html, tests/views.rs); work.js untouched (same data-action contract)
     | deviations: new filter-tabs component instead of extending tab.hbs (tab.hbs hardcodes panel-switching + tab-dot; zero active consumers); temporary tauri identifier change for smoke reverted (git diff empty); user's running app instance restarted during smoke and now runs the old binary with new on-disk markup until rebuilt
   why:
@@ -5291,8 +5412,8 @@ w W-28 type=feature status=done cynefin=clear t_created=2026-07-28T19:08:29Z t_u
     | grove check ok; git status confirms changes confined to packages/desktop
     | explicit list of deviations
   evidence:
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w28-target desktop 60/0 (views 38 incl. new boolean/bar test, triggers 14, write 8) = 361/0 (baseline 360 + 1 new test)
-    | CDP smoke (w28-target build): headers exactly [ID, Title, Status, Fitness, Work], 0 chi cells, no greek chi/dashes, description 'Fitness progress for every goal.', bars 8px height border 0px radius 4px accent fill, G-04 shows 'boolean: true' at 100%; overview compact list shows '(boolean: true)'; 0 console errors; screenshots C:/tmp/w28-shots/goals.png + overview.png verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 60/0 (views 38 incl. new boolean/bar test, triggers 14, write 8) = 361/0 (baseline 360 + 1 new test)
+    | CDP smoke (w28-target build): headers exactly [ID, Title, Status, Fitness, Work], 0 chi cells, no greek chi/dashes, description 'Fitness progress for every goal.', bars 8px height border 0px radius 4px accent fill, G-04 shows 'boolean: true' at 100%; overview compact list shows '(boolean: true)'; 0 console errors; screenshots *** + overview.png verified
     | grove check: ok; changes confined to packages/desktop (goals.rs, goals.hbs, views.css, tests/views.rs)
     | deviations: new fitness-bar/fitness-bar-fill classes instead of restyling .progress-indicator (status-modal still uses the old bordered bar); smoke hit single-instance mutex after user relaunched their app - smoke identifier bumped, tauri.conf.json reverted (git diff empty)
   why:
@@ -5316,9 +5437,9 @@ w W-29 type=feature status=done cynefin=clear t_created=2026-07-28T19:08:55Z t_u
     | grove check ok; git status confirms changes confined to packages/desktop
     | explicit list of deviations
   evidence:
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w29-target desktop 61/0 (views 39 incl. new ghost empty-state test, triggers 14, write 8) = 362/0 (baseline 361 + 1 new)
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 61/0 (views 39 incl. new ghost empty-state test, triggers 14, write 8) = 362/0 (baseline 361 + 1 new)
     | grep proof: no user-visible 'bet/bets' remains in packages/desktop outside test fixture strings mimicking core CLI output
-    | CDP smoke (w29-target build, seeded locks): card renamed 'Open questions and assumptions', cloud rows single-line (measured), 150-char Q title ellipsized, cynefin badges nowrap, no B/Q chips; empty scenario renders ghost empty-state with inlined svg; 0 console errors both; screenshots C:/tmp/w29-shots/themes-cloud.png + themes-empty.png verified
+    | CDP smoke (w29-target build, seeded locks): card renamed 'Open questions and assumptions', cloud rows single-line (measured), 150-char Q title ellipsized, cynefin badges nowrap, no B/Q chips; empty scenario renders ghost empty-state with inlined svg; 0 console errors both; screenshots *** + themes-empty.png verified
     | grove check: ok; changes confined to packages/desktop (ghost.svg, icons.manifest.json, empty-state.hbs/css, index.html, themes.hbs, themes.rs, overview.rs, add-modal.hbs, tests/views.rs); tauri.conf.json smoke identifier reverted (git diff empty)
     | deviations: single-line measured as row height <= tallest child + 2px (align-items center); .cloud-list/.cloud-item css kept (discovery.hbs still uses them); unused cloud status field left as-is; add-modal option label changed to 'b - assumption'
   why:
@@ -5340,8 +5461,8 @@ w W-30 type=feature status=done cynefin=complicated t_created=2026-07-29T00:04:0
     | explicit list of deviations
   evidence:
     | implementation: lib.rs env_for_profile/app_env (cfg!(debug_assertions)) + app_env_init_script wired via tauri Builder append_invoke_initialization_script (document-start); workspace.js resolveAppEnv prefers window.__GROVE_APP_ENV__ with protocol heuristic fallback; 3 new lib unit tests
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w30-target desktop 64/0 (lib 3 new, triggers 14, views 39, write 8) = 365/0 (baseline 362 + 3)
-    | CDP smoke on the debug binary (C:/tmp/w30_cdp.py): appEnv=development, __GROVE_APP_ENV__=development, target/isTauri intact, F12/Ctrl+Shift-I/contextmenu all NOT preventDefault-ed; ALL CHECKS PASSED; production mapping unit-tested via env_for_profile(false)
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 64/0 (lib 3 new, triggers 14, views 39, write 8) = 365/0 (baseline 362 + 3)
+    | CDP smoke on the debug binary (***): appEnv=development, __GROVE_APP_ENV__=development, target/isTauri intact, F12/Ctrl+Shift-I/contextmenu all NOT preventDefault-ed; ALL CHECKS PASSED; production mapping unit-tested via env_for_profile(false)
     | grove check: ok; changes confined to packages/desktop (lib.rs, workspace.js); tauri.conf.json untouched; load order verified (workspace.js static before main.js, init script runs at document start)
     | deviations: subagent turn ended mid-build, verification completed by orchestrator (diff review, test runs, CDP smoke script)
     | cargo: workspace --exclude grove-desktop 301/0 + w30-target desktop 64/0 (views 39, triggers 14, write 8, lib 3 new) = 365/0 (baseline 362 + 3)
@@ -5358,7 +5479,7 @@ w W-31 type=feature status=done cynefin=clear t_created=2026-07-29T00:04:34Z t_u
   ac:
     | the last row of every app table renders no border-bottom (the table container already provides the outer border); the fix lives in the shared table css so work, goals and any other tables inherit it; row hover and striping unaffected
     | verified on all table-bearing screens (work, goals, and any others found: packet tables, checkpoint tables); cargo test green; no changes outside packages/desktop
-    | CDP smoke: screenshots of /work and /goals table bottoms showing no doubled border; 0 console errors
+    | CDP smoke: screenshots of work and goals table bottoms showing no doubled border; 0 console errors
   hypothesis:
     | a tr:last-child td rule in the shared table css removes the duplicate border in one place
   evidence_strategy:
@@ -5369,11 +5490,11 @@ w W-31 type=feature status=done cynefin=clear t_created=2026-07-29T00:04:34Z t_u
     | rule added at packages/desktop/ui/css/components/tables.css:61 (table > tbody > tr:last-child > * { border-bottom: none; }), specificity beats the shared body-cell rule; header separator intentionally kept; hover background-only, no striping in codebase
     | table-bearing screens enumerated by grep: work.hbs, goals.hbs, discovery.hbs (terms-table) only; packet/checkpoint/areas/themes/graph/overview have no tables; all render inside .sunken-panel owning the outer border
     | cargo test --workspace: 365 passed, 0 failed (matches post-W-30 baseline; app was not running so full workspace run used)
-    | CDP smoke (C:/tmp/w31_cdp.py): last-row cells border-bottom 0px/none on Work (16 rows), Goals (4), Discovery (3); first-row control 1px; screenshots C:/tmp/w31-shots/{work,goals,discovery}.png verified incl. native crop of goals table bottom; 0 console errors across reload + navigations
+    | CDP smoke (***): last-row cells border-bottom 0px/none on Work (16 rows), Goals (4), Discovery (3); first-row control 1px; screenshots *** verified incl. native crop of goals table bottom; 0 console errors across reload + navigations
     | deviations: none (environment: app not running, so no target-dir workaround needed)
     | fix: tables.css:61 'table > tbody > tr:last-child > * { border-bottom: none }' in the shared stylesheet loaded for every view; covers work-table, goals-table, discovery terms-table (only tables in the app); thead/hover/striping selectors unaffected
     | cargo: workspace --exclude grove-desktop 301/0 + grove-desktop 64/0 (lib 3, views 39, triggers 14, write 8) = 365/0; no markup change, no test change
-    | CDP computed-style evidence (w31_verify.py, port 9223): last-row td border-bottom 0px/none on #/work (8 cells), #/goals, #/discovery; middle rows keep 1px; thead th unchanged; screenshots C:/tmp/w31-shots/{work,goals,discovery}.png verified
+    | CDP computed-style evidence (w31_verify.py, port 9223): last-row td border-bottom 0px/none on #/work (8 cells), #/goals, #/discovery; middle rows keep 1px; thead th unchanged; screenshots *** verified
     | grove check: ok; change confined to packages/desktop/ui/css/components/tables.css
     | deviations: the identical rule was already present as an uncommitted leftover from an interrupted prior attempt; agent verified and validated it instead of rewriting
   why:
@@ -5396,14 +5517,14 @@ w W-32 type=feature status=done cynefin=clear t_created=2026-07-29T00:05:05Z t_u
     | explicit list of deviations
   evidence:
     | cargo test --workspace: 365 passed, 0 failed (baseline held; fragment test gained swatch markup assertions)
-    | CDP smoke (C:/tmp/w32_cdp.py): columns 354.7/709.3 at 1180px; left floor 320px engages at 1000px and holds at 900px while right shrinks to 464px; swatch colors equal sparkline strokes (C rgb(155,106,241), V rgb(165,165,172)); 2 swatches aria-hidden; nav-card hover transform none with tint intact; 0 console errors; screenshots C:/tmp/w32-shots/overview-default.png + overview-narrow.png verified
+    | CDP smoke (***): columns 354.7/709.3 at 1180px; left floor 320px engages at 1000px and holds at 900px while right shrinks to 464px; swatch colors equal sparkline strokes (C rgb(155,106,241), V rgb(165,165,172)); 2 swatches aria-hidden; nav-card hover transform none with tint intact; 0 console errors; screenshots *** + overview-narrow.png verified
     | grove check: ok; changes confined to packages/desktop (views.css, overview.hbs, tests/views.rs)
     | deviations: C swatch placed in the hero figure label (the kv block has no 'Content (C)' row - hero label carries it; spec's kv assumption corrected, no duplicate row added); min-width floor 320px chosen from content (~260px hero + ~240px longest kv + padding), documented in css
     | left column floor: grid-template-columns minmax(320px,1fr) minmax(0,2fr) with documenting css comment; CDP measurements 1180px (354/709 exact 1:2), 1100px (328/656), 1000px (320 floor/564), 900px (320 held/464) - only right column shrinks above the 720px breakpoint
     | swatches: 10x10 rounded swatches on Content (C) hero label and Uncertainty (V) kv label, none on ratio/trend rows; --overview-spark-c/-v vars shared by polyline strokes and swatch backgrounds (no drift); CDP color equality swatch-c rgb(155,106,241)==stroke, swatch-v rgb(165,165,172)==stroke; aria-hidden
     | nav-card hover: computed transform none under real dispatched hover; background/border tint retained
     | cargo: 301/0 + desktop 64/0 (lib 3, views 39 incl. swatch assertions, triggers 14, write 8) = 365/0; grove check ok; changes confined to packages/desktop (views.css this session; overview.hbs/tests landed by the prior interrupted attempt and verified)
-    | deviations: Content (C) swatch sits in the hero figure-label (that is where the label lives), only Uncertainty (V) swatch inside .overview-k; prior interrupted attempt's markup/assertions kept after verification; screenshots C:/tmp/w32-shots/overview-default.png + overview-narrow.png verified
+    | deviations: Content (C) swatch sits in the hero figure-label (that is where the label lives), only Uncertainty (V) swatch inside .overview-k; prior interrupted attempt's markup/assertions kept after verification; screenshots *** + overview-narrow.png verified
   why:
     | G-09 (+1 of 6): user spec - min-width left column, legend swatches tied to sparkline colors, no nav-card hover transforms
 
@@ -5414,7 +5535,7 @@ w W-33 type=bug status=done cynefin=complicated t_created=2026-07-29T00:05:34Z t
     | repro: on the Packet screen the searchable-select trigger always renders the placeholder even when a work item is the current packet (packet.hbs passes only placeholder + initialItems; js/utils/searchable-select.js never rewrites the trigger from a model value)
     | fix: the packet view-model passes the currently selected work item (id + title) into the searchable-select partial (e.g. selectedText) and the trigger renders it; direct js selection updates the trigger text too; placeholder still shows when nothing is selected
     | the searchable-select partial stays generic (other consumers keep working); tests: packet fragment test asserts the selected value in the trigger; cargo test green; no changes outside packages/desktop
-    | CDP smoke: open a packet via row click from /work - the select shows that W id/title in the trigger; choose another item from the dropdown - trigger updates; 0 console errors
+    | CDP smoke: open a packet via row click from work - the select shows that W id/title in the trigger; choose another item from the dropdown - trigger updates; 0 console errors
   hypothesis:
     | the trigger is static markup; threading the current selection through the model fixes both the initial render and post-navigation state
   repro:
@@ -5424,10 +5545,10 @@ w W-33 type=bug status=done cynefin=complicated t_created=2026-07-29T00:05:34Z t
     | grove check ok; git status confirms changes confined to packages/desktop
     | explicit list of deviations
   evidence:
-    | repro confirmed pre-fix (C:/tmp/w33_repro.py): Work -> row W-03 -> packet renders but trigger shows placeholder; mechanism: server re-render after selection resets the static trigger; js _select already set textContent but loadView wiped it
+    | repro confirmed pre-fix (***): Work -> row W-03 -> packet renders but trigger shows placeholder; mechanism: server re-render after selection resets the static trigger; js _select already set textContent but loadView wiped it
     | fix: packet.rs model gains optional selectedText ('{id} - {title}' of the routed W), packet.hbs passes it into the partial, searchable-select.hbs trigger renders selectedText when present else placeholder; no js change needed; partial stays generic
     | cargo test --workspace: 367 passed, 0 failed (baseline 365 + 2 new: fragment trigger test + routed render_view test)
-    | CDP smoke post-fix (C:/tmp/w33_cdp.py): row click -> trigger 'W-03 - Extract Grove.API...', dropdown pick W-04 -> trigger updates, re-navigation keeps value; 0 console errors; screenshots C:/tmp/w33-shots/ verified
+    | CDP smoke post-fix (***): row click -> trigger 'W-03 - Extract Grove.API...', dropdown pick W-04 -> trigger updates, re-navigation keeps value; 0 console errors; screenshots *** verified
     | deviations: persistence proven via re-navigation (app boots to overview on literal reload); existing 'selected' model key kept alongside selectedText
   why:
     | G-09 (+1 of 6): user report - searchable select does not display the current value on Packet
@@ -5452,7 +5573,7 @@ w W-34 type=bug status=done cynefin=clear t_created=2026-07-29T00:06:03Z t_updat
     | root cause: .area-health-total had no explicit font-size (inherited 12px) vs key/parts at 11px under baseline flex alignment - the row read as not-straight; fix css-only: font-size xs on .area-health-total (views.css:349-354)
     | honest caveat recorded: literal geometric misalignment did not reproduce pre-fix (baselines within 0.25px at 6 viewport/scale combos); the mixed font size was the real defect; after fix key/total delta exactly 0.0px on all 10 rows of 5 cards
     | cargo test --workspace: 367 passed, 0 failed (baseline held; no markup change so no test churn)
-    | CDP smoke (C:/tmp/w34_cdp.py): per-row rect deltas 0.0-0.2px post-fix, computed styles 11px/16.5px uniform, 0 console errors; screenshots C:/tmp/w34-shots/areas-before.png + areas-after.png verified
+    | CDP smoke (***): per-row rect deltas 0.0-0.2px post-fix, computed styles 11px/16.5px uniform, 0 console errors; screenshots *** verified
     | deviations: mid-entity wrap points and content-dependent line counts left as-is (spec permits genuine wrap); geometric pre-fix deltas documented as non-reproducing
   why:
     | G-09 (+1 of 6): user report - health metrics not on one line inside area cards
@@ -5504,7 +5625,7 @@ w W-36 type=bug status=done cynefin=clear t_created=2026-07-30T22:55:37Z t_updat
   evidence:
     | 12 RED tests enumerated and mapped: 11 graph_model_* -> user edit graph.rs:10-11 ROOT_ID/ROOT_TITLE 'ROOT'->'Project' (29 assertions + sort positions + guard updated); areas fragment -> user edits areas.hbs:16,50 (badge +capitalize, id kept - brief's 'id removed' corrected: badge partial emits id from each-context) and areas.hbs:61-66 (health-key colon + nested total, sentence-case parts with trailing period)
     | sweep done: no other stale assertions (triggers/write/unit tests clean; themes cloud-row tests compatible with .overview-row-content wrapper; segmented-bar/status-bar/goals assertions current)
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w36-target desktop 78/0 (views 53/53) = 379/0; before: 12 failed; grove check ok; diff confined to tests/views.rs; temp example deleted
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 78/0 (views 53/53) = 379/0; before: 12 failed; grove check ok; diff confined to tests/views.rs; temp example deleted
     | genuine defects: none - all 12 failures traced to intentional user edits
   why:
     | G-10 (+1 of 5): user manual edits are the source of truth; the suite must be green before W-37..W-40 build on top
@@ -5528,8 +5649,8 @@ w W-37 type=feature status=done cynefin=complicated t_created=2026-07-30T22:55:5
   evidence:
     | deleted: checkpoint.hbs, views/checkpoint.rs, js/views/checkpoint.js; removed: rail li + badge, main.js badge wiring + wireView branch, grove_checkpoint_count/dismiss commands + registration, overview nav card, checkpoint css blocks, 3 checkpoint view tests; render_view signature dropped session/dismiss_path (checkpoint was sole consumer)
     | kept intact: src/triggers.rs + tests/triggers.rs (14 tests) as UI-less library for the future redistribution; smoke_render example updated
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w37-target desktop 75/0 (78 minus 3 removed tests); no warnings
-    | grep proof: single remaining 'checkpoint' hit is the dismissals filename inside tests/triggers.rs (legit); CDP smoke: rail 8 items no flag no badge, nav cards 7, all 8 routes render, unknown level 'checkpoint' rejected with a descriptive error and js falls back to overview, 0 console errors; screenshots C:/tmp/w37-shots/ verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 75/0 (78 minus 3 removed tests); no warnings
+    | grep proof: single remaining 'checkpoint' hit is the dismissals filename inside tests/triggers.rs (legit); CDP smoke: rail 8 items no flag no badge, nav cards 7, all 8 routes render, unknown level 'checkpoint' rejected with a descriptive error and js falls back to overview, 0 console errors; screenshots *** verified
     | deviations: render_view signature change (8 call sites updated); nav-cards test renamed; desktop suite 75 as expected; tauri smoke identifier reverted (git diff empty)
   why:
     | G-10 (+1 of 5): user decision - the page is too confusing; logic will be redistributed across the app later
@@ -5550,8 +5671,8 @@ w W-38 type=feature status=done cynefin=clear t_created=2026-07-30T22:56:13Z t_u
     | explicit list of deviations
   evidence:
     | implementation: badge span (badge badge-count goals-badge, hidden by default) inside the goals rail button; css positioning top-right overlap (views.css:381); refresh piggybacked on the single grove_status_metrics invoke used by the status bar; hidden when count is 0; new Rust test asserts markup + single-invoke wiring
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp/w38-target desktop 76/0 (75 + 1 new) = 377/0
-    | CDP smoke (C:/tmp/w38_cdp.py): repo lock badge text '5' == metrics g == grove list g count (G-02, G-04, G-08, G-09, G-10; archived G-06/G-07 excluded), 16x16 positioned top-right inside the goals button; empty lock -> hidden, text 0; 0 console errors; screenshots C:/tmp/w38-shots/repo-rail.png + empty-rail.png verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 76/0 (75 + 1 new) = 377/0
+    | CDP smoke (***): repo lock badge text '5' == metrics g == grove list g count (G-02, G-04, G-08, G-09, G-10; archived G-06/G-07 excluded), 16x16 positioned top-right inside the goals button; empty lock -> hidden, text 0; 0 console errors; screenshots *** + empty-rail.png verified
     | deviations: subagent turn ended mid-build; build+smoke completed by orchestrator using the agent's prepared script and fixtures; identifier untouched (no running instance at smoke time)
   why:
     | G-10 (+1 of 5): user spec - goals count on the side rail via badge-count like the screenshot's red circle
@@ -5575,7 +5696,7 @@ w W-39 type=feature status=done cynefin=complicated t_created=2026-07-30T22:56:3
   evidence:
     | themes cards reworked to simplified tables: table.theme-works-table interactive per card incl. Unthemed, columns ID/Title/Status, tr[data-id] rows, empty-theme muted colspan row; dead .theme-works css replaced (fixed layout, col-id 80px, col-status 96px, cell-title ellipsis); new js/views/themes.js mirrors work.js row->packet contract, wired in main.js
     | cargo test --workspace: 377 passed, 0 failed (baseline held; themes fragment test gained table markup, columns, data-id, header-order and ASCII assertions)
-    | CDP smoke (C:/tmp/w39_cdp.py): 2 cards (T-01 + Unthemed; archived T-02 correctly absent), exact columns, 23 rows uniform 36.5px single-line, 16 real titles truncated, injected long title stays 36.5px truncated, row click W-04 -> packet, 0 console errors; screenshots C:/tmp/w39-shots/themes-tables.png + packet-after-row-click.png verified
+    | CDP smoke (***): 2 cards (T-01 + Unthemed; archived T-02 correctly absent), exact columns, 23 rows uniform 36.5px single-line, 16 real titles truncated, injected long title stays 36.5px truncated, row click W-04 -> packet, 0 console errors; screenshots *** + packet-after-row-click.png verified
     | deviations: muted 'No work items under this theme.' fallback row added (spec silent); status badges kept without capitalize matching work.hbs
   why:
     | G-10 (+1 of 5): user spec - theme lists look messy; replace with simplified tables at overview-grade cleanliness
@@ -5592,15 +5713,15 @@ w W-40 type=feature status=done cynefin=complicated t_created=2026-07-30T22:56:4
   hypothesis:
     | the palette already exists for gray/violet/blue; completing it for the remaining hues and routing literals through var() and color-mix keeps rendered colors identical while establishing the contract
   evidence_strategy:
-    | before\after computed-style diff dump over the element sample (script saved under C;C:\Program Files\Git\tmp) showing equality
+    | before\after computed-style diff dump over the element sample showing equality
     | grep proof: no color literals in component css; contract layer references palette vars only
     | cargo test numbers; grove check ok; git status confirms changes confined to packages/desktop
     | explicit list of deviations
   evidence:
     | design-system.css restructured: Layer 1 base palette (only place with color literals) + Layer 2 semantic contract (62 vars, color-mix for alphas); palette completed for red/green/yellow(new hue)/steel/violet/gray steps and light theme incl. sepia shadow base; every former contract literal now lives in the palette byte-identical (script-verified)
-    | theme parity: identical 62-var contract set in both themes; light gained the missing tag/count-tag sets; drifted light-only neutral-tag removed (unreferenced); parity script C:/tmp/w40_parity.py OK
+    | theme parity: identical 62-var contract set in both themes; light gained the missing tag/count-tag sets; drifted light-only neutral-tag removed (unreferenced); parity script *** OK
     | component sweep: only literals were two data-URI strokes in radio-checkbox.css (cannot read custom properties - documented with their palette var names); graph.js canvas colors are JS, out of css contract scope
-    | equality proof: 66,006 computed color values dumped before/after across all 8 views incl. forced hover/active/focus states; 0 normalized mismatches (392 serialization-only rgba->color(srgb) form diffs, channel-equal <0.5/255; C:/tmp/w40_diff.py)
+    | equality proof: 66,006 computed color values dumped before/after across all 8 views incl. forced hover/active/focus states; 0 normalized mismatches (392 serialization-only rgba->color(srgb) form diffs, channel-equal <0.5/255; ***)
     | cargo test --workspace: 377 passed, 0 failed; grove check ok; tauri.conf.json reverted; changes confined to packages/desktop (design-system.css, radio-checkbox.css comments)
     | deviations: light theme tag/count-tag colors newly defined (previously inherited dark values = broken in light; intended by the task); light-only neutral-tag deleted; a few new palette steps non-monotonic matching pre-existing convention
   why:
@@ -5625,7 +5746,7 @@ w W-41 type=feature status=done cynefin=clear t_created=2026-07-31T01:47:43Z t_u
   evidence:
     | component: empty-state.hbs gained compact=true mode (20px icon, single muted line, no title); full mode unchanged; conversions FULL: work, goals, areas, discovery (glossary + active), packet prompt; COMPACT: areas cards x2, overview goals/discovery cards, themes critical path + workless-theme row; grep inventory delivered with kept spots (danger alert, resume banner, searchable-select emptyText, descriptive footers)
     | cargo test --workspace: 382 passed, 0 failed (baseline 377 + 5 new empty-state tests)
-    | CDP smoke (Y:/tmp/w41_cdp.py, 3 sessions): repo lock Work ready filter -> full ghost empty-state no alert; empty lock Goals/Areas/Discovery full states; crafted fixture compact states (20px, no title) in area cards, overview cards, themes; 0 console errors; screenshots Y:/tmp/w41-shots/ (8) verified
+    | CDP smoke (***, 3 sessions): repo lock Work ready filter -> full ghost empty-state no alert; empty lock Goals/Areas/Discovery full states; crafted fixture compact states (20px, no title) in area cards, overview cards, themes; 0 console errors; screenshots *** (8) verified
     | deviations: packet prompt and workless-theme row converted beyond the named list (flagged judgment calls); compact mode is row layout; tauri smoke identifier reverted
   why:
     | G-11 (+1 of 4): user spec - alert for no work items must be the ghost empty-state; use the component widely
@@ -5651,7 +5772,7 @@ w W-42 type=feature status=done cynefin=complicated t_created=2026-07-31T01:48:0
     | labels: KIND_LABELS in graph.rs (All, Areas (A), Goals (G), Work (W), Themes (T), Questions (Q), Assumptions (B), Discovery (Y), Decisions (D)); filter-tabs.hbs renders tab.label with status fallback (block param needed - hash params shadow item paths); work screen tabs unchanged (no label key, asserted)
     | scroll/fades: .filter-tabs is the scroll container (overflow-x auto, min-width 0); thin scrollbar transparent until :hover (gray-700 thumb); sticky ::before/::after 16px surface->transparent gradients gated by data-fade-left/right; graph.js wireFilterTabsFades toggles on scroll + ResizeObserver with cleanup
     | cargo test --workspace: 383 passed, 0 failed (baseline 382 + 1 new label test; views 57/0)
-    | CDP smoke (Y:/tmp/w42_cdp.py): 9 named tabs with counts at 1180px (no overflow); 700px overflows (996 vs 598), fade-left off at scrollLeft 0 / on mid / on end, fade-right on at start / on mid / off at end; hover-only scrollbar thumb verified both states; keyboard focus works; kind=w click filters with labels intact; work screen unaffected; 0 console errors; screenshots Y:/tmp/w42-shots/ (11) verified
+    | CDP smoke (***): 9 named tabs with counts at 1180px (no overflow); 700px overflows (996 vs 598), fade-left off at scrollLeft 0 / on mid / on end, fade-right on at start / on mid / off at end; hover-only scrollbar thumb verified both states; keyboard focus works; kind=w click filters with labels intact; work screen unaffected; 0 console errors; screenshots *** (11) verified
     | deviations: smoke script scrollbar-color keyword vs rgba(0,0,0,0) serialization fixed in script; wide window wraps focus select to second line (flex-wrap, intended)
   why:
     | G-11 (+1 of 4): user spec - meaningful tab names (Goals (G), Work (W)) and a hover-scrollable filter row with edge fades for narrow windows
@@ -5674,7 +5795,7 @@ w W-43 type=feature status=done cynefin=clear t_created=2026-07-31T01:48:17Z t_u
   evidence:
     | implementation: updated_label(now, mtime) pure formatter (just now <10s, Ns/Nm/Nh/Nd ago, n/a fallback, future clamp); status_bar_model gains 'updated' field; grove_status_metrics reads lock mtime via CliCtx::lockpath; index.html segment as last footer child; STATUS_METRIC_IDS + 'updated'
     | cargo test --workspace: 384 passed, 0 failed (baseline 383 + 1 new edge-case test; model test asserts six fields)
-    | CDP smoke (Y:/tmp/w43_cdp.py): labels exactly [Content (C), Uncertainty (V), Goals (G), Work ready (W), Work done (W), Updated], all ::after ':', Updated rightmost, identical computed styling, rendered '15m ago' vs actual mtime age 942s match, refresh across navigation stable; 0 console errors; screenshots Y:/tmp/w43-shots/ verified
+    | CDP smoke (***): labels exactly [Content (C), Uncertainty (V), Goals (G), Work ready (W), Work done (W), Updated], all ::after ':', Updated rightmost, identical computed styling, rendered '15m ago' vs actual mtime age 942s match, refresh across navigation stable; 0 console errors; screenshots *** verified
     | deviations: Updated placed after the (always-empty) sb-flex note spacer making it truly rightmost; tauri smoke identifier reverted
   why:
     | G-11 (+1 of 4): user spec - add a state.lock metric of my choice as the last status bar column; freshness is the most useful daily signal not already covered
@@ -5700,8 +5821,8 @@ w W-44 type=feature status=done cynefin=complex t_created=2026-07-31T01:48:34Z t
     | model: ROOT_CLUSTER const + cluster_map (area subtree via containment parents, smallest-goal determinism for works, root-attached -> 'root'), computed pre-filter so clusters are stable under kind/focus; 5 new fixture tests incl. cross-area determinism and filter stability
     | renderer: 11-hue categorical ramp from design-system families (violet/blue/steel/green/yellow/red/purple, js comment names them), deterministic by sorted cluster id, 'root' fixed neutral gray; kind readable via id prefix + tooltip (verified live); dimming, contains-green batch, filters, reheat preserved; legend updated
     | layout: vendored d3-force extended with per-cluster forceX/forceY toward ring-arranged cluster centers (strength 0.14, golden-angle seeding); no bespoke force written
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w44-target desktop 88/0 (83 + 5 new) = 389/0
-    | scale proof: synthetic fixture Y:/tmp/w44-big (5 areas x 4 goals x 6 works + extras, 174 nodes, grove check ok) renders with mean intra-cluster 176.5 vs inter-cluster 773.2 (ratio 4.38, identical after Reheat); repo lock 49.5 vs 309.0 (ratio 6.24); screenshots Y:/tmp/w44-shots/w44-big-graph.png + w44-repo-graph.png verified - clusters visibly separated
+    | cargo: workspace --exclude grove-desktop 301/0 + *** 88/0 (83 + 5 new) = 389/0
+    | scale proof: synthetic fixture *** (5 areas x 4 goals x 6 works + extras, 174 nodes, grove check ok) renders with mean intra-cluster 176.5 vs inter-cluster 773.2 (ratio 4.38, identical after Reheat); repo lock 49.5 vs 309.0 (ratio 6.24); screenshots *** + *** verified - clusters visibly separated
     | deviations: d3-force (vendored) extended instead of a custom sim; inter-center repulsion omitted (separation already 4-6x); theme-parented goalless work lands in 'root'; canvas.graphNodes measurement hook added; tauri smoke identifier reverted
   why:
     | G-11 (+1 of 4): user spec - distinguish areas by color and break the hairball; ideal is nodes grouped into clear clusters
@@ -5721,8 +5842,8 @@ w W-45 type=feature status=done cynefin=clear t_created=2026-07-31T12:16:46Z t_u
     | explicit list of deviations
   evidence:
     | css: filter-tabs.css hover-gating removed - scrollbar-color/thumb permanently var(--wv-gray-700) (thin); no other rules touched; work screen unaffected (no overflow, no scrollbar rendered)
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w45-target desktop 88/0 = 389/0 (css-only, no test changes needed)
-    | CDP smoke (Y:/tmp/w45_cdp.py, 700px viewport): scrollbarColor 'rgb(72, 72, 81) rgba(0, 0, 0, 0)' with hover=false at scroll start/mid/end (script's exact-string assert was the only FAIL - serialization form, behavior correct); fades intact (left off at start, both on mid, right off at end); screenshot Y:/tmp/w45-shots/bar-narrow.png shows the visible thumb; 0 console errors
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 88/0 = 389/0 (css-only, no test changes needed)
+    | CDP smoke (***, 700px viewport): scrollbarColor 'rgb(72, 72, 81) rgba(0, 0, 0, 0)' with hover=false at scroll start/mid/end (script's exact-string assert was the only FAIL - serialization form, behavior correct); fades intact (left off at start, both on mid, right off at end); screenshot *** shows the visible thumb; 0 console errors
     | grove check: ok; tauri.conf.json smoke identifier reverted (git diff empty, trailing newline restored); changes confined to packages/desktop (1 css file)
   why:
     | G-12 (+1 of 2): user decision - the graph filters scrollbar must be visible at all times
@@ -5746,7 +5867,7 @@ w W-46 type=feature status=done cynefin=clear t_created=2026-07-31T12:17:05Z t_u
     | model: themes.rs cloud split into questions/assumptions lists (+counts, cloud_empty = both empty), id-ordered, questions first; template: two area-section groups with label + count badge in section heads, empty groups hidden, ghost empty-state preserved; compact rows reused
     | root cause of ragged badges: user's own .overview-row-content { display: inline } edit stops the content from flex-growing; scoped fix .themes-side .overview-row-content { flex: 1; min-width: 0 } pins cynefin badges to the right edge without touching the two-line wrap style elsewhere
     | tests: model test asserts questions/assumptions lists and counts; fragment test asserts section heads, ordering, per-section row placement, no kind badges; cargo 301/0 + 88/0 = 389/0
-    | CDP smoke (Y:/tmp/w46_cdp.py): repo lock shows only Assumptions (Q-01 is answered - correct exclusion), count 4 == rows 4, every badge right-aligned (0px), two-line wraps preserved (house style), ghost empty-state absent on non-empty lock, 0 console errors; screenshot Y:/tmp/w46-shots/themes.png verified
+    | CDP smoke (***): repo lock shows only Assumptions (Q-01 is answered - correct exclusion), count 4 == rows 4, every badge right-aligned (0px), two-line wraps preserved (house style), ghost empty-state absent on non-empty lock, 0 console errors; screenshot *** verified
     | deviations: single-line assertion dropped (user's own two-line wrap is the house style now; tidiness delivered via alignment and grouping); smoke section-order check relaxed to subset ordering since the repo lock has no open questions
   why:
     | G-12 (+1 of 2): user spec - make the Open questions and assumptions card tidier
@@ -5803,12 +5924,12 @@ w W-48 type=feature status=done cynefin=complicated t_created=2026-08-02T17:09:4
   evidence:
     | render path: Rust-side - grove_view renders views/project.rs template for any level when root is None (consistent pipeline, no frontend error spam); picker hook: data-action=project-picker + data-mode -> CustomEvent grove:project-picker (stub listener), grove:project-changed lifecycle event + refreshProjectState()
     | ui: project.hbs (tree icon 48, title, Open/Create via button partial + new dataMode param), rail project button under add-node (span#project-avatar tree tile 28px, swap-ready for W-50), rail gating via .disabled + aria-disabled + capture-phase click blocker, status bar n/a x6 and goals badge hidden when rootless, tree.svg normalized to currentColor + manifest
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w48-target desktop 102/0 (2 new: no-project fragment, rail/wiring test) = 403/0
-    | CDP smoke (Y:/tmp/w48_cdp.py, rootless launch): no-project view on all routes, 8/8 rail items disabled + add-node, project li active, picker modes [open, create, default] emitted, then create -> overview loads rail enabled badge 1, close -> no-project restored; 0 console errors; screenshots Y:/tmp/w48-shots/ (3) verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 102/0 (2 new: no-project fragment, rail/wiring test) = 403/0
+    | CDP smoke (***, rootless launch): no-project view on all routes, 8/8 rail items disabled + add-node, project li active, picker modes [open, create, default] emitted, then create -> overview loads rail enabled badge 1, close -> no-project restored; 0 console errors; screenshots *** (3) verified
     | deviations: smoke identifier via TAURI_CONFIG env override (no product change); status bar shows n/a instead of hidden segments; smoke script adds an area before a goal (product constraint)
     | rework: ghost empty-state icon (test updated to viewBox 72x75); .view-project centers content (min-height calc, flex center); .empty-state-actions margin-top space-6; status bar and add-node button hidden via hidden attr when rootless (+ explicit [hidden] display:none rules); all 14 comment lines removed from main.js
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w48-target desktop 107/0 = 408/0
-    | CDP smoke (Y:/tmp/w48r_cdp.py): centerDeltaX=-2 centerDeltaY=1, ghost icon, gap after description 36px, status bar hidden, add-node hidden, project button visible, rail disabled, 0 console errors; screenshot Y:/tmp/w48r-shots/no-project.png verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 107/0 = 408/0
+    | CDP smoke (***): centerDeltaX=-2 centerDeltaY=1, ghost icon, gap after description 36px, status bar hidden, add-node hidden, project button visible, rail disabled, 0 console errors; screenshot *** verified
   why:
     | G-13 (+1 of 6): user spec - explicit no-project application state with disabled rail and the tree-avatar project button at rail bottom
 
@@ -5839,13 +5960,13 @@ w W-49 type=feature status=done cynefin=complex t_created=2026-08-02T17:09:58Z t
   evidence:
     | component: ui/js/utils/command-menu.js - openCommandMenu({sections, placeholder, emptyText, preselect, onClose}) -> {close, setSections, showForm, showError, clearError, isOpen}; action truthy-keeps-open contract; keyboard arrows/enter/escape + hover parity; search filters with empty-state; no project strings inside (wiring test asserts purity); command-menu.css design-system only
     | picker: Actions (Open/Create with folder-open + add icons) + Recent projects (clock header, max 5, avatar tiles with data-avatar slot for W-50, middle-truncated paths 56ch, current badge); forms via showForm (path validation with verbatim backend errors inline); success dispatches grove:project-changed; mode preselect; folder-open.svg from docs/icons folder02 solid.rounded (folder-open-icon.ts had an odd badge - verified by rendering)
-    | cargo: 301/0 + Y:/tmp/w49-target desktop 104/0 (2 new wiring tests: component purity + picker tokens) = 405/0
-    | CDP smoke (Y:/tmp/w49_cdp.py, 11 states): menu from rail button (search focused, sections, cap 5 of 6 seeded), filter collapse, keyboard nav clamp, open flow invalid->inline error / valid->opens + rail enables, create flow lock-exists error / success becomes current, recent click switches, escape/backdrop close; 0 console errors; screenshots Y:/tmp/w49-shots/ verified
+    | cargo: 301/0 + *** desktop 104/0 (2 new wiring tests: component purity + picker tokens) = 405/0
+    | CDP smoke (***, 11 states): menu from rail button (search focused, sections, cap 5 of 6 seeded), filter collapse, keyboard nav clamp, open flow invalid->inline error / valid->opens + rail enables, create flow lock-exists error / success becomes current, recent click switches, escape/backdrop close; 0 console errors; screenshots *** verified
     | deviations: folder02 as folder-open source; manifests/icons.ts not regenerated (W-48 precedent); smoke seeds registry post-boot (startup auto-opens most-recent otherwise)
     | rework: search-input.css component (icon inside-left 10px, padding-left 32px) used by the menu; typography unified (headers xs small-caps, badge inherits sm, zero xxs); panel 520px / 60vh; recents header icon removed; avatar tiles 32px; paddings normalized (rows 6px, form hint 12px bottom)
     | rework: Close current project action (cancel icon, only when a project is open, grove_project_close + project-changed, returns to no-project state); forms gain browse button -> grove_pick_directory via tauri-plugin-dialog 2.7.2 (blocking_pick_folder on main thread; cancel -> null leaves field)
-    | cargo: 301/0 + Y:/tmp/w49r-target desktop 108/0 (1 new directory_picker_wiring test; wiring tests updated) = 409/0; Cargo.lock +4 packages (tauri-plugin-dialog, tauri-plugin, tauri-plugin-fs, rfd); comments stripped from all touched files
-    | CDP smoke (Y:/tmp/w49r_cdp.py): inside-icon field measured, 32px tiles, no header icons, compact size, browse visible only in forms, stubbed fill + cancel, Close flow no-project -> project -> close -> no-project; 0 console errors; screenshots Y:/tmp/w49r-shots/ (5) verified
+    | cargo: 301/0 + *** desktop 108/0 (1 new directory_picker_wiring test; wiring tests updated) = 409/0; Cargo.lock +4 packages (tauri-plugin-dialog, tauri-plugin, tauri-plugin-fs, rfd); comments stripped from all touched files
+    | CDP smoke (***): inside-icon field measured, 32px tiles, no header icons, compact size, browse visible only in forms, stubbed fill + cancel, Close flow no-project -> project -> close -> no-project; 0 console errors; screenshots *** (5) verified
     | deviations: avatar svg 28px inside the 32px tile (preserves the 2px frame); live dialog not automated (blocking native modal; contract pinned by wiring test, fill verified via stub); one real dialog briefly opened during smoke development and returned a valid path (incidental end-to-end proof)
   why:
     | G-13 (+1 of 6): user spec - command-menu-style project picker with actions and recent projects (max 5), no mac shortcuts
@@ -5875,13 +5996,13 @@ w W-50 type=feature status=done cynefin=complicated t_created=2026-08-02T17:10:2
   evidence:
     | avatar.js: ported boring-avatars utilities.ts (hashCode, getDigit, getBoolean, getUnit, getRandomColor, getContrast with credit comment); recursive tree in 64x64 viewBox (seeded tilt, 2-3 levels, 2-4 children, length decay 0.62-0.78), bbox-normalized bottom-anchored, stroke floor 1.5px at 24px; palette from 7 design-system hue families (deep tile + light tree tones, YIQ clash guard); no Math.random (asserted)
     | integration: main.js renderProjectAvatar on refreshProjectState (project-changed + boot), rootless restores tree.svg tile; picker recents pass per-name svg into the data-avatar slot (command-menu renders string avatars, stays project-agnostic)
-    | cargo: 301/0 + Y:/tmp/w50-target desktop 105/0 (1 new wiring/purity test) = 406/0
-    | determinism: node check 12/12 names byte-identical across calls, all unique, 6 tile + 7 tree tones; CDP (Y:/tmp/w50_cdp.py): rail svg exactly 24x24, byte-identical across reload AND full process restart, per-entry recents avatars == rail for same project, 12-name matrix all unique; 0 console errors; screenshots Y:/tmp/w50-shots/ (8) verified incl. 4x zoom legibility
+    | cargo: 301/0 + *** desktop 105/0 (1 new wiring/purity test) = 406/0
+    | determinism: node check 12/12 names byte-identical across calls, all unique, 6 tile + 7 tree tones; CDP (***): rail svg exactly 24x24, byte-identical across reload AND full process restart, per-entry recents avatars == rail for same project, 12-name matrix all unique; 0 console errors; screenshots *** (8) verified incl. 4x zoom legibility
     | deviations: ported from src/lib/utilities.ts (brief's utils.js URL 404s); smoke reaches rootless via grove_project_close (startup auto-opens most-recent); flag: core abspath returns backslash paths on Windows - forward-slash entries in projects.toml fall back to basename naming (no product change)
     | rework: avatar.rs in Rust (hash_code/get_digit/get_unit port, Draws salted re-hash cursor, zero new deps); tree = short trunk (6.8w) + 3-5 main branches with guaranteed >=20deg angular separation (tested invariant, monotonic fan cannot cross) + broccoli crown (5-8 blobs per tip + core, silhouette-clipped, r 2.8-4.6, opacity texture, 28% accent); palette 7 design-system families with YIQ >=90 guard; svg size pinned in css (rail 24px, recents 28px) so command output is size-free
     | 12 Rust unit tests (byte-identical repeat, 12/12 unique, family hues, branch separation, blob sizes/count/margins, trunk width, YIQ guard, seed-only scan, ASCII, injection-safe interpolation, markup structure) + rewritten wiring test; js avatar.js deleted; main.js async invoke with race token; picker rows Promise.all with icon fallback
-    | cargo: 301/0 + Y:/tmp/w50r-target desktop 120/0 (108 + 12) = 424/0; cargo check 0 warnings
-    | CDP smoke (Y:/tmp/w50r_cdp.py): rail exactly 24x24, byte-identical across reload AND full restart, recents rows svg == rail svg for same project, 12-name contact sheet + 4x zoom confirm clean trunk / separated fan / textured crown; 0 console errors; screenshots Y:/tmp/w50r-shots/ (7) verified
+    | cargo: 301/0 + *** desktop 120/0 (108 + 12) = 424/0; cargo check 0 warnings
+    | CDP smoke (***): rail exactly 24x24, byte-identical across reload AND full restart, recents rows svg == rail svg for same project, 12-name contact sheet + 4x zoom confirm clean trunk / separated fan / textured crown; 0 console errors; screenshots *** (7) verified
     | deviations: grove_project_avatar(name)->String carries no size attrs (sizes in css); blob centers clamped y<=51 for trunk readability; second-resolution registry tie avoided via 1.3s create spacing in the smoke
   why:
     | G-13 (+1 of 6): user spec - per-project random tree avatars (colors, shape, branch count) in boring-avatars style, readable at 24px
@@ -5910,12 +6031,12 @@ w W-51 type=feature status=done cynefin=complicated t_created=2026-08-02T17:10:3
     | client-rendered debug route chosen (zero production markup leak by construction: debug.js dynamically imported only in the dev branch, no template, no 'Debug' string server-side; production hits the standard ROUTES fallback); grove_session_present command added (presence bool, never the token)
     | Ctrl+Shift+P listener appEnv-gated at event time + route render time, preventDefault only when handled, open guards (menu/modal already open); palette sections: Development actions > Debug view (bug icon from existing pipeline)
     | debug view v1 diagnostics: appEnv, project name/path, session presence badge, registry recents count, status metrics rows (cards/tables in app style, values escaped)
-    | cargo: 301/0 + Y:/tmp/w51-target desktop 107/0 (2 new: wiring test + session presence) = 408/0
-    | CDP smoke (Y:/tmp/w51_cdp.py): real Ctrl+Shift+P opens palette (no duplicate on re-dispatch), Enter renders debug view with correct diagnostics vs grove_status_metrics payload; appEnv forced to production -> palette inert + debug route falls back to overview with no 'Debug' string; 0 console errors; screenshots Y:/tmp/w51-shots/ (5) verified
+    | cargo: 301/0 + *** desktop 107/0 (2 new: wiring test + session presence) = 408/0
+    | CDP smoke (***): real Ctrl+Shift+P opens palette (no duplicate on re-dispatch), Enter renders debug view with correct diagnostics vs grove_status_metrics payload; appEnv forced to production -> palette inert + debug route falls back to overview with no 'Debug' string; 0 console errors; screenshots *** (5) verified
     | deviations: production route fallback driven via the real project-changed re-render path (loadView is module-scoped); seed uses full fixture lock + repair --confirm (minimal locks fail parse)
     | rework: standalone dev palette removed (openDevPalette/devMenu deleted); initCommandPalette opens the unified project picker on Ctrl+Shift+P in every environment (AC line corrected via rm 7 + replacement: picker is a production feature); Development actions section lives in project-picker.js directly after Actions, rendered only when appEnv === development; Debug view action navigates via opts.navigate passed from main.js
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w50r-target desktop 120/0 = 421/0; dev_debug_tooling_wiring rewritten (single listener, unified open call, section order assertion, no openDevPalette/devMenu)
-    | CDP smoke (Y:/tmp/w51r_cdp.py, port 9227 after zombie cleanup): Ctrl+Shift+P opens unified menu (preventDefault ok) with [Actions, Development actions] order, Debug view activates the debug view; production emulation -> menu still opens, Development actions hidden; 0 console errors; screenshots Y:/tmp/w51r-shots/ (3) verified; smoke script bugs fixed (items slice too small, fresh-registry recents expectation)
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 120/0 = 421/0; dev_debug_tooling_wiring rewritten (single listener, unified open call, section order assertion, no openDevPalette/devMenu)
+    | CDP smoke (***, port 9227 after zombie cleanup): Ctrl+Shift+P opens unified menu (preventDefault ok) with [Actions, Development actions] order, Debug view activates the debug view; production emulation -> menu still opens, Development actions hidden; 0 console errors; screenshots *** (3) verified; smoke script bugs fixed (items slice too small, fresh-registry recents expectation)
   why:
     | G-13 (+1 of 6): user spec - dev-only command menu on Ctrl+Shift+P with Development actions > Debug view for debug scenarios
 
@@ -5929,7 +6050,7 @@ w W-52 type=bug status=done cynefin=clear t_created=2026-08-02T17:38:33Z t_updat
   hypothesis:
     | the user's pre-commit pass changed markup the assertions pin (icon sizing, area card sections, empty-state markup, filter-tab markup); updating expectations restores green
   repro:
-    | CARGO_TARGET_DIR=Y:/tmp/w47-target cargo test -p grove-desktop --test views: 6 failed - e.g. icon_helper_inlines_svg_with_size expects width="32" in the inlined ghost svg which HEAD no longer produces; the same 6 fail on pristine HEAD
+    | CARGO_TARGET_DIR=*** cargo test -p grove-desktop --test views: 6 failed - e.g. icon_helper_inlines_svg_with_size expects width="32" in the inlined ghost svg which HEAD no longer produces; the same 6 fail on pristine HEAD
   evidence_strategy:
     | cargo test numbers before (6 failed) and after (0 failed)
     | list of every assertion rewritten and the HEAD change it tracks
@@ -5938,7 +6059,7 @@ w W-52 type=bug status=done cynefin=clear t_created=2026-08-02T17:38:33Z t_updat
   evidence:
     | 6 failures mapped to HEAD 121aea3: compact empty-state icon 20->32 (empty-state.hbs:3; 3 tests), full empty-state icon 32->48 (empty-state.hbs:5; icon_helper test), goal-row note gained word-spacing-tight (areas.hbs:33), work-row badges gained capitalize (work.hbs:38 + badge partial id-from-context)
     | sweep done: all width=/height=/badge/overview-row-note/empty-state pins in tests updated; looser passing tests untouched
-    | cargo: workspace --exclude grove-desktop 301/0 + C:/tmp-w52... Y:/tmp/w52-target desktop 100/0 (94 + 6 repaired; 12 W-47 projects tests still pass) = 401/0; grove check ok; diff confined to tests/views.rs
+    | cargo: workspace --exclude grove-desktop 301/0 + *** ... *** desktop 100/0 (94 + 6 repaired; 12 W-47 projects tests still pass) = 401/0; grove check ok; diff confined to tests/views.rs
     | genuine defects: none - HEAD rendering self-consistent
   why:
     | G-13 (+1 of 6): the committed HEAD is the source of truth; the suite must be green before W-48..W-51 build on top
@@ -5963,8 +6084,8 @@ w W-53 type=bug status=done cynefin=clear t_created=2026-08-02T22:42:08Z t_updat
   evidence:
     | root cause: .side-rail-action { margin-top: auto } anchored the bottom group through the add-node li; display:none removed the spacer; fix: add-node hidden via .side-rail-action-hidden { visibility: hidden } (layout preserved, non-interactive), status bar keeps display:none
     | disabled tooltips: .side-rail-item.disabled .tooltip-bubble { display: none } in views.css (loaded after tooltip.css, wins on equal specificity); css-driven rail tooltips (tooltip-right is excluded from the js float path)
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w53-target desktop 120/0 = 421/0
-    | CDP smoke (Y:/tmp/w53_cdp.py): project button bottomGap 8px identical in rootless and project-open states (top 712 both); disabled goals tooltip display none; project button tooltip display flex; 0 console errors; screenshots Y:/tmp/w53-shots/ verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 120/0 = 421/0
+    | CDP smoke (***): project button bottomGap 8px identical in rootless and project-open states (top 712 both); disabled goals tooltip display none; project button tooltip display flex; 0 console errors; screenshots *** verified
   why:
     | G-13 (+1 of 9): user report - project button drifted up; disabled buttons must not show tooltips
 
@@ -5987,8 +6108,8 @@ w W-54 type=feature status=done cynefin=complicated t_created=2026-08-02T22:42:2
   evidence:
     | generator rebuilt on the tree.svg grammar: centered trunk (anchored y=59, bare trunk below lowest boughs) + 3 tiers of symmetric quadratic bough pairs (crotches 36/22.5/12.5, base half-widths 18.5/15.5/12.5 at tree.svg's 0.38 ratio, tips sag like the real icon); seeded trunk width 5.6-7.2, per-tier length factor 0.8-1.2 (41 buckets), per-tier width 4.2-5.6 with per-side jitter clamped [4.0, 6.0]; broccoli removed; palette/YIQ/seed machinery kept
     | 13 Rust tests replacing the 12 old (pine structure, mirrored pairs, 7 paths/6 Q curves, per-tier length bounds + >=8 distinct lengths, stroke mins >= 4 units, tier bands untangled, bare trunk >= 2, YIQ guard, seed-only, ASCII, injection-safe, markup); wiring test updated for full-bleed (32px svg + :has(svg) bleed rule)
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w54-target desktop 121/0 = 422/0
-    | CDP smoke (Y:/tmp/w54_cdp.py): rail svg exactly 24x24, recents svg exactly 32x32 with dx=dy=0 (edge-to-edge), byte-identical across reload AND restart, 0 console errors; screenshots Y:/tmp/w54-shots/ (7) verified - contact sheet shows varied thickness/length at 24px, 4x zoom confirms the pine look
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 121/0 = 422/0
+    | CDP smoke (***): rail svg exactly 24x24, recents svg exactly 32x32 with dx=dy=0 (edge-to-edge), byte-identical across reload AND restart, 0 console errors; screenshots *** (7) verified - contact sheet shows varied thickness/length at 24px, 4x zoom confirms the pine look
     | deviations: bough tips sag downward like the real tree.svg (brief said outward/up; mirrored the actual icon grammar; SAG_RATIO one-liner if upturned is preferred)
   why:
     | G-13 (+1 of 9): user decision - the broccoli crowns look worse; go back to the original proposal: tree.svg-based avatars with random branch thickness and length
@@ -6007,8 +6128,8 @@ w W-55 type=feature status=done cynefin=clear t_created=2026-08-02T22:42:48Z t_u
     | grove check ok; git status confirms changes confined to packages/desktop
     | explicit list of deviations
   evidence:
-    | panel reduced: width 520 -> 460px, max-height 60vh -> min(60vh, 480px); wiring assertion updated; CDP measurement w=460 maxH=456px at 760px viewport, sections [Actions, Development actions] fully rendered, 0 console errors; screenshot Y:/tmp/w55-shots/menu.png verified
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w55-target desktop 121/0 = 422/0; grove check ok; changes confined to packages/desktop (command-menu.css, tests/views.rs)
+    | panel reduced: width 520 -> 460px, max-height 60vh -> min(60vh, 480px); wiring assertion updated; CDP measurement w=460 maxH=456px at 760px viewport, sections [Actions, Development actions] fully rendered, 0 console errors; screenshot *** verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 121/0 = 422/0; grove check ok; changes confined to packages/desktop (command-menu.css, tests/views.rs)
   why:
     | G-13 (+1 of 9): user review - the menu still feels slightly too big versus the reference
 
@@ -6032,8 +6153,8 @@ w W-56 type=bug status=done cynefin=clear t_created=2026-08-03T01:19:14Z t_updat
   evidence:
     | bento restructured: column wrappers removed, cards placed content/work (row 1) and goals/discovery (row 2) in one grid - row height = max of the pair via grid stretch; goals/discovery lists capped (max-height 300px, overflow-y auto, thin scrollbar); fragment test updated (order assertion + no overview-col)
     | themes: works tables wrapped in .table-scroll (max-height 360px, overflow-y auto); .theme-works-table thead th position static (full-page tables keep sticky thead); tests assert scroll container x2 + css pins
-    | cargo: workspace --exclude grove-desktop 301/0 + Y:/tmp/w56-target desktop 121/0 = 422/0 (incl. test re-sync for the user's concurrent side-rail.css edit: rail avatar 28px)
-    | CDP smoke (Y:/tmp/w56_cdp.py, fixture Y:/tmp/w56-lock with 20 goals/20 works): row 1 184/184, row 2 370/370, goals list scrolls 512>300, Unthemed scrolls 773>360 with thead static, 0 console errors; screenshots Y:/tmp/w56-shots/ verified
+    | cargo: workspace --exclude grove-desktop 301/0 + *** desktop 121/0 = 422/0 (incl. test re-sync for the user's concurrent side-rail.css edit: rail avatar 28px)
+    | CDP smoke (***, fixture *** with 20 goals/20 works): row 1 184/184, row 2 370/370, goals list scrolls 512>300, Unthemed scrolls 773>360 with thead static, 0 console errors; screenshots *** verified
     | deviations: discovery list scroll unverified on this fixture (no discoveries - empty-state); one smoke retry needed (zombie process held the port; killed own leftover w56 smoke binary)
   why:
     | G-13 (+1 of 10): user report - overview cards misaligned in pairs and lists unbounded; themes Unthemed needs the same treatment
@@ -6051,7 +6172,7 @@ w W-57 type=feature status=done cynefin=complicated t_created=2026-08-03T23:50:4
     | visual check of the status bar in the running app
   evidence:
     | status bar: Lock size field added before Updated (index.html, main.js STATUS_METRIC_IDS); lock_size_label formats B/KB/MB with n/a fallback; grove_status_metrics passes metadata len; tests: lock_size_label cases + status_bar_model lock assertions
-    | CDP smoke (Y:/tmp/g14_cdp.py): status bar renders 'Lock size: 1.2 KB' before 'Updated: 12m ago'; screenshot Y:/tmp/g14-shots/01-overview.png; 0 console errors
+    | CDP smoke (***): status bar renders 'Lock size: 1.2 KB' before 'Updated: 12m ago'; screenshot ***; 0 console errors
 
 w W-58 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:17Z t_updated=2026-08-04T14:43:41Z "Rewrite view subtitles to short neutral descriptions"
   goals: G-14
@@ -6078,7 +6199,7 @@ w W-59 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:1
     | visual check of the modal across several kinds; no logic to unit-test
   evidence:
     | add-node modal body is now a flex column with gap var(--wv-space-2); .add-kind-fields margin-top removed so all fields share one rhythm
-    | CDP smoke: measured bodyGaps [8,8] and sectionGaps [8,8,8,8] (uniform var(--wv-space-2)); screenshot Y:/tmp/g14-shots/02-add-node.png
+    | CDP smoke: measured bodyGaps [8,8] and sectionGaps [8,8,8,8] (uniform var(--wv-space-2)); screenshot ***
 
 w W-60 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:18Z t_updated=2026-08-04T14:43:41Z "Project picker: remove-from-recent action per entry"
   goals: G-14
@@ -6107,7 +6228,7 @@ w W-61 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:1
     | picker shows a single entry for a previously duplicated path
   evidence:
     | list() normalizes stored paths via abspath and merges duplicates (newest last_opened, oldest created), persisting the healed registry; cargo test list_normalizes_and_merges_duplicate_paths
-    | live heal verified in smoke: the real registry duplicate Y:/Projects/grove vs Y:/Projects/grove/ (trailing slash, empty name) merged into one entry; picker shows a single grove row
+    | live heal verified in smoke: the real registry duplicate *** (trailing slash, empty name) merged into one entry; picker shows a single grove row
 
 w W-62 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:18Z t_updated=2026-08-04T14:43:41Z "Improve graph-info-meta content layout"
   goals: G-14
@@ -6120,7 +6241,7 @@ w W-62 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:1
     | CDP smoke: click nodes of several kinds, screenshot the info card, 0 console errors
   evidence:
     | graph info card meta is now structured badges: kind label (Work/Goal/...), status with the same variant mapping as status_variant (JS mirror), wtype chip, archived warning chip; hbs p -> div.graph-info-meta with flex wrap
-    | CDP smoke: clicked G-01 via CDP Input at its label point; info card rendered 'Goal' + 'Unverified' (warning) badges; screenshot Y:/tmp/g14-shots/03-graph-info.png; 0 console errors
+    | CDP smoke: clicked G-01 via CDP Input at its label point; info card rendered 'Goal' + 'Unverified' (warning) badges; screenshot ***; 0 console errors
 
 w W-63 type=feature status=done cynefin=complicated t_created=2026-08-04T12:57:56Z t_updated=2026-08-04T14:43:41Z "Rewrite view subtitles in VS Code style: static, neutral, no section lists"
   goals: G-14
@@ -6240,7 +6361,7 @@ w W-71 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:0
   evidence_strategy:
     | test vectors run on ubuntu/macos/windows(Git Bash) CI legs; interop result appended to plan §7
   evidence:
-    | bin/sign.sh + bin/verify.sh: RSA-2048/PSS (saltlen=digest), base64url no-pad detached sigs. tests/crypto/test-sign.sh: 5/5 vectors pass (known-good, base64url alphabet, tampered, wrong-key, truncation) on OpenSSL 3.5.4 (Git Bash). LibreSSL 3.3.6 (macOS 15 flavor) built from source in Y:/tmp/w71-libressl: full suite 5/5 under LibreSSL; cross-interop OK both directions (openssl-sign->libressl-verify, libressl-sign->openssl-verify). Plan updated: final flags recorded in section 4.2, open question 7.1 marked resolved (no PKCS1 v1.5 fallback needed). cargo test --workspace --exclude grove-desktop green; grove check ok.
+    | bin/sign.sh + bin/verify.sh: RSA-2048/PSS (saltlen=digest), base64url no-pad detached sigs. tests/crypto/test-sign.sh: 5/5 vectors pass (known-good, base64url alphabet, tampered, wrong-key, truncation) on OpenSSL 3.5.4 (Git Bash). LibreSSL 3.3.6 (macOS 15 flavor) built from source in ***: full suite 5/5 under LibreSSL; cross-interop OK both directions (openssl-sign->libressl-verify, libressl-sign->openssl-verify). Plan updated: final flags recorded in section 4.2, open question 7.1 marked resolved (no PKCS1 v1.5 fallback needed). cargo test --workspace --exclude grove-desktop green; grove check ok.
 
 w W-72 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:08Z t_updated=2026-08-08T18:33:05Z "Key-generation runbook written, then executed; public key committed, secret in release env"
   goals: G-16
@@ -6252,7 +6373,7 @@ w W-72 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:0
   evidence_strategy:
     | runbook exists and matches what was executed; public key committed; secret presence confirmed without revealing it
   evidence:
-    | docs/security/runbooks/key-generation.md written in the reference style (Prerequisites/Steps/Rollback + execution log). Executed by the maintainer with a self-regenerated pair: public half committed at docs/security/artifacts/public-keys/grove-manifest-2026-08.pem, fingerprint 72d7aabe9c2ffcb4 matches the execution log (steps 1-8 done) and the GROVE_TRUSTED_KEYS heredoc embedded in install.sh (synced and byte-verified). Secret GROVE_MANIFEST_SIGNING_KEY confirmed present in the release environment via API (name only). Offline backup recorded by the maintainer. Earlier staged copy in Y:/tmp/w72-keys (from the abandoned first pair) shredded.
+    | docs/security/runbooks/key-generation.md written in the reference style (Prerequisites/Steps/Rollback + execution log). Executed by the maintainer with a self-regenerated pair: public half committed at docs/security/artifacts/public-keys/grove-manifest-2026-08.pem, fingerprint 72d7aabe9c2ffcb4 matches the execution log (steps 1-8 done) and the GROVE_TRUSTED_KEYS heredoc embedded in install.sh (synced and byte-verified). Secret GROVE_MANIFEST_SIGNING_KEY confirmed present in the release environment via API (name only). Offline backup recorded by the maintainer. Earlier staged copy in *** (from the abandoned first pair) shredded.
 
 w W-73 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:08Z t_updated=2026-08-08T18:33:05Z "bin/manifest.sh generating the stable flat manifest with golden tests"
   goals: G-16
@@ -6278,7 +6399,7 @@ w W-74 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:0
   evidence_strategy:
     | matrix CI suite green; README reviewed; egress check result recorded into compliance.md input
   evidence:
-    | install.sh (repo root, pure bash + openssl + curl): verify-then-parse RSA-PSS against embedded release key grove-manifest-2026-08 (keypair generated, private half staged in Y:/tmp/w72-keys 0700 for the manual batch, public half committed to docs/security/artifacts/public-keys/), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE, host allowlist pinned to the release origin, sha256+size checks, installs grove + grove-mcp into ~/.local/grove/bin, --channel/--version/--only/--prefix, GROVE_ARTIFACT_URL break-glass with loud warning, GROVE_FETCH_ROOT/GROVE_TRUSTED_KEY_FILE test hooks, --self-test 6/6. Design fix: all artifacts .tar.gz incl. windows (zip dropped - no unzip on Git Bash; plan 4.1 to be updated). tests/install/test-install.sh 16/16 (happy path, --only, tampered+message, expired+message, rollback, wrong host, hash/size mismatch, break-glass x3, self-test). shell-tests.yml matrix ubuntu/macos/windows with shell:bash, checkout pinned 11bd719. README Install rewritten (one-liner, verify-then-run, options, platform notes, manual path, source install keeps Julia). Egress assertion: cargo tree grove-core (20 deps) and grove-mcp (22 deps) contain zero network crates (no reqwest/hyper/tokio/ureq/curl/tls/websocket/tcp) - binaries have no egress capability, recorded for compliance.md. All suites green locally; CI legs run after push (manual batch). grove check ok.
+    | install.sh (repo root, pure bash + openssl + curl): verify-then-parse RSA-PSS against embedded release key grove-manifest-2026-08 (keypair generated, private half staged in *** 0700 for the manual batch, public half committed to docs/security/artifacts/public-keys/), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE, host allowlist pinned to the release origin, sha256+size checks, installs grove + grove-mcp into ~/.local/grove/bin, --channel/--version/--only/--prefix, GROVE_ARTIFACT_URL break-glass with loud warning, GROVE_FETCH_ROOT/GROVE_TRUSTED_KEY_FILE test hooks, --self-test 6/6. Design fix: all artifacts .tar.gz incl. windows (zip dropped - no unzip on Git Bash; plan 4.1 to be updated). tests/install/test-install.sh 16/16 (happy path, --only, tampered+message, expired+message, rollback, wrong host, hash/size mismatch, break-glass x3, self-test). shell-tests.yml matrix ubuntu/macos/windows with shell:bash, checkout pinned 11bd719. README Install rewritten (one-liner, verify-then-run, options, platform notes, manual path, source install keeps Julia). Egress assertion: cargo tree grove-core (20 deps) and grove-mcp (22 deps) contain zero network crates (no reqwest/hyper/tokio/ureq/curl/tls/websocket/tcp) - binaries have no egress capability, recorded for compliance.md. All suites green locally; CI legs run after push (manual batch). grove check ok.
 
 w W-75 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:59Z t_updated=2026-08-08T18:33:05Z "GitHub hardening settings + coverage.yml SHA-pins + Rust/desktop PR CI"
   goals: G-16
@@ -7142,11 +7263,11 @@ b B-10 status=testing cynefin=clear t_created=2026-09-17T13:05:37Z t_updated=202
 
 b B-11 status=validated cynefin=complicated t_created=2026-09-17T13:05:37Z t_updated=2026-10-22T20:14:47Z "cargo embeds docs/skills from outside the crate"
   vm:
-    | Compile spike: include_str! with a ../../docs path, then check the string lands in the binary.
+    | Compile spike: include_str! with a docs path, then check the string lands in the binary.
   threshold:
     | The build succeeds and page text is present in the artifact.
   result:
-    | Compile spike green: include_str! from ../../../docs/skills/SKILL.md and references/rules.md builds and the page text is present in the test binary (1 passed).
+    | Compile spike green: include_str! from docs/skills/SKILL.md and references/rules.md builds and the page text is present in the test binary (1 passed).
 
 t T-02 status=open t_created=2026-07-28T02:40:22Z t_updated=2026-08-05T18:45:04Z "Desktop UI coherence"
 

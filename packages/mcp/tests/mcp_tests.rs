@@ -555,6 +555,15 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         serde_json::json!(["work", "conjuncts", "ready"])
     );
     assert!(dor_data["properties"].get("dor").is_none());
+    let projects_data = &find("projects")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(projects_data["required"], serde_json::json!(["rows"]));
+    assert!(projects_data["properties"].get("projects").is_none());
+    let project_row = &projects_data["properties"]["rows"]["items"];
+    assert_eq!(
+        project_row["required"],
+        serde_json::json!(["name", "path", "created", "last_opened"])
+    );
+    assert_eq!(project_row["additionalProperties"], false);
     let show = find("show");
     assert_eq!(show["annotations"]["readOnlyHint"], true);
     assert_eq!(show["annotations"]["idempotentHint"], true);
@@ -606,6 +615,46 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
     assert_eq!(
         packet["inputSchema"]["properties"]["cone_max"]["type"],
         "integer"
+    );
+}
+
+#[test]
+fn projects_returns_rows_through_mcp() {
+    let _lock = ENV_LOCK.lock().unwrap_or_else(|error| error.into_inner());
+    let fixture = fixture("projects");
+    std::fs::write(
+        fixture._home.join("projects.toml"),
+        "[[projects]]\nname = \"first\"\npath = \"/first\"\ncreated = \"2031-01-01T00:00:00Z\"\nlast_opened = \"2031-01-02T00:00:00Z\"\n\n[[projects]]\nname = \"second\"\npath = \"/second\"\ncreated = \"2031-01-03T00:00:00Z\"\nlast_opened = \"2031-01-04T00:00:00Z\"\n",
+    )
+    .unwrap();
+    let mut server = server(&fixture.root);
+    handshake(&mut server);
+
+    let response = call(&mut server, 10, "projects", serde_json::json!({}));
+    let data = &response["result"]["structuredContent"]["data"];
+    assert_eq!(
+        data,
+        &serde_json::json!({
+            "rows": [
+                {
+                    "name": "first",
+                    "path": "/first",
+                    "created": "2031-01-01T00:00:00Z",
+                    "last_opened": "2031-01-02T00:00:00Z"
+                },
+                {
+                    "name": "second",
+                    "path": "/second",
+                    "created": "2031-01-03T00:00:00Z",
+                    "last_opened": "2031-01-04T00:00:00Z"
+                }
+            ]
+        })
+    );
+    assert!(data.get("projects").is_none());
+    assert_eq!(
+        response["result"]["content"][0]["text"],
+        "Rows:\n    -\n        Name: first\n        Path: /first\n        Created: 2031-01-01T00:00:00Z\n        Last opened: 2031-01-02T00:00:00Z\n    -\n        Name: second\n        Path: /second\n        Created: 2031-01-03T00:00:00Z\n        Last opened: 2031-01-04T00:00:00Z\n"
     );
 }
 

@@ -636,6 +636,11 @@ fn tool_output_schema_json(command: &str) -> String {
             r#""required":["label","ok","detail"],"additionalProperties":false}},"ready":{"type":"boolean"}},"#,
             r#""required":["work","conjuncts","ready"],"additionalProperties":false}"#,
         ),
+        "projects" => concat!(
+            r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
+            r#""properties":{"name":{"type":"string"},"path":{"type":"string"},"created":{"type":"string"},"last_opened":{"type":"string"}},"#,
+            r#""required":["name","path","created","last_opened"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
+        ),
         _ => r#"{"type":"object"}"#,
     };
     format!(

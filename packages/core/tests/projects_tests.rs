@@ -488,7 +488,7 @@ fn malformed_registry_warning() {
     let ctx = CliCtx::new(dir.to_string_lossy().into_owned());
     let r = cmd_projects(&ctx, &[], &[]);
     assert_eq!(r.code, 0);
-    assert!(r.out.contains("Projects: []\n"));
+    assert!(r.out.contains("Rows: []\n"));
     assert!(r.out.contains(&format!("Text: {}", want_diag.text)));
     assert_eq!(r.err_rendered(false), "");
     let jctx = CliCtx {
@@ -501,7 +501,8 @@ fn malformed_registry_warning() {
     assert_eq!(r.code, 0);
     let value: serde_json::Value = serde_json::from_str(&r.out).unwrap();
     assert_eq!(value["command"], "projects");
-    assert_eq!(value["data"]["projects"], serde_json::json!([]));
+    assert_eq!(value["data"]["rows"], serde_json::json!([]));
+    assert!(value["data"].get("projects").is_none());
     assert_eq!(value["diagnostics"][0]["text"], want_diag.text);
     assert_eq!(r.err_rendered(false), "");
     let root = dir.join("main");

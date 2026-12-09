@@ -1858,7 +1858,7 @@ function cmd_projects(ctx::CliCtx, pos, kw)
         "last_opened" => CommandString(e.last_opened),
     ]) for e in reg]
     CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
-        "projects" => CommandList(entries),
+        "rows" => CommandList(entries),
     ])
     EXIT_OK
 end
@@ -2041,7 +2041,7 @@ Canonical read data:
   check {ok,errors}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants}; ready {rows}; next/packet {structured packet[,cone]}
   deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,ready}; ready {rows}; triage {rows}
   show {record}; list {kind,rows,filter_*}; log {limit,rows,id_filter}; gate {baseline,tw_now,tw_delta,dones,due,...}
-  stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {projects}
+  stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {rows}
   Default output is NestedText data; --json emits the versioned command result envelope.
 """
 

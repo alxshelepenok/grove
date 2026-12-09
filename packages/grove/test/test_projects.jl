@@ -137,10 +137,12 @@ end
             @test rc == 0
             payload = JSON.parse(txt)
             @test payload["command"] == "projects"
-            @test length(payload["data"]["projects"]) == 2
-            row = payload["data"]["projects"][
-                findfirst(r -> r["name"] == "proj", payload["data"]["projects"])
+            @test Set(keys(payload["data"])) == Set(["rows"])
+            @test length(payload["data"]["rows"]) == 2
+            row = payload["data"]["rows"][
+                findfirst(r -> r["name"] == "proj", payload["data"]["rows"])
             ]
+            @test Set(keys(row)) == Set(["name", "path", "created", "last_opened"])
             @test row["path"] == abspath(p1)
             @test row["created"] == "1999-01-01T00:00:00Z"
             @test haskey(row, "last_opened")
@@ -164,6 +166,13 @@ end
             end
             @test rc == 0
             @test occursin("Severity: warning", err)
+            rc, txt = cd(gh) do
+                projects_capture(["projects", "--json"])
+            end
+            @test rc == 0
+            payload = JSON.parse(txt)
+            @test payload["data"] == Dict("rows" => Any[])
+            @test payload["diagnostics"][1]["severity"] == "warning"
             rc, err = projects_capture(["list", "y", "--root=$tmp"]; stderr_too=true)
             @test rc == 0
             @test occursin("warning", err)

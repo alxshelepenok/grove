@@ -1055,7 +1055,7 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `validate`       | `validators:[{name,status,details}]`.                                                                            |
 | `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
 | `diff`           | `since`, `semantic_change`, `nodes` with typed path `changes`, `edges`.                                          |
-| `projects`       | `projects`.                                                                                                      |
+| `projects`       | `rows:[{name,path,created,last_opened}]`.                                                                        |
 | `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |
 | `promote`        | `id`, `origin_project`, `origin_id`.                                                                             |
 

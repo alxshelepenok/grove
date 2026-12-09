@@ -372,7 +372,7 @@ pub fn cmd_projects(
         })
         .collect();
     r.data = Some(Box::new(CommandValue::dictionary(vec![(
-        "projects".to_string(),
+        "rows".to_string(),
         CommandValue::List(entries),
     )])));
     complete_op_result("projects", ctx.json(), r)
