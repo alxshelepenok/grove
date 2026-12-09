@@ -555,6 +555,49 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         );
     }
     let find = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap().clone();
+    let legacy_phrases = [
+        "markdown",
+        "tab-separated",
+        "plain text",
+        "table",
+        "worksheet",
+        "one line",
+        "per line",
+        "nothing is printed",
+        "no output",
+    ];
+    for tool in tools {
+        let description = tool["description"].as_str().unwrap();
+        let normalized = description.to_ascii_lowercase();
+        assert!(
+            description.contains("canonical NestedText"),
+            "{}: description does not identify canonical text content",
+            tool["name"]
+        );
+        for phrase in legacy_phrases {
+            assert!(
+                !normalized.contains(phrase),
+                "{}: description contains legacy presentation phrase {phrase:?}",
+                tool["name"]
+            );
+        }
+    }
+    assert_eq!(
+        find("ready")["description"],
+        "List work items in status ready, critical-path first. Canonical data contains rows with id, title and critical; text content is canonical NestedText. Use this for the whole queue; use next when you want a single recommendation, or packet for one item's full context."
+    );
+    assert_eq!(
+        find("packet")["description"],
+        "Fetch the full execution context for one work item. Canonical data contains work, goals, fitness, rationale, reproduction, hypothesis, exit and acceptance criteria, evidence strategy, plan, evidence, linked decisions, dependencies and readiness; text content is canonical NestedText. Fetch this before starting or resuming any work item; next returns the same context only for its single proposal, and show returns the node record without execution context. cone=true adds multi-hop structural context over blocks edges (cone-depth default 4, cone-max default 50 nodes); deps returns just the blocker ids. An unknown id fails with `not found` (exit 5)."
+    );
+    assert_eq!(
+        find("list")["description"],
+        "List nodes filtered by required kind (g, w, d, q, b, t, y or a). Canonical data contains kind and rows with id, status, title and optional cynefin, plus applied filters; text content is canonical NestedText. Optional status and cynefin filters (cynefin = the clear/complicated/complex/chaotic complexity class) narrow the set. show returns one record in full; status summarises the whole project."
+    );
+    assert_eq!(
+        find("status")["description"],
+        "Summarise the current project. Canonical data contains progress, alignment_triggers and invariants; text content is canonical NestedText. stats is the historical counterpart; check is pass-or-fail on invariants."
+    );
     let ready_data = &find("ready")["outputSchema"]["properties"]["data"]["anyOf"][0];
     assert_eq!(ready_data["required"], serde_json::json!(["rows"]));
     assert!(ready_data["properties"].get("items").is_none());

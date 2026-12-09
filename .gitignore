@@ -20,7 +20,8 @@ target
 context.txt
 
 # grove
-.grove/locks/
+.grove/locks
+.grove/journal.log
 
 # lockfiles
 .osv.lock

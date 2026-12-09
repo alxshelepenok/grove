@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:4cac14a65fb5a9081d7c3be373001481591be4bf4f8916457774a4ca959b8397
+# checksum: sha256:059f4972efa14d58a81a9772603db9d543da679f3d4e97930d8b768a668c0bea
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1274,7 +1274,7 @@ w W-261 type=feature status=done cynefin=complicated t_created=2026-12-09T09:50:
   why:
     | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
 
-w W-262 type=refactor status=ready cynefin=clear t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T09:51:49Z "Rewrite MCP descriptions for canonical results"
+w W-262 type=refactor status=done cynefin=clear t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T12:37:51Z "Rewrite MCP descriptions for canonical results"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/mcp.rs, packages/core/tests/mcp_tests.rs, packages/mcp/tests/mcp_tests.rs
@@ -1288,6 +1288,11 @@ w W-262 type=refactor status=ready cynefin=clear t_created=2026-12-09T09:50:26Z 
   evidence_strategy:
     | Audit every tool description rather than only reported lines; classify and replace each presentation-specific claim while preserving behavioral semantics.
     | Pin representative tools/list descriptions, compare non-description metadata before and after, search for legacy phrases, and run all project-wide quality gates.
+  evidence:
+    | AC 1: Audited all 38 MCP ToolSpec descriptions; every description identifies canonical NestedText and the boundary-aware search found no legacy presentation promises.
+    | AC 2: Inspected every presentation-sensitive tool description against canonical result construction; the descriptions identify accurate canonical fields and canonical NestedText.
+    | AC 3: Production MCP changes were confined to description lines, regression suites passed, and `.gitignore` retained its pre-W-262 SHA-256 of `70222140af0283a80b7dd86a07f7ab3a3a325c5e98966ff1a6ce743ec397e70f`.
+    | AC 4: Representative metadata assertions, exhaustive legacy searches, Rust and MCP tests, formatting, lint, coupling analysis, and Grove integrity checks all passed.
   plan:
     | Rewrite presentation-sensitive MCP descriptions around canonical data and NestedText, add metadata regressions, and verify no runtime or schema drift.
   why:

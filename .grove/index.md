@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 74 | validated B 1 · answered Q 6 · accepted D 47 · active Discovery 20 |
-| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
+| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
 
@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 10 | 3 | C: validated B 0 · answered Q 0 · accepted D 6 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 26 | 1 | C: validated B 0 · answered Q 0 · accepted D 21 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
+| A-03 | Rust core | 26 | 0 | C: validated B 0 · answered Q 0 · accepted D 21 · active Discovery 5; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 11 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 4; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -100,7 +100,7 @@
 | W-259 | bug | Prevent Julia validator fixture startup timeouts in CI | G-54 | clear | ⊤ | done |  |
 | W-260 | feature | Rename projects collection to rows | G-53 | clear | ⊤ | done |  |
 | W-261 | feature | Unify command finding collections as details | G-53 | complicated | ⊤ | done |  |
-| W-262 | refactor | Rewrite MCP descriptions for canonical results | G-53 | clear | ⊤ | ready |  |
+| W-262 | refactor | Rewrite MCP descriptions for canonical results | G-53 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -331,7 +331,7 @@ graph TD
   W_259["W-259: Prevent Julia validator fixture startup timeouts in CI"]:::done
   W_260["W-260: Rename projects collection to rows"]:::done
   W_261["W-261: Unify command finding collections as details"]:::done
-  W_262["W-262: Rewrite MCP descriptions for canonical results"]:::ready
+  W_262["W-262: Rewrite MCP descriptions for canonical results"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
