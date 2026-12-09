@@ -363,7 +363,7 @@ fn status_json_match_and_stale_match_julia_ground_truth() {
     );
     assert_eq!(
         r.out,
-        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":false,\"session_detail\":\"  session=tok-abc\",\"options_hint\":\"\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":false,\"session_detail\":\"  session=tok-abc\",\"options_hint\":\"\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"details\":[]}},\"diagnostics\":[]}"
     );
     let r = complete_op_result(
         "status",
@@ -376,7 +376,7 @@ fn status_json_match_and_stale_match_julia_ground_truth() {
     );
     assert_eq!(
         r.out,
-        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":true,\"session_detail\":\"  session=tok-abc  [!= this session]\",\"options_hint\":\"resume, revert, or handoff the claim\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[{\"id\":\"W-01\",\"title\":\"Alpha\",\"session\":\"tok-abc\",\"stale_for_agent\":true,\"session_detail\":\"  session=tok-abc  [!= this session]\",\"options_hint\":\"resume, revert, or handoff the claim\"}],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"details\":[]}},\"diagnostics\":[]}"
     );
 }
 
@@ -459,7 +459,7 @@ fn empty_state_outputs_match_julia_ground_truth() {
     let r = complete_op_result("status", true, cmd_status(&ctxj, &[], &[]));
     assert_eq!(
         r.out,
-        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"findings\":[]}},\"diagnostics\":[]}"
+        "{\"version\":1,\"command\":\"status\",\"exitCode\":0,\"data\":{\"progress\":[],\"alignment_triggers\":[],\"invariants\":{\"ok\":true,\"details\":[]}},\"diagnostics\":[]}"
     );
     let r = complete_op_result("log", true, cmd_log(&ctxj, &[], &[]));
     assert_eq!(r.out, "{\"version\":1,\"command\":\"log\",\"exitCode\":0,\"data\":{\"limit\":200,\"rows\":[]},\"diagnostics\":[]}");
@@ -469,6 +469,52 @@ fn empty_state_outputs_match_julia_ground_truth() {
         cmd_log(&ctxj, &[], &[("limit".to_string(), "-1".to_string())]),
     );
     assert_eq!(r.out, "{\"version\":1,\"command\":\"log\",\"exitCode\":0,\"data\":{\"limit\":-1,\"rows\":[]},\"diagnostics\":[]}");
+}
+
+#[test]
+fn status_invariant_details_keep_nested_string_values() {
+    let mut ctx = empty_ctx("status-invariant-details");
+    let mut state = State::default();
+    for index in 1..=4 {
+        put(
+            &mut state,
+            work(&format!("W-{index:02}"), "feature", "progress", "clear"),
+        );
+    }
+    std::fs::write(ctx.lockpath(), serialize(&state)).unwrap();
+    ctx.json = true;
+
+    let result = complete_op_result("status", true, cmd_status(&ctx, &[], &[]));
+    let envelope = parse_json(&result.out).unwrap();
+    let invariants = envelope
+        .get("data")
+        .and_then(|data| data.get("invariants"))
+        .unwrap();
+    assert_eq!(invariants.as_obj().unwrap().len(), 2);
+    assert!(invariants.get("findings").is_none());
+    assert_eq!(
+        invariants.get("ok").and_then(|value| value.as_bool()),
+        Some(false)
+    );
+    let details = invariants
+        .get("details")
+        .and_then(|value| value.as_arr())
+        .unwrap();
+    let wip_finding = details
+        .iter()
+        .find(|finding| {
+            finding.get("text").and_then(|value| value.as_str())
+                == Some("WIP count exceeds the limit")
+        })
+        .unwrap();
+    let nested = wip_finding.get("details").unwrap().as_obj().unwrap();
+    assert_eq!(
+        nested
+            .iter()
+            .map(|(key, value)| (key.as_str(), value.as_str().unwrap()))
+            .collect::<Vec<_>>(),
+        vec![("wip", "4"), ("limit", "2")]
+    );
 }
 
 #[test]

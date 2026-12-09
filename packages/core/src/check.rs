@@ -23,7 +23,7 @@ pub fn cmd_check(ctx: &impl CommandContext, _pos: &[String], _kw: &[(String, Str
         .collect();
     let mut result = OpResult::ok().with_data(CommandValue::dictionary(vec![
         ("ok".to_string(), CommandValue::Bool(ok)),
-        ("errors".to_string(), CommandValue::List(findings)),
+        ("details".to_string(), CommandValue::List(findings)),
     ]));
     result.code = if ok { EXIT_OK } else { EXIT_INVARIANT };
     complete_op_result("check", ctx.json(), result)

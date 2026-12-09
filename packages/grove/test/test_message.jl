@@ -121,7 +121,7 @@ end
         @test occursin("Text: deps requires a node id\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
-        @test (rc, out, err) == (0, "Ok: true\nErrors: []\n", "")
+        @test (rc, out, err) == (0, "Ok: true\nDetails: []\n", "")
     finally
         rm(tmp; recursive=true, force=true)
     end

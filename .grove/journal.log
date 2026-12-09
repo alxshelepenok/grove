@@ -5646,3 +5646,10 @@
 {"v":1,"session":"mcp-44088-89019022","cmd":"field","ts":"2026-12-09T10:38:31Z","inv":{"id":"W-260","field":"evidence","op":"field_pop_last"}}
 {"v":1,"session":"mcp-44088-89019022","cmd":"fitness","ts":"2026-12-09T10:38:31Z","inv":{"had_key":true,"wid":"W-260","gid":"G-53","previous":0,"op":"restore_fitness_key"}}
 {"v":1,"session":"mcp-44088-89019022","cmd":"set","ts":"2026-12-09T10:38:32Z","inv":{"had_session_at_before":true,"old_w_status":"progress","had_session_before":true,"id":"W-260","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"2026-12-09T09:52:47Z","old_session":"mcp-44088-89019022"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"set","ts":"2026-12-09T10:38:51Z","inv":{"had_session_at_before":false,"old_w_status":"ready","had_session_before":false,"id":"W-261","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"","old_session":""}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"field","ts":"2026-12-09T12:25:30Z","inv":{"id":"W-261","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"field","ts":"2026-12-09T12:25:31Z","inv":{"id":"W-261","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"field","ts":"2026-12-09T12:25:31Z","inv":{"id":"W-261","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"field","ts":"2026-12-09T12:25:32Z","inv":{"id":"W-261","field":"evidence","op":"field_pop_last"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"fitness","ts":"2026-12-09T12:25:32Z","inv":{"had_key":true,"wid":"W-261","gid":"G-53","previous":0,"op":"restore_fitness_key"}}
+{"v":1,"session":"mcp-44088-89019022","cmd":"set","ts":"2026-12-09T12:25:33Z","inv":{"had_session_at_before":true,"old_w_status":"progress","had_session_before":true,"id":"W-261","op":"set_w_status_with_goals","goal_statuses":{"G-53":"verified"},"old_session_at":"2026-12-09T10:38:51Z","old_session":"mcp-44088-89019022"}}

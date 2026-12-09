@@ -1,4 +1,4 @@
-use grove_core::{handle_message, run_cli, McpServer, COMMAND_NAMES};
+use grove_core::{handle_message, run_cli, serialize, Kind, McpServer, Node, State, COMMAND_NAMES};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
@@ -237,11 +237,13 @@ fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
     let validation = call(&mut server, 42, "validate", serde_json::json!({}));
     assert_eq!(validation["result"]["structuredContent"]["exitCode"], 3);
     let report = &validation["result"]["structuredContent"];
-    assert_eq!(report["data"]["validators"][0]["status"], "deny");
-    assert_eq!(
-        report["data"]["validators"][0]["details"][0]["details"]["severity"],
-        "low"
-    );
+    let validator = &report["data"]["validators"][0];
+    assert_eq!(validator.as_object().unwrap().len(), 3);
+    assert_eq!(validator["name"], "differential");
+    assert_eq!(validator["status"], "deny");
+    assert_eq!(validator["details"][0].as_object().unwrap().len(), 2);
+    assert_eq!(validator["details"][0]["text"], "policy violation");
+    assert_eq!(validator["details"][0]["details"]["severity"], "low");
 }
 
 #[test]
@@ -544,6 +546,13 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
             diagnostic["required"],
             serde_json::json!(["severity", "code", "text"])
         );
+        assert_eq!(
+            diagnostic["properties"]["details"],
+            serde_json::json!({
+                "type": "object",
+                "additionalProperties": {"type": "string"}
+            })
+        );
     }
     let find = |n: &str| tools.iter().find(|t| t["name"] == n).unwrap().clone();
     let ready_data = &find("ready")["outputSchema"]["properties"]["data"]["anyOf"][0];
@@ -564,6 +573,68 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         serde_json::json!(["name", "path", "created", "last_opened"])
     );
     assert_eq!(project_row["additionalProperties"], false);
+    let check_data = &find("check")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(check_data["required"], serde_json::json!(["ok", "details"]));
+    assert_eq!(check_data["additionalProperties"], false);
+    let check_detail = &check_data["properties"]["details"]["items"];
+    assert_eq!(
+        check_detail["required"],
+        serde_json::json!(["severity", "code", "text"])
+    );
+    assert_eq!(check_detail["additionalProperties"], false);
+    assert_eq!(
+        check_detail["properties"]["details"]["additionalProperties"],
+        serde_json::json!({"type": "string"})
+    );
+    assert!(check_data["properties"].get("errors").is_none());
+    let status_data = &find("status")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(
+        status_data["required"],
+        serde_json::json!(["progress", "alignment_triggers", "invariants"])
+    );
+    assert_eq!(status_data["additionalProperties"], false);
+    let progress = &status_data["properties"]["progress"]["items"];
+    assert_eq!(
+        progress["required"],
+        serde_json::json!([
+            "id",
+            "title",
+            "session",
+            "stale_for_agent",
+            "session_detail",
+            "options_hint"
+        ])
+    );
+    assert_eq!(progress["additionalProperties"], false);
+    let invariants = &status_data["properties"]["invariants"];
+    assert_eq!(invariants["required"], serde_json::json!(["ok", "details"]));
+    assert_eq!(invariants["additionalProperties"], false);
+    assert!(invariants["properties"].get("findings").is_none());
+    assert_eq!(
+        invariants["properties"]["details"]["items"]["properties"]["details"]
+            ["additionalProperties"],
+        serde_json::json!({"type": "string"})
+    );
+    let validate_data = &find("validate")["outputSchema"]["properties"]["data"]["anyOf"][0];
+    assert_eq!(validate_data["required"], serde_json::json!(["validators"]));
+    assert_eq!(validate_data["additionalProperties"], false);
+    let validator = &validate_data["properties"]["validators"]["items"];
+    assert_eq!(
+        validator["required"],
+        serde_json::json!(["name", "status", "details"])
+    );
+    assert_eq!(validator["additionalProperties"], false);
+    assert_eq!(
+        validator["properties"]["status"]["enum"],
+        serde_json::json!(["allow", "deny", "error"])
+    );
+    let validator_detail = &validator["properties"]["details"]["items"];
+    assert_eq!(validator_detail["required"], serde_json::json!(["text"]));
+    assert_eq!(validator_detail["additionalProperties"], false);
+    assert_eq!(
+        validator_detail["properties"]["details"]["additionalProperties"],
+        serde_json::json!({"type": "string"})
+    );
     let show = find("show");
     assert_eq!(show["annotations"]["readOnlyHint"], true);
     assert_eq!(show["annotations"]["idempotentHint"], true);
@@ -692,19 +763,24 @@ fn structured_results_are_canonical_command_envelopes() {
 
     let status = call(&mut s, 13, "status", serde_json::json!({}));
     assert!(structured_of(&status)["data"]["progress"].is_array());
+    assert_eq!(
+        structured_of(&status)["data"]["invariants"],
+        serde_json::json!({"ok": true, "details": []})
+    );
     assert!(text_of(&status).starts_with("Progress:"));
 
     let check = call(&mut s, 14, "check", serde_json::json!({}));
     assert_eq!(structured_of(&check)["data"]["ok"], true);
+    assert!(structured_of(&check)["data"].get("errors").is_none());
     assert_eq!(
-        structured_of(&check)["data"]["errors"],
+        structured_of(&check)["data"]["details"],
         serde_json::json!([])
     );
     assert!(structured_of(&check)["diagnostics"]
         .as_array()
         .unwrap()
         .is_empty());
-    assert_eq!(text_of(&check), "Ok: true\nErrors: []\n");
+    assert_eq!(text_of(&check), "Ok: true\nDetails: []\n");
     let cli_check = run_cli(&["check".to_string(), format!("--root={}", f.root.display())]);
     assert_eq!(text_of(&check), cli_check.out);
 
@@ -720,6 +796,60 @@ fn structured_results_are_canonical_command_envelopes() {
     for response in [&created, &shown, &status, &check, &missing] {
         assert_structured_envelope(response);
     }
+}
+
+#[test]
+fn check_and_status_runtime_details_preserve_nested_string_maps() {
+    let _g = ENV_LOCK.lock().unwrap();
+    let fixture = fixture("runtime-details");
+    let mut server = server(&fixture.root);
+    handshake(&mut server);
+    init_project(&mut server, 10);
+    let mut state = State::default();
+    for index in 1..=3 {
+        let id = format!("W-{index:02}");
+        let mut work = Node::new(Kind::W, id.clone());
+        work.title = format!("Work {index}");
+        work.status = "progress".to_string();
+        work.wtype = Some("feature".to_string());
+        work.cynefin = Some("clear".to_string());
+        state.nodes.insert(id, work);
+    }
+    std::fs::write(fixture.root.join(".grove/state.lock"), serialize(&state)).unwrap();
+
+    let check = call(&mut server, 11, "check", serde_json::json!({}));
+    assert!(is_error(&check));
+    let check_data = &structured_of(&check)["data"];
+    assert_eq!(check_data.as_object().unwrap().len(), 2);
+    assert!(check_data.get("ok").is_some());
+    assert!(check_data.get("details").is_some());
+    let check_wip = check_data["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|detail| detail["text"] == "WIP count exceeds the limit")
+        .unwrap();
+    assert_eq!(
+        check_wip["details"],
+        serde_json::json!({"wip": "3", "limit": "2"})
+    );
+
+    let status = call(&mut server, 12, "status", serde_json::json!({}));
+    assert!(!is_error(&status));
+    let invariants = &structured_of(&status)["data"]["invariants"];
+    assert_eq!(invariants.as_object().unwrap().len(), 2);
+    assert!(invariants.get("ok").is_some());
+    assert!(invariants.get("details").is_some());
+    let status_wip = invariants["details"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|detail| detail["text"] == "WIP count exceeds the limit")
+        .unwrap();
+    assert_eq!(
+        status_wip["details"],
+        serde_json::json!({"wip": "3", "limit": "2"})
+    );
 }
 
 #[test]
@@ -1042,7 +1172,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
 
     let v = call(&mut s, 16, "check", serde_json::json!({}));
     assert!(!is_error(&v), "{}", text_of(&v));
-    assert_eq!(text_of(&v), "Ok: true\nErrors: []\n");
+    assert_eq!(text_of(&v), "Ok: true\nDetails: []\n");
 }
 
 #[test]
@@ -1206,7 +1336,7 @@ fn binary_smoke_ndjson_session() {
     let check = &parsed[4];
     assert_eq!(check["result"]["isError"], false);
     let check_text = check["result"]["content"][0]["text"].as_str().unwrap();
-    assert_eq!(check_text, "Ok: true\nErrors: []\n");
+    assert_eq!(check_text, "Ok: true\nDetails: []\n");
     assert_eq!(structured_of(check)["data"]["ok"], true);
     assert_structured_envelope(&parsed[3]);
     assert_structured_envelope(check);

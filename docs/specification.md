@@ -983,7 +983,7 @@ optional `details`. No other fields are permitted. Severity is `error`,
 order. JSON diagnostics use the machine field names in the order `severity`,
 `code`, `text`, and optional `details`. NestedText applies the canonical display
 labels `Severity`, `Code`, `Text`, and `Details` without changing those machine
-fields. The `errors` array from `check` contains diagnostic objects rather than
+fields. The `details` array from `check` contains diagnostic objects rather than
 untyped strings.
 
 The diagnostic code set is closed and contains exactly these serialized values.
@@ -1051,9 +1051,9 @@ code set. Legacy condition-specific codes are not valid diagnostic codes.
 | `gate`           | `baseline`, `tw_now`, `tw_delta`, `dones`, `due`, `overflows`, `invalidated`, `accepted`, `empty`, `theta`, `n`. |
 | `triage`         | `rows` with work, title, coverage, declared, uncertainty, fragile, suggestion.                                   |
 | `distill`        | `goal`, `precondition_met`, `linked_das`, `null_attested`, `candidates`; null form has `goal`, `null`, `empty`.  |
-| `check`          | `ok`, `errors`.                                                                                                  |
+| `check`          | `ok`, `details`.                                                                                                 |
 | `validate`       | `validators:[{name,status,details}]`.                                                                            |
-| `status`         | `progress`, `alignment_triggers`, `invariants`.                                                                  |
+| `status`         | `progress`, `alignment_triggers`, `invariants:{ok,details}`.                                                     |
 | `diff`           | `since`, `semantic_change`, `nodes` with typed path `changes`, `edges`.                                          |
 | `projects`       | `rows:[{name,path,created,last_opened}]`.                                                                        |
 | `stats`          | `records`, `mutations`, `cycle_time`, `dor`, `bets`, `discovery`, `gates`, `undo`, `audit`, and report series.   |

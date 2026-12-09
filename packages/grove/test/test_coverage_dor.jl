@@ -379,7 +379,7 @@ end
 
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc == 0
-        @test !any(e -> occursin("I1", e["text"]), d["data"]["errors"])
+        @test !any(e -> occursin("I1", e["text"]), d["data"]["details"])
 
         rc, d = run_json_cmd(["dor", "W-01", "--root=$tmp", "--json"])
         @test rc == 0

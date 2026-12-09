@@ -623,36 +623,97 @@ fn prop_schema_json(prop: &Prop) -> String {
     s
 }
 
+fn string_map_schema_json() -> &'static str {
+    r#"{"type":"object","additionalProperties":{"type":"string"}}"#
+}
+
+fn diagnostic_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"#,
+            r#""code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"#,
+            r#""details":{}}},"required":["severity","code","text"],"additionalProperties":false}}"#,
+        ),
+        string_map_schema_json(),
+    )
+}
+
+fn check_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"ok":{{"type":"boolean"}},"details":{{"type":"array","items":{}}}}},"#,
+            r#""required":["ok","details"],"additionalProperties":false}}"#,
+        ),
+        diagnostic_schema_json(),
+    )
+}
+
+fn status_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"progress":{{"type":"array","items":{{"type":"object","properties":{{"#,
+            r#""id":{{"type":"string"}},"title":{{"type":"string"}},"session":{{"type":"string"}},"stale_for_agent":{{"type":"boolean"}},"#,
+            r#""session_detail":{{"type":"string"}},"options_hint":{{"type":"string"}}}},"#,
+            r#""required":["id","title","session","stale_for_agent","session_detail","options_hint"],"additionalProperties":false}}}},"#,
+            r#""alignment_triggers":{{"type":"array","items":{{"type":"string"}}}},"invariants":{{"type":"object","properties":{{"#,
+            r#""ok":{{"type":"boolean"}},"details":{{"type":"array","items":{}}}}},"#,
+            r#""required":["ok","details"],"additionalProperties":false}}}},"#,
+            r#""required":["progress","alignment_triggers","invariants"],"additionalProperties":false}}"#,
+        ),
+        diagnostic_schema_json(),
+    )
+}
+
+fn validate_data_schema_json() -> String {
+    format!(
+        concat!(
+            r#"{{"type":"object","properties":{{"validators":{{"type":"array","items":{{"type":"object","properties":{{"#,
+            r#""name":{{"type":"string"}},"status":{{"type":"string","enum":["allow","deny","error"]}},"#,
+            r#""details":{{"type":"array","items":{{"type":"object","properties":{{"text":{{"type":"string"}},"details":{}}},"#,
+            r#""required":["text"],"additionalProperties":false}}}}}},"#,
+            r#""required":["name","status","details"],"additionalProperties":false}}}}}},"#,
+            r#""required":["validators"],"additionalProperties":false}}"#,
+        ),
+        string_map_schema_json(),
+    )
+}
+
 fn tool_output_schema_json(command: &str) -> String {
     let data_schema = match command {
         "ready" => concat!(
             r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
             r#""properties":{"id":{"type":"string"},"title":{"type":"string"},"critical":{"type":"boolean"}},"#,
             r#""required":["id","title","critical"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
-        ),
+        )
+        .to_string(),
         "dor" => concat!(
             r#"{"type":"object","properties":{"work":{"type":"string"},"conjuncts":{"type":"array","items":{"type":"object","#,
             r#""properties":{"label":{"type":"string"},"ok":{"type":"boolean"},"detail":{"type":"string"}},"#,
             r#""required":["label","ok","detail"],"additionalProperties":false}},"ready":{"type":"boolean"}},"#,
             r#""required":["work","conjuncts","ready"],"additionalProperties":false}"#,
-        ),
+        )
+        .to_string(),
         "projects" => concat!(
             r#"{"type":"object","properties":{"rows":{"type":"array","items":{"type":"object","#,
             r#""properties":{"name":{"type":"string"},"path":{"type":"string"},"created":{"type":"string"},"last_opened":{"type":"string"}},"#,
             r#""required":["name","path","created","last_opened"],"additionalProperties":false}}},"required":["rows"],"additionalProperties":false}"#,
-        ),
-        _ => r#"{"type":"object"}"#,
+        )
+        .to_string(),
+        "check" => check_data_schema_json(),
+        "status" => status_data_schema_json(),
+        "validate" => validate_data_schema_json(),
+        _ => r#"{"type":"object"}"#.to_string(),
     };
+    let diagnostic_schema = diagnostic_schema_json();
     format!(
         concat!(
             r#"{{"type":"object","properties":{{"version":{{"type":"integer","const":1}},"command":{{"type":"string","const":{}}},"#,
-            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{{"type":"object","#,
-            r#""properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"details":{{"type":"object","additionalProperties":{{"type":"string"}}}}}},"#,
-            r#""required":["severity","code","text"],"additionalProperties":false}}}}}},"#,
+            r#""exitCode":{{"type":"integer"}},"data":{{"anyOf":[{},{{"type":"null"}}]}},"diagnostics":{{"type":"array","items":{}}}}},"#,
             r#""required":["version","command","exitCode","data","diagnostics"],"additionalProperties":false}}"#,
         ),
         jstr(command),
         data_schema,
+        diagnostic_schema,
     )
 }
 

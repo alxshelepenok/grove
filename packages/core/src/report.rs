@@ -356,7 +356,7 @@ pub fn cmd_status(ctx: &impl CommandContext, _pos: &[String], kw: &[(String, Str
             "invariants".to_string(),
             CommandValue::dictionary(vec![
                 ("ok".to_string(), CommandValue::Bool(inv.is_empty())),
-                ("findings".to_string(), CommandValue::List(findings)),
+                ("details".to_string(), CommandValue::List(findings)),
             ]),
         ),
     ]))

@@ -1589,7 +1589,7 @@ function cmd_status(ctx::CliCtx, pos, kw)
         "alignment_triggers" => CommandList(CommandValue[CommandString(line) for line in al]),
         "invariants" => command_dictionary(Pair{String,CommandValue}[
             "ok" => CommandBool(isempty(inv)),
-            "findings" => CommandList(findings),
+            "details" => CommandList(findings),
         ]),
     ])
     EXIT_OK
@@ -1839,7 +1839,7 @@ function cmd_check(ctx::CliCtx, pos, kw)
     append!(errs, discovery_decay_errors(st, ctx.root, glossarypath(ctx)))
     CANONICAL_DATA[] = command_dictionary(Pair{String,CommandValue}[
         "ok" => CommandBool(isempty(errs)),
-        "errors" => CommandList(CommandValue[finding_command_value(error) for error in errs]),
+        "details" => CommandList(CommandValue[finding_command_value(error) for error in errs]),
     ])
     isempty(errs) ? EXIT_OK : EXIT_INVARIANT
 end
@@ -2038,7 +2038,7 @@ Global flags: --root=<path> --project=<name|path> --quiet --json --no-render [--
 Root resolution: --root wins; else --project / GROVE_PROJECT (directory or registry name); else walk up from cwd to the first dir containing .grove/state.lock.
 
 Canonical read data:
-  check {ok,errors}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants}; ready {rows}; next/packet {structured packet[,cone]}
+  check {ok,details}; validate {validators:[{name,status,details}]}; status {progress,alignment_triggers,invariants:{ok,details}}; ready {rows}; next/packet {structured packet[,cone]}
   deps {id,predecessors}; impact {id,successors}; path {chain}; dor {work,conjuncts,ready}; ready {rows}; triage {rows}
   show {record}; list {kind,rows,filter_*}; log {limit,rows,id_filter}; gate {baseline,tw_now,tw_delta,dones,due,...}
   stats {records,mutations,cycle_time,dor,bets,discovery,...}; diff {since,semantic_change,nodes,edges}; projects {rows}

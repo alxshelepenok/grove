@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:69ef31d3a25d61111487f6064f54d2df479eda79ce2e4885cc85f32e1a420553
+# checksum: sha256:4cac14a65fb5a9081d7c3be373001481591be4bf4f8916457774a4ca959b8397
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -1250,7 +1250,7 @@ w W-260 type=feature status=done cynefin=clear t_created=2026-12-09T09:50:25Z t_
   why:
     | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
 
-w W-261 type=feature status=ready cynefin=complicated t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T09:51:18Z "Unify command finding collections as details"
+w W-261 type=feature status=done cynefin=complicated t_created=2026-12-09T09:50:26Z t_updated=2026-12-09T12:25:33Z "Unify command finding collections as details"
   goals: G-53
   fitness: G-53=+0
   surface: packages/core/src/check.rs, packages/core/src/report.rs, packages/core/src/cli.rs, packages/core/src/mcp.rs, packages/core/tests, packages/grove/src/cli.jl, packages/grove/test, packages/grove/conformance, packages/mcp/tests/mcp_tests.rs, docs/specification.md
@@ -1264,6 +1264,11 @@ w W-261 type=feature status=ready cynefin=complicated t_created=2026-12-09T09:50
   evidence_strategy:
     | Exercise successful and failing check results, clean and violated status invariants, and validator findings with and without nested details across JSON, NestedText, Rust, Julia, and MCP.
     | Search production, schemas, specification, help, tests, and corpus for retired `check.errors` and `status.invariants.findings`, prove diagnostic shape stability, and run all project-wide gates.
+  evidence:
+    | AC 1: Clean and violated Rust, Julia, NestedText, JSON, and MCP results used exact `{ok,details}` collections, and searches found no retired serialized `errors` or `findings` keys.
+    | AC 2: Validator results remained closed `{name,status,details}` objects, while diagnostic and validator-finding nested `details` maps accepted only string values.
+    | AC 3: CLI help, specification, fixtures, corpus, Rust, Julia, and MCP consistently used `details`; rebuilt MCP schemas for check, status, and validate had exact required fields with `additionalProperties:false`.
+    | AC 4: Full Rust and Julia suites, all 38 conformance scenarios, formatting, Clippy, coupling, Rust test-layout, and Grove integrity checks exited successfully.
   plan:
     | Rename the two outlier collections to `details`, migrate every consumer and fixture, retain validator and diagnostic inner shapes, and pin parity.
   why:

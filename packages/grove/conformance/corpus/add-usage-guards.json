@@ -89,7 +89,7 @@
         "--quiet"
       ],
       "exit": 0,
-      "stdout": "Ok: true\nErrors: []\n",
+      "stdout": "Ok: true\nDetails: []\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nw W-01 type=bug status=proposed cynefin=clear t_created=<ts> t_updated=<ts> \"Real\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"W-01\",\"op\":\"rm_node\"}}\n"

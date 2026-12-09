@@ -67,6 +67,9 @@ end
         @test r == 0
         @test d["command"] == "check"
         @test d["data"]["ok"] == true
+        @test Set(keys(d["data"])) == Set(["ok", "details"])
+        @test isempty(d["data"]["details"])
+        @test !haskey(d["data"], "errors")
         r, d = run_json_cmd(["dor", "W-01", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "dor"
@@ -77,6 +80,9 @@ end
         @test r == 0
         @test d["command"] == "status"
         @test haskey(d["data"], "progress") && haskey(d["data"], "invariants")
+        @test Set(keys(d["data"]["invariants"])) == Set(["ok", "details"])
+        @test isempty(d["data"]["invariants"]["details"])
+        @test !haskey(d["data"]["invariants"], "findings")
         r, d = run_json_cmd(["deps", "W-01", "--root=$tmp", "--json"])
         @test r == 0
         @test d["command"] == "deps"

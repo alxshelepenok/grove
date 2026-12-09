@@ -673,7 +673,7 @@ fn cmd_check_ok_text_and_json() {
     let r = cmd_check(&ctx, &[], &[]);
     assert_eq!(
         (r.code, r.out.as_str(), r.err_rendered(false).as_str()),
-        (EXIT_OK, "Ok: true\nErrors: []\n", "")
+        (EXIT_OK, "Ok: true\nDetails: []\n", "")
     );
     let mut ctxj = CliCtx::new(ctx.root.clone());
     ctxj.json = true;
@@ -684,8 +684,10 @@ fn cmd_check_ok_text_and_json() {
     assert_eq!(v.get("command").and_then(|x| x.as_str()), Some("check"));
     let data = v.get("data").unwrap();
     assert_eq!(data.get("ok").and_then(|x| x.as_bool()), Some(true));
+    assert_eq!(data.as_obj().unwrap().len(), 2);
+    assert!(data.get("errors").is_none());
     assert_eq!(
-        data.get("errors").and_then(|x| x.as_arr()).unwrap().len(),
+        data.get("details").and_then(|x| x.as_arr()).unwrap().len(),
         0
     );
 }
