@@ -74,7 +74,7 @@ previous minor release.
    exploit status.
 3. **Fix development**: includes root cause analysis and a regression test.
    Findings in third-party dependencies are triaged into signed VEX statements
-   (`docs/security/artifacts/vex.json`).
+   (`documents/security/artifacts/vex.json`).
 4. **CVE assignment**: for HIGH and CRITICAL, requested via GitHub Security
    Advisory.
 5. **Release**: fix ships in a signed release; all artifacts are covered by the
@@ -86,9 +86,9 @@ previous minor release.
 ## Verifying releases
 
 Before installing, you can verify any release artifact against the signed
-manifest; see `docs/install.md` (verify-then-run variant) for the trust model.
-Release signatures are produced by the dedicated Grove release key; the public
-half is committed under `docs/security/artifacts/public-keys/`.
+manifest; see `documents/installation.md` (verify-then-run variant) for the
+trust model. Release signatures are produced by the dedicated Grove release key;
+the public half is committed under `documents/security/artifacts/public-keys/`.
 
 ## Out of scope
 
@@ -97,7 +97,7 @@ policy:
 
 - Defects in the user's operating system, hardware, or shell environment.
 - Findings in third-party dependencies that have been declared `not_affected` in
-  the signed `vex.json` (see `docs/security/artifacts/`).
+  the signed `vex.json` (see `documents/security/artifacts/`).
 - Findings in test infrastructure, fixtures, or development tooling not shipped
   to users.
 - Attacks requiring the ability to run arbitrary code as the user already (Grove

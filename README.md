@@ -7,7 +7,7 @@
 
 <p align="center">
   <a href="https://notebook.google.com/notebook/434f3efc-c199-4b7e-ac61-92fbd85d655e"><img src="https://img.shields.io/badge/Notebook-q/a-8A2BE2?style=for-the-badge" alt="Notebook" /></a>
-  <a href="docs/install.md#verify-before-you-run"><img src="https://img.shields.io/badge/signing-RSA--PSS-8A2BE2?style=for-the-badge" alt="Release signing" /></a>
+  <a href="documents/installation.md#verification"><img src="https://img.shields.io/badge/signing-RSA--PSS-8A2BE2?style=for-the-badge" alt="Release signing" /></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/open%20source-AGPL_3.0-8A2BE2?style=for-the-badge" alt="AGPL 3.0 license" /></a>
   <a href="https://github.com/alxshelepenok/grove/actions/workflows/rust-tests.yml"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Falxshelepenok%2Fgrove%2Fbadges%2F.github%2Fbadges%2Ftests.json&style=for-the-badge" alt="Tests" /></a>
   <a href="packages/grove/conformance"><img src="https://img.shields.io/endpoint?url=https%3A%2F%2Fraw.githubusercontent.com%2Falxshelepenok%2Fgrove%2Fbadges%2F.github%2Fbadges%2Fconformance.json&style=for-the-badge" alt="Conformance" /></a>
@@ -53,7 +53,8 @@ Copilot, and any other agent. **Grove includes a CLI, a built-in MCP server, and
 a drop-in agent skill bundle** so you can integrate it into your workspace
 immediately.
 
-> [!IMPORTANT] A note on the desktop app shown below. It exists to make the
+> [!IMPORTANT]
+> A note on the desktop app shown below. It exists to make the
 > graph, the evidence, and the health of a project visible at a glance, but it
 > is still experimental and has not been tested on macOS yet. The CLI and the
 > MCP server are the stable, tested interfaces. The UI is implemented without
@@ -499,12 +500,12 @@ completed.
 Grove is designed to be installed once and then used as the persistent workflow
 layer for your project.
 
-The [installation guide](docs/install.md) covers the CLI, MCP server, desktop
-application, and agent skill bundle. Then run `grove init` in your project root
-to create the checksummed state file. Connect the MCP server, add the
-[signed skill](docs/install.md#agent-skill-bundle), and bootstrap your first
-session with a [prompt template](docs/prompts.md). From then on, `grove next`
-drives every session.
+The [installation guide](documents/installation.md) covers the CLI, MCP server,
+desktop application, and agent skill bundle. Then run `grove init` in your
+project root to create the checksummed state file. Connect the MCP server, add
+the [signed skill](documents/installation.md#agent-skill-bundle), and bootstrap
+your first session with a [prompt template](documents/prompts.md). From then on,
+`grove next` drives every session.
 
 Not sure if Grove fits your workflow? The
 [Gemini Notebook](https://notebook.google.com/notebook/434f3efc-c199-4b7e-ac61-92fbd85d655e)
@@ -544,7 +545,7 @@ is a protocol for maintaining verified project state for autonomous agents.
 
 ## Invariants
 
-```text
+```txt
 I₁:  ∀ w ∈ W with status = progress, DoR(w) ≡ ⊤.
 I₂:  ∀ w with type = spike ∧ status = done,
       produces(w) ⊆ D ∪ Q ∪ B ∪ Y  ∧  produces(w) ≠ ∅.
@@ -580,7 +581,7 @@ I₁₄: ∀ n with terminal(n), the user-fired set, field, fitness and evidence
 
 with terminality:
 
-```text
+```txt
 terminal(w ∈ W)  ⟺ status(w) ∈ { done, rejected, archived }
 terminal⁺(g ∈ G) ⟺ status(g) = verified (strict for blocks edges)
 terminal(g ∈ G)  ⟺ status(g) ∈ { verified, declined }
@@ -595,7 +596,7 @@ terminal(a ∈ A)  ⟺ ⊥ (areas have no lifecycle)
 `terminal⁺` is the strict variant used for `blocks` edges: a `declined` goal
 does not unblock dependents. Other relations use the lax `terminal`.
 
-```text
+```txt
 assumptions(w) ≜ { b ∈ B | (b, targets, w) ∈ E }
 BChain(w)      ≜ assumptions(w) ∪ { b ∈ B | ∃ q, (q, asks, w) ∈ E ∧ (b, tests, q) ∈ E }
 produces(w)    ≜ { n ∈ D ∪ Q ∪ B ∪ Y | (w, produces, n) ∈ E }

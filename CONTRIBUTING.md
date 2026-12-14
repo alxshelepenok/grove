@@ -1,8 +1,8 @@
 # Contributing
 
-Grove is a single-maintainer open-source project (AGPL-3.0). Contributions are
-welcome; keep them small, evidenced, and in line with the rules below. By
-contributing you agree your changes are licensed under the project's license.
+When contributing to this repository, please first discuss the change you wish
+to make via issue, email, or any other method with the owners of this repository
+before making a change.
 
 ## Running tests
 
@@ -32,17 +32,17 @@ audit pipeline, also run the relevant suites under `tests/` (`tests/audit`,
 
 ## Code style
 
-- English everywhere: identifiers, docs, commit messages.
+- English everywhere: identifiers, documents, commit messages.
 - No code comments. Code is self-documenting: name things precisely, keep
   functions small, and let tests carry the intent. Doc comments are acceptable
   only where a public contract is genuinely non-obvious.
-- ASCII hyphens in prose and docs; no en/em dashes.
+- ASCII hyphens in prose and documents; no en/em dashes.
 - Match the surrounding file's conventions rather than importing your own.
 
 ## Dependency policy
 
 The dependency graph is attack surface and audit surface; the signed SBOM
-(`docs/security/artifacts/sbom.cdx.json`) covers every release, so adding a
+(`documents/security/artifacts/sbom.cdx.json`) covers every release, so adding a
 dependency is a security-relevant change. A new dependency must satisfy all of
 the following:
 
@@ -67,9 +67,11 @@ alternatives fail, its license, and its build-time behavior.
 
 ## Branch naming
 
-Follow [docs/branch-naming.md](docs/branch-naming.md): `release/vX.Y.Z` for the
-release line, `(fix|feat|refactor|docs|chore)/((W|G)-NNN|version-vX.Y.Z)` for
-tracked work and version bumps, `dependabot/*` untouched.
+Follow
+[documents/architecture/references/branch-naming.md](documents/architecture/references/branch-naming.md):
+`release/vX.Y.Z` for the release line,
+`(fix|feat|refactor|docs|chore)/((W|G)-NNN|version-vX.Y.Z)` for tracked work and
+version bumps, `dependabot/*` untouched.
 
 ## Pull requests
 
@@ -80,7 +82,7 @@ tracked work and version bumps, `dependabot/*` untouched.
 4. CI must be green (rust tests, shell tests, security scan). The maintainer
    reviews and merges; direct pushes to `main` are not possible.
 5. Do not bump versions, create tags, or edit release artifacts
-   (`manifest.json`, `docs/security/artifacts/`) in a PR - those are produced by
-   the release workflow.
+   (`manifest.json`, `documents/security/artifacts/`) in a PR - those are
+   produced by the release workflow.
 
 Security issues are not PRs: report them privately per `SECURITY.md`.

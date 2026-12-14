@@ -9,7 +9,7 @@ report() {
 }
 
 cmd=$(sed -n '/gh release create/,/install\.ps1 install\.ps1\.sig/p' "$yml")
-assets=$(printf '%s\n' "$cmd" | grep -E '^[[:space:]]+(out/|docs/|manifest\.json|install\.)' \
+assets=$(printf '%s\n' "$cmd" | grep -E '^[[:space:]]+(out/|documents/|manifest\.json|install\.)' \
           | sed 's/^[[:space:]]*//' | tr -d '\\' | tr ' ' '\n' | grep -v '^$')
 globs=$(printf '%s\n' "$assets" | grep '\*')
 explicits=$(printf '%s\n' "$assets" | grep -v '\*')

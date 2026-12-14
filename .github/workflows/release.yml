@@ -231,7 +231,7 @@ jobs:
         run: bin/sbom.sh --output sbom.cdx.json
 
       - name: Validate VEX
-        run: julia --project=packages/grove bin/validate-vex.jl docs/security/artifacts/vex.json
+        run: julia --project=packages/grove bin/validate-vex.jl documents/security/artifacts/vex.json
 
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
@@ -282,7 +282,7 @@ jobs:
             echo "dry-run: using an ephemeral in-job key; the release secret is not touched"
           else
             printf '%s' "$GROVE_MANIFEST_SIGNING_KEY" > key.pem
-            cp docs/security/artifacts/public-keys/grove-manifest-2026-08.pem trusted.pem
+            cp documents/security/artifacts/public-keys/grove-manifest-2026-08.pem trusted.pem
             chmod 600 key.pem
             openssl rsa -in key.pem -pubout -outform DER 2>/dev/null | sha256sum | cut -c1-16
             openssl pkey -pubin -in trusted.pem -outform DER 2>/dev/null | sha256sum | cut -c1-16
@@ -314,9 +314,9 @@ jobs:
           bin/manifest.sh --version "$VERSION" --sums out/SHA256SUMS --artifacts-dir out \
             --previous manifest.json --output manifest.json
           bin/sign.sh key.pem manifest.json
-          cp sbom/sbom.cdx.json docs/security/artifacts/sbom.cdx.json
-          bin/sign.sh key.pem docs/security/artifacts/sbom.cdx.json
-          bin/sign.sh key.pem docs/security/artifacts/vex.json
+          cp sbom/sbom.cdx.json documents/security/artifacts/sbom.cdx.json
+          bin/sign.sh key.pem documents/security/artifacts/sbom.cdx.json
+          bin/sign.sh key.pem documents/security/artifacts/vex.json
           bin/skill-bundle.sh --output out/grove-skill.tar.gz --version "$VERSION"
           bin/sign.sh key.pem out/grove-skill.tar.gz
           if ! bin/verify.sh trusted.pem install.sh install.sh.sig 2>/dev/null; then
@@ -345,7 +345,7 @@ jobs:
 
           Download SHA256SUMS and SHA256SUMS.sig from this release, then:
 
-              bin/verify.sh docs/security/artifacts/public-keys/grove-manifest-2026-08.pem SHA256SUMS SHA256SUMS.sig
+              bin/verify.sh documents/security/artifacts/public-keys/grove-manifest-2026-08.pem SHA256SUMS SHA256SUMS.sig
               sha256sum -c SHA256SUMS
 
           ### Desktop bundles are unsigned
@@ -367,7 +367,7 @@ jobs:
           set -euo pipefail
           echo "dry-run complete; nothing was published"
           echo "would attach to release v$VERSION:"
-          ls out/*.tar.gz out/SHA256SUMS* manifest.json* docs/security/artifacts/sbom.cdx.json* docs/security/artifacts/vex.json.sig
+          ls out/*.tar.gz out/SHA256SUMS* manifest.json* documents/security/artifacts/sbom.cdx.json* documents/security/artifacts/vex.json.sig
 
       - name: Refresh manifest only
         if: inputs.mode == 'manifest-only'
@@ -389,13 +389,13 @@ jobs:
           sudo tar -xzf /tmp/julia.tar.gz -C /opt
           export PATH="/opt/julia-1.12.6/bin:$PATH"
           julia --project=packages/grove -e 'using Pkg; Pkg.instantiate()'
-          julia --project=packages/grove bin/validate-vex.jl docs/security/artifacts/vex.json
-          bin/sign.sh key.pem docs/security/artifacts/vex.json
-          [ -f docs/security/artifacts/sbom.cdx.json ] && bin/sign.sh key.pem docs/security/artifacts/sbom.cdx.json
+          julia --project=packages/grove bin/validate-vex.jl documents/security/artifacts/vex.json
+          bin/sign.sh key.pem documents/security/artifacts/vex.json
+          [ -f documents/security/artifacts/sbom.cdx.json ] && bin/sign.sh key.pem documents/security/artifacts/sbom.cdx.json
           tag=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
           [ -n "$tag" ] || { echo "no release to attach transparency artifacts to"; exit 1; }
-          gh release upload "$tag" docs/security/artifacts/vex.json docs/security/artifacts/vex.json.sig --clobber
-          [ -f docs/security/artifacts/sbom.cdx.json ] && gh release upload "$tag" docs/security/artifacts/sbom.cdx.json docs/security/artifacts/sbom.cdx.json.sig --clobber
+          gh release upload "$tag" documents/security/artifacts/vex.json documents/security/artifacts/vex.json.sig --clobber
+          [ -f documents/security/artifacts/sbom.cdx.json ] && gh release upload "$tag" documents/security/artifacts/sbom.cdx.json documents/security/artifacts/sbom.cdx.json.sig --clobber
 
       - name: Publish release
         if: inputs.mode == 'release'
@@ -409,8 +409,8 @@ jobs:
             out/SHA256SUMS out/SHA256SUMS.sig \
             out/grove-skill.tar.gz.sig \
             manifest.json manifest.json.sig \
-            docs/security/artifacts/sbom.cdx.json docs/security/artifacts/sbom.cdx.json.sig \
-            docs/security/artifacts/vex.json docs/security/artifacts/vex.json.sig \
+            documents/security/artifacts/sbom.cdx.json documents/security/artifacts/sbom.cdx.json.sig \
+            documents/security/artifacts/vex.json documents/security/artifacts/vex.json.sig \
             install.sh install.sh.sig install.ps1 install.ps1.sig
 
       - name: Attest build provenance
@@ -456,7 +456,7 @@ jobs:
           set -euo pipefail
           git config user.name "grove-compass[bot]"
           git config user.email "324460858+grove-compass[bot]@users.noreply.github.com"
-          git add manifest.json manifest.json.sig docs/security/artifacts/ install.sh.sig install.ps1.sig
+          git add manifest.json manifest.json.sig documents/security/artifacts/ install.sh.sig install.ps1.sig
           if git diff --cached --quiet; then
             echo "nothing to commit"
             exit 0
@@ -471,7 +471,7 @@ jobs:
             git push origin "HEAD:refs/heads/$branch"
             if ! gh pr create --base main --head "$branch" \
               --title "release: transparency artifacts ($MODE $VERSION)" \
-              --body "Opened by the release workflow because direct push to main is protected. Merge to sync the root manifest and docs/security/artifacts."; then
+              --body "Opened by the release workflow because direct push to main is protected. Merge to sync the root manifest and documents/security/artifacts."; then
               echo "::warning::could not open the PR automatically; allow GitHub Actions to create pull requests in repo settings or open it manually: https://github.com/$GITHUB_REPOSITORY/pull/new/$branch"
             fi
           fi

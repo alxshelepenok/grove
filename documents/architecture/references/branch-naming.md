@@ -1,10 +1,17 @@
+---
+type: reference
+status: stable
+---
+
 # Branch naming
 
 This document fixes the branch naming convention. The prefix mirrors the merge
 commit type, and the identifier points at the tracked unit: a grove node (work
 item or goal) or a release version.
 
-## Convention
+## Surface
+
+### Convention
 
 | Branch                 | Purpose                                                                 |
 | ---------------------- | ----------------------------------------------------------------------- |

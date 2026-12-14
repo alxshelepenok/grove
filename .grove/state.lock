@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:db84f9be5bb7f48691fc452dfbc2dd44ce870aa3c853e608d65cc9c1bcd0d294
+# checksum: sha256:4729ef899f7e6b8f0a13962f727e9e85ad0d11a35f6ae7bc5a3b438e0f473ee3
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -17,6 +17,10 @@ g G-46 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:10Z "Accepted-decision guard texts are precise and single-sourced"
   area: A-02
   fitness_target: 2
+
+g G-55 status=verified fitness_kind=boolean t_created=2026-12-09T23:29:50Z t_updated=2026-12-14T12:49:57Z "Managed documentation conforms without losing established content"
+  area: A-08
+  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -314,9 +318,40 @@ w W-211 type=refactor status=ready cynefin=clear t_created=2026-10-24T00:32:40Z 
   evidence_strategy:
     | cargo test -p grove-core with the byte-identical corpus replay as the behavior-freeze proof, plus Julia Pkg.test.
 
+w W-263 type=feature status=done cynefin=complicated t_created=2026-12-09T23:29:55Z t_updated=2026-12-14T12:49:57Z "Restore and simplify managed documentation"
+  goals: G-55
+  fitness: G-55=+1
+  surface: documents, AGENTS.md, README.md, SECURITY.md, CONTRIBUTING.md, .github, bin, install.sh, packages, tests
+  ac:
+    | Preserve the user-authored CONTRIBUTING.md introduction requiring pre-contribution discussion.
+    | Restore current-state source content and commands without reintroducing the overcomplicated additions identified by the user.
+    | Formatting, document review, diff checking, Rust review, and Grove integrity pass after restoration.
+    | Installation scopes bash, curl, and openssl to the shell installer and presents PowerShell as a separate path.
+    | Compliance omits the unnecessary pre-1.0 compatibility and rolling support-branch claims.
+    | Preserve the restored documentation and live path consumers from e86d4ea with the user's final edits, normalized managed documents, updated references, branch naming at documents/architecture/references/branch-naming.md and unchanged documents/specification.md.
+    | Keep documents/installation.md and documents/prompts.md directly under documents, outside runbooks, with no stale live links.
+  hypothesis:
+    | The last completed documentation state can be restored from the delivery session and then simplified without discarding its valid relocation, content-preservation, link, and validation work.
+  evidence_strategy:
+    | Run ge format --md --check ., ge review --documents, git diff --check, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge review --rust-coupling --rust-tests, and Grove check.
+    | Compare the final tree with e86d4ea and HEAD, check moved files, content, commands and live references, and include staged changes in diff checks.
+  evidence:
+    | AC 1: CONTRIBUTING.md retains the e86d4ea introduction requiring discussion with repository owners before making a change.
+    | AC 2: Final managed-document diffs retain the restored installation, verification, source-build, prompt, and Grove command content while removing redundant structure and prose.
+    | AC 3: Markdown formatting, document review, staged and unstaged diff checks, Rust formatting, Clippy, Rust review, and Grove integrity all exited 0.
+    | AC 4: Installation assigns `bash`, `curl`, and `openssl` to the shell installer and presents the native PowerShell installer separately.
+    | AC 5: Compliance contains no pre-1.0 compatibility, rolling, or support-branch claim.
+    | AC 6: Branch naming is at `documents/architecture/references/branch-naming.md`, specification.md matches e86d4ea byte-for-byte, and live consumers use restored paths.
+    | AC 7: Installation and prompts are directly under `documents`, their runbook locations are absent, and the README badge resolves to the existing `#verification` heading.
+    | Independent review PASSED: git diff --name-status e86d4ea, git show e86d4ea:CONTRIBUTING.md, hash comparisons and targeted grep verified content and paths. ge format --md --check .; ge review --documents (14 files, no findings); git diff --cached --check && git diff --check; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests (grade B, no cycles, gate passed, no test-layout findings); Grove check (ok: true).
+  plan:
+    | The user confirmed documentation edits are complete. Verify the final tree read-only; e86d4ea is the restoration baseline, not a replacement for the user's final edits.
+    | After initial verification the user authorized correcting the shell prerequisites and stale public-key path in documents/installation.md plus canonical formatting of that file, README.md, SECURITY.md and documents/architecture/bootstrap-trust.md only. Recheck before closing.
+    | User approved the additional review fix: point the Release signing badge in README.md to documents/installation.md#verification.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
-    | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots); Grove is a single-maintainer OSS project with no paid certificate story
+    | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots)
   options:
     | OC1: offline hardware signing host like the reference; OC2: CI signing in GitHub Actions behind an environment approval gate; OC3: unsigned releases
   decision:
@@ -999,9 +1034,9 @@ y Y-60 status=proposed t_created=2026-10-22T22:24:53Z t_updated=2026-10-22T22:24
   why:
     | done W-191: the conformance skill fixture and the rust skill_page include list both pin the shipped corpus, so any corpus edit must refresh corpus/skill.json and keep PAGES in sync with skill_page arms
 
-y Y-61 status=active t_created=2026-10-26T00:47:00Z t_updated=2026-10-26T00:47:09Z "Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement"
+y Y-61 status=active t_created=2026-10-26T00:47:00Z t_updated=2026-12-09T23:48:00Z "Terminal-state integrity: freeze, falsifiable validation, honest derivation, last-goal retirement"
   tags: terminal-integrity
-  surface: packages/grove/src/cli.jl, packages/core/src/guards.rs, packages/core/src/archive.rs, docs/specification.md
+  surface: packages/grove/src/cli.jl, packages/core/src/guards.rs, packages/core/src/archive.rs, documents/specification.md
 
 y Y-62 status=active t_created=2026-12-09T14:02:10Z t_updated=2026-12-09T14:02:51Z "Accepted decisions are immutable and evolve through successors"
   tags: terminal-integrity
@@ -1023,9 +1058,9 @@ y Y-66 status=active t_created=2026-12-09T14:02:12Z t_updated=2026-12-09T14:02:5
   tags: rendered-contract, thin-adapter
   surface: packages/core/src/cli.rs, packages/core/src/validators.rs
 
-y Y-67 status=active t_created=2026-12-09T14:02:12Z t_updated=2026-12-09T14:02:54Z "Canonical markdown formatting may reflow prose without changing content"
+y Y-67 status=active t_created=2026-12-09T14:02:12Z t_updated=2026-12-09T23:48:01Z "Canonical markdown formatting may reflow prose without changing content"
   tags: markdown-reflow
-  surface: docs/specification.md
+  surface: documents/specification.md
 
 a A-01 status=present t_created=2026-07-19T01:13:14Z t_updated=2026-07-27T14:45:22Z "Evals"
   surface: packages/grove/src/stats.jl, packages/grove/test/test_stats.jl

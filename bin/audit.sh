@@ -5,13 +5,13 @@ cd "$(dirname "$0")/.."
 die() { echo "error: $*" >&2; exit 1; }
 
 usage() {
-  echo "usage: audit.sh [--fail-closed] [--trivy-bin trivy] [--vex docs/security/artifacts/vex.json] [--targets \"Cargo.lock packages/grove/Manifest.toml\"]" >&2
+  echo "usage: audit.sh [--fail-closed] [--trivy-bin trivy] [--vex documents/security/artifacts/vex.json] [--targets \"Cargo.lock packages/grove/Manifest.toml\"]" >&2
   exit 2
 }
 
 fail_closed=0
 trivy="trivy"
-vex="docs/security/artifacts/vex.json"
+vex="documents/security/artifacts/vex.json"
 targets="Cargo.lock packages/grove/Manifest.toml"
 
 while [ $# -gt 0 ]; do

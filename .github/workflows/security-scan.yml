@@ -33,7 +33,7 @@ jobs:
         run: julia --project=packages/grove -e 'using Pkg; Pkg.instantiate()'
 
       - name: Validate VEX document
-        run: julia --project=packages/grove bin/validate-vex.jl docs/security/artifacts/vex.json
+        run: julia --project=packages/grove bin/validate-vex.jl documents/security/artifacts/vex.json
 
       - name: Audit test suite (fixtures, VEX suppression, fail-open/fail-closed)
         run: TRIVY_BIN=trivy bash tests/audit/test-audit.sh

@@ -431,7 +431,7 @@ main_install() {
 
   write_sequence "$channel" "$m_sequence"
   info "grove $m_version installed (channel $channel, sequence $m_sequence)"
-  info "verify any artifact again with: bin/verify.sh docs/security/artifacts/public-keys/grove-manifest-2026-08.pem <file> <file.sig>"
+  info "verify any artifact again with: bin/verify.sh documents/security/artifacts/public-keys/grove-manifest-2026-08.pem <file> <file.sig>"
 }
 
 if [ "${GROVE_ARTIFACT_URL:-}" != "" ]; then
