@@ -544,7 +544,7 @@ is a protocol for maintaining verified project state for autonomous agents.
 
 ## Invariants
 
-```text
+```txt
 I₁:  ∀ w ∈ W with status = progress, DoR(w) ≡ ⊤.
 I₂:  ∀ w with type = spike ∧ status = done,
       produces(w) ⊆ D ∪ Q ∪ B ∪ Y  ∧  produces(w) ≠ ∅.
@@ -580,7 +580,7 @@ I₁₄: ∀ n with terminal(n), the user-fired set, field, fitness and evidence
 
 with terminality:
 
-```text
+```txt
 terminal(w ∈ W)  ⟺ status(w) ∈ { done, rejected, archived }
 terminal⁺(g ∈ G) ⟺ status(g) = verified (strict for blocks edges)
 terminal(g ∈ G)  ⟺ status(g) ∈ { verified, declined }
@@ -595,7 +595,7 @@ terminal(a ∈ A)  ⟺ ⊥ (areas have no lifecycle)
 `terminal⁺` is the strict variant used for `blocks` edges: a `declined` goal
 does not unblock dependents. Other relations use the lax `terminal`.
 
-```text
+```txt
 assumptions(w) ≜ { b ∈ B | (b, targets, w) ∈ E }
 BChain(w)      ≜ assumptions(w) ∪ { b ∈ B | ∃ q, (q, asks, w) ∈ E ∧ (b, tests, q) ∈ E }
 produces(w)    ≜ { n ∈ D ∪ Q ∪ B ∪ Y | (w, produces, n) ∈ E }

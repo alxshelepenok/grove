@@ -44,7 +44,7 @@ scenario does not make a normative requirement optional.
 
 The development state is the tuple:
 
-```text
+```txt
 Σ ≜ (G, W, D, Q, B, T, Y, A, E)
 N ≜ G ∪ W ∪ D ∪ Q ∪ B ∪ T ∪ Y ∪ A
 E ⊆ N × LabelE × N
@@ -66,7 +66,7 @@ record files.
 
 ### 2.2 Work types and Cynefin values
 
-```text
+```txt
 type(w) ∈ { feature, refactor, bug, spike }
 cynefin(n) ∈ { clear, complicated, complex, chaotic }, n ∈ W ∪ Q ∪ B
 ```
@@ -82,7 +82,7 @@ The work types have these meanings:
 
 ### 2.3 Edge algebra
 
-```text
+```txt
 LabelE = { blocks, causes, implements, asks, tests, targets, produces, supersedes, distills }
 ```
 
@@ -111,7 +111,7 @@ an identifier exists only when it carries information beyond an edge:
 
 The following derived sets are used by the protocol:
 
-```text
+```txt
 assumptions(w) ≜ { b ∈ B | (b, targets, w) ∈ E }
 
 BChain(w) ≜ assumptions(w) ∪ { b ∈ B | ∃q ∈ Q: (q, asks, w) ∈ E ∧ (b, tests, q) ∈ E }
@@ -133,7 +133,7 @@ lifecycle, and no archive representation.
 
 `W` and `T` do not declare areas. Their areas are projections:
 
-```text
+```txt
 areas(w) ≜ ⋃ { area(g) | g ∈ goals(w) }
 areas(t) ≜ ⋃ { areas(w) | w ∈ WI(t) }
 ```
@@ -143,7 +143,7 @@ scope.
 
 The mechanical anchor sets used for area relevance are:
 
-```text
+```txt
 surface(a) ≜ declared surface(a) ∪ ⋃ { declared surface(w) | w belongs to a }
 
 tags(a) ≜ ⋃ tags over goals in a and their Work items
@@ -158,7 +158,7 @@ intersections are relevance relations, not gate-grade coverage relations.
 
 ### 3.1 Status sets
 
-```text
+```txt
 status(g) ∈ { unverified, partial, verified, declined }
 status(w) ∈ { proposed, ready, progress, done, rejected, archived }
 status(d) ∈ { proposed, accepted, rejected, superseded }
@@ -174,7 +174,7 @@ is structural and cannot be assigned through `set`.
 
 ### 3.2 Terminal predicates
 
-```text
+```txt
 terminal(w ∈ W) ⟺ status(w) ∈ { done, rejected, archived }
 terminal(g ∈ G) ⟺ status(g) ∈ { verified, declined }
 terminal(d ∈ D) ⟺ status(d) ∈ { accepted, rejected, superseded }
@@ -190,7 +190,7 @@ readable but contributes nothing to active coverage or relevance.
 
 The strict predicate for `blocks` predecessors is:
 
-```text
+```txt
 terminal⁺(g ∈ G) ⟺ status(g) = verified
 terminal⁺(n)     ⟺ terminal(n), n ∉ G
 ```
@@ -222,7 +222,7 @@ A `declined` goal therefore does not clear a `blocks` successor.
 
 For `w ∈ W`, `DoR(w)` is:
 
-```text
+```txt
 DoR(w) ≜
   (goals(w) ≠ ∅) ∧
   (AC(w) ≠ ∅) ∧
@@ -244,7 +244,7 @@ and I₁₁.
 
 Coverage is required only when all conditions hold:
 
-```text
+```txt
 type(w) = feature
 cynefin(w) = complex
 ∃c ∈ goals(w) ∪ { theme(w) }: requires_coverage(c) is present
@@ -253,13 +253,13 @@ cynefin(w) = complex
 For a carrier `c`, `requires_coverage=true` denotes θ 0.5; a numeric value in
 `(0,1]` denotes that threshold. Multiple carriers resolve to:
 
-```text
+```txt
 θ(w) ≜ max thresholds declared by linked goals and the theme
 ```
 
 Let `S_active` be the union of `surface` values on active discoveries:
 
-```text
+```txt
 coverage(w) ≜ |surface(w) ∩ S_active| / |surface(w)|
 ```
 
@@ -277,7 +277,7 @@ delta. I₁₀ requires a key for every `g ∈ goals(w)` at completion.
 
 The aggregate for goal `g` is:
 
-```text
+```txt
 total(g) ≜ Σ fitness(w)[g] over non-archived w where status(w) = done and g ∈ goals(w)
 ```
 
@@ -294,7 +294,7 @@ Structured goal kinds and targets are:
 For structured non-manual goals, `fitness_current` is synchronized from the
 aggregate. When the target parses and is not met:
 
-```text
+```txt
 total(g) > 0 ⇒ status(g) = partial
 total(g) ≤ 0 ⇒ status(g) = unverified
 ```
@@ -389,7 +389,7 @@ than 24 hours old. Two sessions cannot simultaneously hold the same progress
 
 `status` MUST report alignment triggers using the active graph:
 
-```text
+```txt
 align ⟺
   (∃ q ∈ Q, cynefin(q) = chaotic) ∨
   (∃ b ∈ B, status(b) = invalidated_blocking) ∨
@@ -433,7 +433,7 @@ ownership under section 5.4 independently guards mutations of progress work.
 
 ### 6.2 Envelope and lexical rules
 
-```text
+```txt
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
 # checksum: sha256:<64-lowercase-hex>
@@ -723,7 +723,7 @@ source lock is read-only. Target-side undo removes the copy.
 
 ### 8.1 Invocation, root selection, and flags
 
-```text
+```txt
 grove <command> [args...]
 ```
 
