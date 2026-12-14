@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:1ec035e64361e73ac253540b81b624942447acdc0fcf492fab12824d76711689
+# checksum: sha256:bc08fbbcd5e61351d293945199b698adac4d407d4f15314d14d701076ba51786
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -27,6 +27,10 @@ g G-58 status=verified fitness_kind=boolean t_created=2026-12-14T22:01:09Z t_upd
   fitness_current: true
 
 g G-59 status=verified fitness_kind=boolean t_created=2026-12-14T22:09:49Z t_updated=2026-12-14T22:18:12Z "Release CLI and validator checks run reliably across user homes and Windows canonical paths"
+  area: A-03
+  fitness_current: true
+
+g G-60 status=verified fitness_kind=boolean t_created=2026-12-14T23:22:36Z t_updated=2026-12-14T23:34:32Z "Reserved writer renewal is reliably verified under release runner contention"
   area: A-03
   fitness_current: true
 
@@ -366,6 +370,21 @@ w W-267 type=bug status=done cynefin=complicated t_created=2026-12-14T22:09:49Z 
   evidence:
     | AC 1: With a malformed inherited GROVE_HOME, all 5 CLI subprocess tests passed while registry and sentinel checksums remained unchanged; the Windows privilege-independent canonical child-path test passed, the real symlink-target test remained present, and the required workspace suite passed.
     | cargo test -p grove-core --test cli_tests --locked with isolated malformed registry: 5 passed. cargo test --workspace --exclude grove-desktop --locked passed including config_dir_uses_canonical_parent_for_child_path; Windows symlink creation unavailable (1314). cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed, grade B with no cycles or test findings.
+
+w W-268 type=bug status=done cynefin=complicated t_created=2026-12-14T23:22:36Z t_updated=2026-12-14T23:34:32Z "Stabilize reserved writer renewal verification without weakening lease safety"
+  goals: G-60
+  fitness: G-60=+1
+  surface: packages/core/src/session_lock.rs
+  ac:
+    | Verify real writer renewal while reader holds shared lock and subsequent successful acquisition after release, avoiding the observed artificial contention. Preserve production lease safety and timeout behavior; no ignored tests, retries masking failures or weakened assertions.
+  repro:
+    | Release 49417244656 job 152108011528 macOS Intel on 7485faf: reserved_writer_renews_while_waiting_for_reader failed at packages/core/src/session_lock.rs:892 with lease mutation lock remained contended for 50 ms; join panicked at 914. 59 passed, 1 failed.
+  evidence_strategy:
+    | Trace the conflict, run repeated targeted test under load, adjacent session lock tests and cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes, PR or workflow by developer or reviewer.
+  evidence:
+    | AC 1: Inspected the renewal path and deterministic synchronization test; renewal completed while the reader remained held, acquisition occurred only after release, 40 parallel-loaded targeted runs and all adjacent and required workspace tests passed, with production timing preserved and no ignore or retry masking added.
+    | Windows: cargo test -p grove-core --lib session_lock::tests::reserved_writer_renews_while_waiting_for_reader -- --exact passed. Final test binary ran 100/100 serial and 200/200 at concurrency 8; independent review added 40/40 at concurrency 8. cargo test -p grove-core session_lock and cargo test --workspace --exclude grove-desktop --locked passed. Native macOS Intel not available.
+    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:

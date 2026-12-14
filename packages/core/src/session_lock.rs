@@ -22,7 +22,7 @@ use session_lock_prune::{
 #[cfg(test)]
 use session_lock_prune::{
     holder_metadata, holder_owned, write_holder_contents, LeaseMutationGuard,
-    ReconciliationOutcome, TOMBS_PER_RECONCILIATION,
+    ReconciliationOutcome, MUTATION_LOCK_TIMEOUT_MS, TOMBS_PER_RECONCILIATION,
 };
 
 pub const SESSION_POLL_SEC: f64 = 0.05;
@@ -95,14 +95,32 @@ impl ExclusiveWaitObserver for () {
 }
 
 trait LeaseRenewalStrategy {
-    fn interval(&self) -> Duration;
+    fn create_schedule(&self) -> Box<dyn LeaseRenewalSchedule>;
+}
+
+trait LeaseRenewalSchedule: Send {
+    fn wait(&mut self, stop: &AtomicBool);
+
+    fn renewed(&mut self) {}
 }
 
 struct ProductionLeaseRenewal;
 
+struct FixedLeaseRenewalSchedule {
+    interval: Duration,
+}
+
 impl LeaseRenewalStrategy for ProductionLeaseRenewal {
-    fn interval(&self) -> Duration {
-        Duration::from_secs(10)
+    fn create_schedule(&self) -> Box<dyn LeaseRenewalSchedule> {
+        Box::new(FixedLeaseRenewalSchedule {
+            interval: Duration::from_secs(10),
+        })
+    }
+}
+
+impl LeaseRenewalSchedule for FixedLeaseRenewalSchedule {
+    fn wait(&mut self, _stop: &AtomicBool) {
+        std::thread::park_timeout(self.interval);
     }
 }
 
@@ -227,10 +245,10 @@ fn new_lease(
     let renewal_dir = dir.clone();
     let renewal_token = token.clone();
     let renewal_identity = identity.clone();
-    let renewal_interval = renewal_strategy.interval();
+    let mut renewal_schedule = renewal_strategy.create_schedule();
     let renewal = std::thread::spawn(move || {
         while !renewal_stop.load(Ordering::Acquire) {
-            std::thread::park_timeout(renewal_interval);
+            renewal_schedule.wait(&renewal_stop);
             if renewal_stop.load(Ordering::Acquire) {
                 break;
             }
@@ -243,6 +261,7 @@ fn new_lease(
             ) {
                 break;
             }
+            renewal_schedule.renewed();
         }
     });
     if exclusive {
@@ -788,11 +807,58 @@ mod tests {
         }
     }
 
-    struct FastLeaseRenewal;
+    struct ParkedWaitObserver {
+        sender: Mutex<Option<mpsc::Sender<usize>>>,
+        resume: Mutex<mpsc::Receiver<()>>,
+    }
 
-    impl LeaseRenewalStrategy for FastLeaseRenewal {
-        fn interval(&self) -> Duration {
-            Duration::from_millis(20)
+    impl ExclusiveWaitObserver for ParkedWaitObserver {
+        fn waiting_on_readers(&self, readers: usize) {
+            if let Some(sender) = self.sender.lock().unwrap().take() {
+                sender.send(readers).unwrap();
+                self.resume.lock().unwrap().recv().unwrap();
+            }
+        }
+    }
+
+    struct ControlledLeaseRenewal {
+        start: Mutex<Option<mpsc::Receiver<()>>>,
+        completed: Mutex<Option<mpsc::Sender<()>>>,
+    }
+
+    struct ControlledLeaseRenewalSchedule {
+        start: Option<mpsc::Receiver<()>>,
+        completed: Option<mpsc::Sender<()>>,
+    }
+
+    impl LeaseRenewalStrategy for ControlledLeaseRenewal {
+        fn create_schedule(&self) -> Box<dyn LeaseRenewalSchedule> {
+            Box::new(ControlledLeaseRenewalSchedule {
+                start: self.start.lock().unwrap().take(),
+                completed: self.completed.lock().unwrap().take(),
+            })
+        }
+    }
+
+    impl LeaseRenewalSchedule for ControlledLeaseRenewalSchedule {
+        fn wait(&mut self, stop: &AtomicBool) {
+            let Some(start) = self.start.take() else {
+                std::thread::park_timeout(Duration::from_secs(60));
+                return;
+            };
+            while !stop.load(Ordering::Acquire) {
+                match start.recv_timeout(Duration::from_millis(10)) {
+                    Ok(()) => return,
+                    Err(mpsc::RecvTimeoutError::Timeout) => {}
+                    Err(mpsc::RecvTimeoutError::Disconnected) => return,
+                }
+            }
+        }
+
+        fn renewed(&mut self) {
+            if let Some(completed) = self.completed.take() {
+                completed.send(()).unwrap();
+            }
         }
     }
 
@@ -876,10 +942,19 @@ mod tests {
         let mut shared_warnings = Vec::new();
         let shared = acquire_shared(&ctx, &mut shared_warnings).unwrap();
         let (waiting_sender, waiting_receiver) = mpsc::channel();
+        let (resume_sender, resume_receiver) = mpsc::channel();
+        let (renewal_start_sender, renewal_start_receiver) = mpsc::channel();
+        let (renewal_completed_sender, renewal_completed_receiver) = mpsc::channel();
+        let (acquired_sender, acquired_receiver) = mpsc::channel();
         let writer_ctx = ctx.clone();
         let writer = std::thread::spawn(move || {
-            let observer = ChannelWaitObserver {
+            let observer = ParkedWaitObserver {
                 sender: Mutex::new(Some(waiting_sender)),
+                resume: Mutex::new(resume_receiver),
+            };
+            let renewal = ControlledLeaseRenewal {
+                start: Mutex::new(Some(renewal_start_receiver)),
+                completed: Mutex::new(Some(renewal_completed_sender)),
             };
             let mut warnings = Vec::new();
             let hold = acquire_exclusive_with_strategies(
@@ -887,30 +962,29 @@ mod tests {
                 &mut warnings,
                 SESSION_LOCK_MAX_SPIN,
                 &observer,
-                &FastLeaseRenewal,
+                &renewal,
             )
             .unwrap();
+            acquired_sender.send(()).unwrap();
             release_exclusive(hold);
         });
 
         waiting_receiver
             .recv_timeout(Duration::from_secs(5))
             .unwrap();
-        let holder = session_holder(&session_exclusive_slot(&ctx));
-        std::fs::OpenOptions::new()
-            .write(true)
-            .open(&holder)
-            .unwrap()
-            .set_modified(SystemTime::now() - Duration::from_secs(120))
+        renewal_start_sender.send(()).unwrap();
+        renewal_completed_receiver
+            .recv_timeout(Duration::from_secs(5))
             .unwrap();
-        let deadline = std::time::Instant::now() + Duration::from_secs(5);
-        while holder_age_sec(&session_exclusive_slot(&ctx)).unwrap_or(121.0) > 1.0
-            && std::time::Instant::now() < deadline
-        {
-            std::thread::sleep(Duration::from_millis(10));
-        }
-        assert!(holder_age_sec(&session_exclusive_slot(&ctx)).unwrap() <= 1.0);
+        let mutation = LeaseMutationGuard::acquire(&session_locks_root(&ctx)).unwrap();
+        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
+        assert!(acquired_receiver.try_recv().is_err());
+        drop(mutation);
         release_shared(shared);
+        resume_sender.send(()).unwrap();
+        acquired_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
         writer.join().unwrap();
     }
 
