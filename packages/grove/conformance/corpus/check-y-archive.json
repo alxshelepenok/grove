@@ -42,7 +42,7 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: lock file could not be parsed\n        Details:\n            Error: lock parse error at line 6: y record in :archive section\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Issue: lock file could not be parsed\n        Details:\n            Error: lock parse error at line 6: y record in :archive section\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n:archive\ny Y-99 status=active \"Corrupt\"\n",
       "journal": ""

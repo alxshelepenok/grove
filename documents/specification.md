@@ -942,7 +942,7 @@ current state and returns every finding.
 
 The `validate` command and an automatic mutation rejection return
 `data.validators` in configuration order. Each entry has `name`, `status`, and
-an ordered `details` list containing the validator findings as `text` plus
+an ordered `details` list containing the validator findings as `issue` plus
 optional string-valued `details`. Automatic checks include each completed
 validator through the first denial or runner error. Policy findings occur only
 in this command data. A denial emits one summary invariant diagnostic without
@@ -976,15 +976,15 @@ collection syntax, as `[]` and `{}` respectively. Null, booleans, integers, and
 finite floating-point values have the same lowercase textual projection used by
 canonical JSON.
 
-A diagnostic is a structured value with exactly `severity`, `code`, `text`, and
+A diagnostic is a structured value with exactly `severity`, `code`, `issue`, and
 optional `details`. No other fields are permitted. Severity is `error`,
 `warning`, or `info` and remains independent of the diagnostic category.
 `details` is an object whose values are strings and whose keys retain insertion
 order. JSON diagnostics use the machine field names in the order `severity`,
-`code`, `text`, and optional `details`. NestedText applies the canonical display
-labels `Severity`, `Code`, `Text`, and `Details` without changing those machine
-fields. The `details` array from `check` contains diagnostic objects rather than
-untyped strings.
+`code`, `issue`, and optional `details`. NestedText applies the canonical
+display labels `Severity`, `Code`, `Issue`, and `Details` without changing those
+machine fields. The `details` array from `check` contains diagnostic objects
+rather than untyped strings.
 
 The diagnostic code set is closed and contains exactly these serialized values.
 
@@ -1012,16 +1012,17 @@ category or invent a category from an exit. MCP forwards the same category as
 the equivalent command failure and MUST NOT reclassify it from the transport,
 exit code, tool name, or rendered text.
 
-Authored diagnostic text MUST NOT contain semicolons, colons, em dashes, or CLI
-command invocations. Numbered invariant identifiers MAY remain in text or
+Authored diagnostic issues MUST NOT contain semicolons, colons, em dashes, or
+CLI command invocations. Numbered invariant identifiers MAY remain in `issue` or
 details without creating additional code values. Raw dynamic values such as
 paths and timestamps belong in `details` and are exempt from punctuation
 rewriting. Documents, pure data, packets, skill and specification payloads, and
 user-authored graph content are not diagnostics and remain unchanged.
 
 Adding a diagnostic category requires a new accepted decision. A new condition
-within an existing category changes only text or details and MUST NOT expand the
-code set. Legacy condition-specific codes are not valid diagnostic codes.
+within an existing category changes only `issue` or `details` and MUST NOT
+expand the code set. Legacy condition-specific codes are not valid diagnostic
+codes.
 
 | Command          | Principal keys besides `command`                                                                                 |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------- |

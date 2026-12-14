@@ -176,7 +176,7 @@ function journal_apply_inverse!(st::State, inv)::Union{Nothing,Diagnostic}
             return nothing
         end
         r = validate_and_push_edge!(st, from, lb, to)
-        r !== nothing && return fail(r.text)
+        r !== nothing && return fail(r.issue)
         ee = nothing
         for ed in reverse(st.edges)
             if ed.from == from && ed.label === lb && ed.to == to

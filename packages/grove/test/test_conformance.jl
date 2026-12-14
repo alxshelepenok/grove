@@ -17,13 +17,13 @@ end
 
 @testset "conformance: diagnostic validators accept only four categories" begin
     for code in string.(M.DIAG_CODES)
-        d = Dict("severity" => "error", "code" => code, "text" => "message")
+        d = Dict("severity" => "error", "code" => code, "issue" => "message")
         @test Conformance.validate_diag_object(d)
         Conformance.validate_json_diagnostics(d)
         Conformance.validate_rendered_diagnostics("error $code message\n")
     end
     for legacy in ("GENERAL", "OTHER", "INFO", "ERR", "NOT_FOUND", "DOR_NOT_SATISFIED")
-        d = Dict("severity" => "error", "code" => legacy, "text" => "message")
+        d = Dict("severity" => "error", "code" => legacy, "issue" => "message")
         @test_throws ErrorException Conformance.validate_diag_object(d)
         @test_throws ErrorException Conformance.validate_rendered_diagnostics("error $legacy message\n")
     end
@@ -36,7 +36,7 @@ end
 
 @testset "conformance: diagnostic validators enforce the complete grammar" begin
     for text in ("bad; text", "bad: text", "bad\u2014text", "run grove undo now", " ")
-        d = Dict("severity" => "error", "code" => "INTERFACE", "text" => text)
+        d = Dict("severity" => "error", "code" => "INTERFACE", "issue" => text)
         @test_throws ArgumentError Conformance.validate_diag_object(d)
         if isempty(strip(text))
             @test_throws ErrorException Conformance.validate_rendered_diagnostics("error INTERFACE $text\n")
@@ -47,13 +47,13 @@ end
     @test_throws ErrorException Conformance.validate_rendered_diagnostics("legacy: untyped failure\n")
     @test_throws ErrorException Conformance.validate_rendered_diagnostics("error INTERFACE\n")
     @test_throws ErrorException Conformance.validate_diag_object(Dict(
-        "severity" => "error", "code" => "SYSTEM", "text" => "failure", "extra" => true))
+        "severity" => "error", "code" => "SYSTEM", "issue" => "failure", "extra" => true))
     @test_throws ErrorException Conformance.validate_diag_object(Dict(
-        "severity" => "error", "code" => "SYSTEM", "text" => "failure", "details" => []))
+        "severity" => "error", "code" => "SYSTEM", "issue" => "failure", "details" => []))
     @test_throws ErrorException Conformance.validate_diag_object(Dict(
-        "severity" => "error", "code" => "SYSTEM", "text" => "failure",
+        "severity" => "error", "code" => "SYSTEM", "issue" => "failure",
         "details" => Dict("line" => 3)))
-    d = Dict("severity" => "error", "code" => "SYSTEM", "text" => "failure",
+    d = Dict("severity" => "error", "code" => "SYSTEM", "issue" => "failure",
              "details" => Dict("raw" => "dynamic: value; —"))
     @test Conformance.validate_diag_object(d)
 end

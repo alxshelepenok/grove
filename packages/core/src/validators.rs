@@ -76,7 +76,7 @@ pub(crate) struct ValidatorResult {
 
 #[derive(Clone, Debug)]
 pub(crate) struct ValidatorFinding {
-    pub(crate) text: String,
+    pub(crate) issue: String,
     pub(crate) details: Vec<(String, String)>,
 }
 
@@ -1365,13 +1365,14 @@ pub(crate) fn reject_duplicate_keys(value: &Json) -> Result<(), String> {
 }
 
 fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<ValidatorFinding, String> {
-    let fields = object_fields(value, &["text", "details"])?;
-    let text = required_string(fields, "text")?;
-    if text.is_empty() || text.len() > max_bytes || text.chars().any(|value| value.is_control()) {
-        return Err("diagnostic text is invalid or too large".to_string());
+    let fields = object_fields(value, &["issue", "details"])?;
+    let issue = required_string(fields, "issue")?;
+    if issue.is_empty() || issue.len() > max_bytes || issue.chars().any(|value| value.is_control())
+    {
+        return Err("diagnostic issue is invalid or too large".to_string());
     }
     let mut parsed_details = Vec::new();
-    let mut rendered_bytes = text.len();
+    let mut rendered_bytes = issue.len();
     if let Some((_, details)) = fields.iter().find(|(name, _)| name == "details") {
         let pairs = details
             .as_obj()
@@ -1391,7 +1392,7 @@ fn parse_denial_diagnostic(value: &Json, max_bytes: usize) -> Result<ValidatorFi
         }
     }
     Ok(ValidatorFinding {
-        text: text.to_string(),
+        issue: issue.to_string(),
         details: parsed_details,
     })
 }
@@ -1669,12 +1670,12 @@ mod tests {
         let validator = config();
         let allow = br#"{"version":1,"decision":"allow","diagnostics":[]}"#;
         assert!(validate_result(&validator, allow).is_ok());
-        let deny = br#"{"version":1,"decision":"deny","diagnostics":[{"text":"policy rejected","details":{"rule":"one"}}]}"#;
+        let deny = br#"{"version":1,"decision":"deny","diagnostics":[{"issue":"policy rejected","details":{"rule":"one"}}]}"#;
         let ValidatorDecision::Deny(findings) = validate_result(&validator, deny).unwrap() else {
             panic!("expected denial");
         };
         assert_eq!(findings.len(), 1);
-        assert_eq!(findings[0].text, "policy rejected");
+        assert_eq!(findings[0].issue, "policy rejected");
         assert_eq!(
             findings[0].details,
             vec![("rule".to_string(), "one".to_string())]

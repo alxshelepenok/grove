@@ -363,7 +363,7 @@ fn cross_process_advisory_contention_returns_system_failure_within_bound() {
     let failure = acquire_shared_with_limit(&ctx_of(&root), &mut warnings, 1).unwrap_err();
     assert!(started.elapsed() < Duration::from_millis(500));
     assert_eq!(
-        failure.diag.text,
+        failure.diag.issue,
         "session lease mutation lock could not be acquired"
     );
     assert!(failure
@@ -468,7 +468,7 @@ fn terminated_reserved_writer_is_recovered_by_stale_pruning() {
     assert!(recovery_warnings.iter().any(|diagnostic| {
         diagnostic.code == Code::System
             && diagnostic
-                .text
+                .issue
                 .contains("broke a stale exclusive session lock")
     }));
     assert!(!locks_dir(&root).join("exclusive").exists());
@@ -605,7 +605,7 @@ fn stale_exclusive_is_broken_with_warning() {
     assert!(
         warn.iter()
             .any(|m| m.code == Code::System
-                && m.text.contains("broke a stale exclusive session lock")),
+                && m.issue.contains("broke a stale exclusive session lock")),
         "expected stale-break warning, got {warn:?}"
     );
     release_shared(h);
@@ -630,14 +630,14 @@ fn timeout_messages_match_julia() {
     let err = grove_core::acquire_shared_with_limit(&ctx, &mut w2, 3).unwrap_err();
     assert_eq!(err.diag.code, Code::System);
     assert_eq!(
-        err.diag.text,
+        err.diag.issue,
         "timed out waiting for the shared session lock, try again later"
     );
     let mut w3 = Vec::new();
     let err2 = grove_core::acquire_exclusive_with_limit(&ctx, &mut w3, 3).unwrap_err();
     assert_eq!(err2.diag.code, Code::System);
     assert_eq!(
-        err2.diag.text,
+        err2.diag.issue,
         "timed out waiting for the exclusive session lock, try again later"
     );
     release_exclusive(h);

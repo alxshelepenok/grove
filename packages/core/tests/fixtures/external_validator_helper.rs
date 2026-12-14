@@ -42,10 +42,10 @@ fn state_lock(input: &[u8]) -> String {
 fn policy_findings(state: &str) -> Vec<&'static str> {
     let mut findings = Vec::new();
     for _ in 0..state.matches("POLICY_VIOLATION").count() {
-        findings.push(r#"{"text":"policy violation","details":{"severity":"low"}}"#);
+        findings.push(r#"{"issue":"policy violation","details":{"severity":"low"}}"#);
     }
     for _ in 0..state.matches("POLICY_WORSENED").count() {
-        findings.push(r#"{"text":"policy violation","details":{"severity":"high"}}"#);
+        findings.push(r#"{"issue":"policy violation","details":{"severity":"high"}}"#);
     }
     findings
 }
@@ -183,23 +183,23 @@ fn main() {
         "bad-decision" => print!(
             "{{\"version\":1,\"decision\":\"maybe\",\"diagnostics\":[]}}"
         ),
-        "deny" => result("deny", "[{\"text\":\"fixture denied\"}]"),
+        "deny" => result("deny", "[{\"issue\":\"fixture denied\"}]"),
         "deny-gate" => {
             let request = String::from_utf8(input()).unwrap();
             if request.contains(r#""command":"gate""#) {
-                print!("{}", r#"{"version":1,"decision":"deny","diagnostics":[{"text":"gate audit finding"}]}"#);
+                print!("{}", r#"{"version":1,"decision":"deny","diagnostics":[{"issue":"gate audit finding"}]}"#);
             } else {
                 print!("{}", r#"{"version":1,"decision":"allow","diagnostics":[]}"#);
             }
         }
         "deny-details" => result(
             "deny",
-            "[{\"text\":\"fixture denied\",\"details\":{\"rule\":\"one\"}}]",
+            "[{\"issue\":\"fixture denied\",\"details\":{\"rule\":\"one\"}}]",
         ),
         "differential" => differential_result(&input()),
         "diagnostic-flood" => result(
             "deny",
-            "[{\"text\":\"one\"},{\"text\":\"two\"},{\"text\":\"three\"}]",
+            "[{\"issue\":\"one\"},{\"issue\":\"two\"},{\"issue\":\"three\"}]",
         ),
         "diagnostic-many" => {
             input();
@@ -208,19 +208,20 @@ fn main() {
                 if index > 0 {
                     print!(",");
                 }
-                print!("{{\"text\":\"finding-{index}\"}}");
+                print!("{{\"issue\":\"finding-{index}\"}}");
             }
             print!("]}}");
         }
         "diagnostic-large" => result(
             "deny",
-            "[{\"text\":\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\"}]",
+            "[{\"issue\":\"abcdefghijklmnopqrstuvwxyzabcdefghijklmnopqrstuvwxyz\"}]",
         ),
-        "diagnostic-unknown" => result("deny", "[{\"text\":\"one\",\"other\":true}]"),
+        "diagnostic-unknown" => result("deny", "[{\"issue\":\"one\",\"other\":true}]"),
+        "diagnostic-legacy-text" => result("deny", "[{\"text\":\"one\"}]"),
         "diagnostic-bad-details" => {
-            result("deny", "[{\"text\":\"one\",\"details\":{\"rule\":1}}]")
+            result("deny", "[{\"issue\":\"one\",\"details\":{\"rule\":1}}]")
         }
-        "allow-diagnostics" => result("allow", "[{\"text\":\"one\"}]"),
+        "allow-diagnostics" => result("allow", "[{\"issue\":\"one\"}]"),
         "deny-empty" => result("deny", "[]"),
         "environment" => {
             let unexpected = std::env::vars()
@@ -241,7 +242,7 @@ fn main() {
             let state = state_lock(&input());
             if state.contains("ACTIVE_POLICY_VIOLATION") && !state.contains(":archive\nq Q-01") {
                 print!(
-                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"active policy violation\"}}]}}"
+                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"issue\":\"active policy violation\"}}]}}"
                 );
             } else {
                 print!(
@@ -253,7 +254,7 @@ fn main() {
             let state = state_lock(&input());
             if state.contains(":archive") && state.contains("ARCHIVED_POLICY_VIOLATION") {
                 print!(
-                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"text\":\"archived policy violation\"}}]}}"
+                    "{{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{{\"issue\":\"archived policy violation\"}}]}}"
                 );
             } else {
                 print!(
@@ -286,7 +287,7 @@ fn main() {
                 .unwrap();
             writeln!(file, "{label}").unwrap();
             if decision == "deny" {
-                result("deny", "[{\"text\":\"ordered denial\"}]");
+                result("deny", "[{\"issue\":\"ordered denial\"}]");
             } else {
                 result("allow", "[]");
             }

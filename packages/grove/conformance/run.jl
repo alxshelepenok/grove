@@ -39,15 +39,15 @@ function capture_cmd(f)
 end
 
 function validate_diag_object(d::AbstractDict)::Bool
-    haskey(d, "severity") && haskey(d, "code") && haskey(d, "text") || return false
-    Set(String.(keys(d))) ⊆ Set(["severity", "code", "text", "details"]) ||
+    haskey(d, "severity") && haskey(d, "code") && haskey(d, "issue") || return false
+    Set(String.(keys(d))) ⊆ Set(["severity", "code", "issue", "details"]) ||
         error("diagnostic object has unknown fields")
     d["severity"] isa AbstractString && d["severity"] in ("error", "warning", "info") ||
         error("bad diagnostic severity $(d["severity"])")
     d["code"] isa AbstractString && d["code"] in string.(G.DIAG_CODES) ||
         error("bad diagnostic code $(d["code"])")
-    d["text"] isa AbstractString || error("diagnostic text must be a string")
-    G.validate_diag_text(d["text"])
+    d["issue"] isa AbstractString || error("diagnostic issue must be a string")
+    G.validate_diag_issue(d["issue"])
     if haskey(d, "details")
         d["details"] isa AbstractDict || error("diagnostic details must be an object")
         all(v -> v isa AbstractString, values(d["details"])) ||
@@ -86,9 +86,9 @@ function validate_rendered_diagnostics(text::AbstractString; allow_raw::Bool=fal
     for line in split(text, '\n'; keepempty=false)
         toks = split(strip(line))
         if !isempty(toks) && toks[1] in ("error", "warning", "info")
-            length(toks) >= 3 || error("diagnostic text is missing")
+            length(toks) >= 3 || error("diagnostic issue is missing")
             toks[2] in string.(G.DIAG_CODES) || error("bad diagnostic code $(toks[2])")
-            G.validate_diag_text(join(toks[3:end], ' '))
+            G.validate_diag_issue(join(toks[3:end], ' '))
             diagnostic_open = true
         elseif startswith(line, "  ") && occursin('=', line) && diagnostic_open
             continue

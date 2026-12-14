@@ -4,7 +4,7 @@ use common::*;
 use grove_core::*;
 
 fn ct(d: &Diagnostic) -> (&str, &str) {
-    (d.code.as_str(), &d.text)
+    (d.code.as_str(), &d.issue)
 }
 
 fn cts(v: &[Diagnostic]) -> Vec<(&str, &str)> {
@@ -83,7 +83,7 @@ fn i4_wip_limit_counts_progress_work() {
         } else {
             assert_eq!(r.len(), 1);
             assert_eq!(r[0].code, Code::Invariant);
-            assert_eq!(r[0].text, "WIP count exceeds the limit");
+            assert_eq!(r[0].issue, "WIP count exceeds the limit");
             assert_eq!(
                 r[0].details,
                 vec![
@@ -456,7 +456,7 @@ fn validate_and_push_edge_rejects_unknown_label() {
     let r = validate_and_push_edge(&mut st, "W-01", "frobnicate", "W-02", true)
         .expect("rejection expected");
     assert_eq!(r.code, Code::Interface);
-    assert_eq!(r.text, "unknown edge label frobnicate");
+    assert_eq!(r.issue, "unknown edge label frobnicate");
     assert!(st.edges.is_empty());
 }
 
@@ -467,7 +467,7 @@ fn validate_and_push_edge_rejects_missing_endpoint() {
     let r = validate_and_push_edge(&mut st, "W-99", "blocks", "W-01", true)
         .expect("rejection expected");
     assert_eq!(r.code, Code::Interface);
-    assert_eq!(r.text, "missing node W-99");
+    assert_eq!(r.issue, "missing node W-99");
     assert!(st.edges.is_empty());
 }
 
@@ -489,7 +489,7 @@ fn validate_and_push_edge_rejects_blocks_cycle_and_rolls_back() {
     let r = validate_and_push_edge(&mut st, "W-03", "blocks", "W-01", true)
         .expect("rejection expected");
     assert_eq!(r.code, Code::Invariant);
-    assert_eq!(r.text, "blocks introduces a cycle");
+    assert_eq!(r.issue, "blocks introduces a cycle");
     assert_eq!(st.edges.len(), before);
 }
 
@@ -501,7 +501,7 @@ fn validate_and_push_edge_rejects_type_violation_and_rolls_back() {
     let r = validate_and_push_edge(&mut st, "W-01", "produces", "W-01", true)
         .expect("rejection expected");
     assert_eq!(r.code, Code::Invariant);
-    assert_eq!(r.text, "edge type mismatch W-01 -produces-> W-01");
+    assert_eq!(r.issue, "edge type mismatch W-01 -produces-> W-01");
     assert_eq!(st.edges.len(), before);
 }
 

@@ -68,13 +68,13 @@ fn decay_count_and_lines_feed_render() {
     let errs = discovery_decay_errors(&st, &ctx.root, &ctx.glossarypath());
     assert_eq!(errs.len(), 2, "decay errors: {errs:?}");
     assert_eq!(errs[0].code, Code::Invariant);
-    assert_eq!(errs[0].text, "Y-01 has a dead surface path");
+    assert_eq!(errs[0].issue, "Y-01 has a dead surface path");
     assert_eq!(
         errs[0].details,
         vec![("path".to_string(), "src/dead.jl".to_string())]
     );
     assert_eq!(errs[1].code, Code::Invariant);
-    assert_eq!(errs[1].text, "Y-01 lost a glossary term (lost)");
+    assert_eq!(errs[1].issue, "Y-01 lost a glossary term (lost)");
     let idx = render_index(&st, 1);
     assert!(idx.contains("| Decay | 1 | Discovery with decay signals |"));
 }
@@ -139,9 +139,9 @@ fn decay_rotted_origin_lines() {
     let errs = discovery_decay_errors(&st, &d.to_string_lossy(), &gpath);
     assert_eq!(errs.len(), 2, "decay errors: {errs:?}");
     assert_eq!(errs[0].code, Code::Invariant);
-    assert_eq!(errs[0].text, "Y-01 has a rotted origin (D-01)");
+    assert_eq!(errs[0].issue, "Y-01 has a rotted origin (D-01)");
     assert_eq!(errs[1].code, Code::Invariant);
-    assert_eq!(errs[1].text, "Y-01 has a rotted origin (B-01)");
+    assert_eq!(errs[1].issue, "Y-01 has a rotted origin (B-01)");
     assert_eq!(
         errs[1].details,
         vec![

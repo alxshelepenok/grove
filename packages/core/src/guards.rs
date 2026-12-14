@@ -186,7 +186,7 @@ pub fn guard_status_transition(st: &State, n: &Node, new: &str) -> GuardResult {
             if !issues.is_empty() {
                 let mut details = Vec::new();
                 for (i, issue) in issues.iter().enumerate() {
-                    details.push((format!("issue_{}", i + 1), issue.text.clone()));
+                    details.push((format!("issue_{}", i + 1), issue.issue.clone()));
                 }
                 return GuardResult::Reject(vec![Diagnostic::error_details(
                     Code::Invariant,

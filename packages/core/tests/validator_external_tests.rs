@@ -418,7 +418,7 @@ fn differential_validation_allows_existing_findings_and_denies_positive_differen
     assert_eq!(
         report["data"]["validators"][0]["details"],
         serde_json::json!([{
-            "text": "policy violation",
+            "issue": "policy violation",
             "details": {"severity": "low"}
         }])
     );
@@ -440,11 +440,11 @@ fn differential_validation_allows_existing_findings_and_denies_positive_differen
             "status": "deny",
             "details": [
                 {
-                    "text": "policy violation",
+                    "issue": "policy violation",
                     "details": {"severity": "low"}
                 },
                 {
-                    "text": "policy violation",
+                    "issue": "policy violation",
                     "details": {"severity": "low"}
                 }
             ]
@@ -455,7 +455,7 @@ fn differential_validation_allows_existing_findings_and_denies_positive_differen
         serde_json::json!([{
             "severity": "error",
             "code": "INVARIANT",
-            "text": "external validator denied candidate"
+            "issue": "external validator denied candidate"
         }])
     );
     assert!(!introduced.stdout.contains("diagnostic_000"));
@@ -519,7 +519,7 @@ fn validate_runs_all_validators_in_order_with_system_precedence() {
     assert_eq!(output["data"]["validators"][1]["status"], "error");
     assert_eq!(output["data"]["validators"][2]["status"], "allow");
     assert_eq!(
-        output["data"]["validators"][0]["details"][0]["text"],
+        output["data"]["validators"][0]["details"][0]["issue"],
         "ordered denial"
     );
     assert_eq!(output["diagnostics"].as_array().unwrap().len(), 1);
@@ -638,7 +638,7 @@ fn validate_empty_denial_malformed_and_pending_recovery_contracts() {
     let denied = run_cli(&args("validate", &root));
     assert_eq!(denied.code, 3);
     assert!(denied.stdout.contains("Status: deny"));
-    assert!(denied.stdout.contains("Text: fixture denied"));
+    assert!(denied.stdout.contains("Issue: fixture denied"));
     assert!(denied.stderr.is_empty());
 
     std::fs::write(home.join("validators.toml"), b"[[validators]\n").unwrap();
@@ -674,8 +674,8 @@ fn validate_returns_every_finding_and_rejects_removed_count_configuration() {
         .as_array()
         .unwrap();
     assert_eq!(details.len(), 1_001);
-    assert_eq!(details[0]["text"], "finding-0");
-    assert_eq!(details[1_000]["text"], "finding-1000");
+    assert_eq!(details[0]["issue"], "finding-0");
+    assert_eq!(details[1_000]["issue"], "finding-1000");
     assert!(output["diagnostics"].as_array().unwrap().is_empty());
 
     std::fs::write(
@@ -711,7 +711,7 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let active_before = complete_snapshot(&home, &active_root);
     let active = run_cli(&args("validate", &active_root));
     assert_eq!(active.code, 3);
-    assert!(active.stdout.contains("Text: active policy violation"));
+    assert!(active.stdout.contains("Issue: active policy violation"));
     assert!(active.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &active_root), active_before);
 
@@ -737,7 +737,7 @@ fn validate_detects_active_and_archived_state_policy_violations() {
     let archived_before = complete_snapshot(&home, &archived_root);
     let archived = run_cli(&args("validate", &archived_root));
     assert_eq!(archived.code, 3);
-    assert!(archived.stdout.contains("Text: archived policy violation"));
+    assert!(archived.stdout.contains("Issue: archived policy violation"));
     assert!(archived.stderr.is_empty());
     assert_eq!(complete_snapshot(&home, &archived_root), archived_before);
 }
@@ -792,7 +792,7 @@ fn validate_json_is_repeatable_for_pass_deny_system_and_lock_warning() {
     assert_eq!(value["diagnostics"].as_array().unwrap().len(), 1);
     assert_eq!(value["diagnostics"][0]["code"], "SYSTEM");
     assert_eq!(value["diagnostics"][0]["severity"], "warning");
-    assert!(value["diagnostics"][0]["text"]
+    assert!(value["diagnostics"][0]["issue"]
         .as_str()
         .unwrap()
         .contains("stale exclusive session lock"));
@@ -809,7 +809,7 @@ fn validate_json_is_repeatable_for_pass_deny_system_and_lock_warning() {
     assert_eq!(combined["exitCode"], 3);
     assert_eq!(combined["diagnostics"].as_array().unwrap().len(), 1);
     assert_eq!(combined["diagnostics"][0]["code"], "SYSTEM");
-    assert!(combined["diagnostics"][0]["text"]
+    assert!(combined["diagnostics"][0]["issue"]
         .as_str()
         .unwrap()
         .contains("stale exclusive session lock"));
@@ -1017,7 +1017,7 @@ fn validate_shared_ownership_loss_overrides_policy_while_writer_publishes() {
     let diagnostics = value["diagnostics"].as_array().unwrap();
     assert_eq!(diagnostics.len(), 1);
     assert_eq!(diagnostics[0]["code"], "SYSTEM");
-    assert!(diagnostics[0]["text"]
+    assert!(diagnostics[0]["issue"]
         .as_str()
         .unwrap()
         .contains("shared session lock ownership was lost"));
@@ -1126,6 +1126,7 @@ fn runner_and_protocol_failures_are_atomic_and_bounded() {
         "descendant-stderr",
         "diagnostic-large",
         "diagnostic-unknown",
+        "diagnostic-legacy-text",
         "diagnostic-bad-details",
         "allow-diagnostics",
         "deny-empty",
@@ -1397,7 +1398,7 @@ fn validators_run_in_file_order_and_stop_at_first_denial() {
             {
                 "name": "second",
                 "status": "deny",
-                "details": [{"text": "ordered denial"}]
+                "details": [{"issue": "ordered denial"}]
             }
         ])
     );
@@ -1429,7 +1430,7 @@ fn gate_audit_journal_mutation_is_validated_and_atomic() {
     assert_ne!(result.code, 0);
     let report: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
     assert_eq!(
-        report["data"]["validators"][0]["details"][0]["text"],
+        report["data"]["validators"][0]["details"][0]["issue"],
         "gate audit finding"
     );
     assert_eq!(artifacts(&root), before);

@@ -330,7 +330,7 @@ end
             rc, err = capture_stderr_core([args..., "--root=$tmp"])
             @test rc == M.EXIT_GUARD
             @test occursin("Code: INVARIANT", err)
-            @test occursin("Text: W-01 is terminal (done)", err)
+            @test occursin("Issue: W-01 is terminal (done)", err)
         end
 
         @test M.main(["undo", "--root=$tmp", "--quiet"]) == 0
@@ -351,7 +351,7 @@ end
         rc, err = capture_stderr_core(["set", "D-02", "title=X", "--root=$tmp"])
         @test rc == M.EXIT_GUARD
         @test occursin("Code: INVARIANT", err)
-        @test occursin("Text: decision D-02 is accepted, create a successor D with --supersedes", err)
+        @test occursin("Issue: decision D-02 is accepted, create a successor D with --supersedes", err)
         @test M.main(["add", "d", "--title=Newer", "--supersedes=D-02", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-03", "status=accepted", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "D-02", "status=superseded", "--root=$tmp", "--quiet"]) == 0

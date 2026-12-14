@@ -238,8 +238,8 @@ end
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
         @test d["data"]["ok"] == false
-        @test any(e -> occursin("lost a glossary term", e["text"]) &&
-                       occursin("unlisted", e["text"]), d["data"]["details"])
+        @test any(e -> occursin("lost a glossary term", e["issue"]) &&
+                       occursin("unlisted", e["issue"]), d["data"]["details"])
 
         open(gpath, "a") do io
             println(io, "| unlisted | a term | test |")
@@ -252,7 +252,7 @@ end
         rm(gpath)
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("lost a glossary term", e["text"]), d["data"]["details"])
+        @test any(e -> occursin("lost a glossary term", e["issue"]), d["data"]["details"])
     finally
         rm(tmp; recursive=true, force=true)
     end

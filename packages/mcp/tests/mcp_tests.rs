@@ -224,7 +224,7 @@ fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
         serde_json::json!([{
             "severity": "error",
             "code": "INVARIANT",
-            "text": "external validator denied candidate"
+            "issue": "external validator denied candidate"
         }])
     );
     assert!(!introduced_report.to_string().contains("diagnostic_000"));
@@ -242,7 +242,7 @@ fn mcp_mutations_use_differential_findings_and_validate_uses_full_state() {
     assert_eq!(validator["name"], "differential");
     assert_eq!(validator["status"], "deny");
     assert_eq!(validator["details"][0].as_object().unwrap().len(), 2);
-    assert_eq!(validator["details"][0]["text"], "policy violation");
+    assert_eq!(validator["details"][0]["issue"], "policy violation");
     assert_eq!(validator["details"][0]["details"]["severity"], "low");
 }
 
@@ -285,7 +285,7 @@ fn mcp_validate_matches_cli_exit_output_and_diagnostics() {
     let deny_text = text_of(&deny);
     assert!(deny_text.contains("Name: deny"));
     assert!(deny_text.contains("Status: deny"));
-    assert!(deny_text.contains("Text: fixture denied"));
+    assert!(deny_text.contains("Issue: fixture denied"));
     assert_eq!(
         deny["result"]["structuredContent"]["data"]["validators"][0]["status"],
         "deny"
@@ -358,7 +358,7 @@ fn assert_structured_envelope(v: &serde_json::Value) {
         assert!(["error", "warning", "info"].contains(&diagnostic["severity"].as_str().unwrap()));
         assert!(["SYSTEM", "INTERFACE", "INVARIANT", "OPERATIONAL"]
             .contains(&diagnostic["code"].as_str().unwrap()));
-        assert!(diagnostic["text"].is_string());
+        assert!(diagnostic["issue"].is_string());
         if !diagnostic["details"].is_null() {
             assert!(diagnostic["details"].is_object());
         }
@@ -544,7 +544,7 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         assert_eq!(diagnostic["additionalProperties"], false);
         assert_eq!(
             diagnostic["required"],
-            serde_json::json!(["severity", "code", "text"])
+            serde_json::json!(["severity", "code", "issue"])
         );
         assert_eq!(
             diagnostic["properties"]["details"],
@@ -622,7 +622,7 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
     let check_detail = &check_data["properties"]["details"]["items"];
     assert_eq!(
         check_detail["required"],
-        serde_json::json!(["severity", "code", "text"])
+        serde_json::json!(["severity", "code", "issue"])
     );
     assert_eq!(check_detail["additionalProperties"], false);
     assert_eq!(
@@ -672,7 +672,7 @@ fn tools_list_covers_all_commands_with_valid_schemas() {
         serde_json::json!(["allow", "deny", "error"])
     );
     let validator_detail = &validator["properties"]["details"]["items"];
-    assert_eq!(validator_detail["required"], serde_json::json!(["text"]));
+    assert_eq!(validator_detail["required"], serde_json::json!(["issue"]));
     assert_eq!(validator_detail["additionalProperties"], false);
     assert_eq!(
         validator_detail["properties"]["details"]["additionalProperties"],
@@ -870,7 +870,7 @@ fn check_and_status_runtime_details_preserve_nested_string_maps() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|detail| detail["text"] == "WIP count exceeds the limit")
+        .find(|detail| detail["issue"] == "WIP count exceeds the limit")
         .unwrap();
     assert_eq!(
         check_wip["details"],
@@ -887,7 +887,7 @@ fn check_and_status_runtime_details_preserve_nested_string_maps() {
         .as_array()
         .unwrap()
         .iter()
-        .find(|detail| detail["text"] == "WIP count exceeds the limit")
+        .find(|detail| detail["issue"] == "WIP count exceeds the limit")
         .unwrap();
     assert_eq!(
         status_wip["details"],
@@ -913,7 +913,7 @@ fn tools_call_unknown_tool_and_argument_validation() {
     assert!(is_error(&v));
     let t = text_of(&v);
     assert!(t.contains("Code: INTERFACE"), "{t}");
-    assert!(t.contains("Text: unknown arguments"), "{t}");
+    assert!(t.contains("Issue: unknown arguments"), "{t}");
     assert!(t.contains("Unknown: bogus"), "{t}");
     assert!(t.contains("kind"), "{t}");
     assert!(t.contains("title"), "{t}");
@@ -924,7 +924,7 @@ fn tools_call_unknown_tool_and_argument_validation() {
     );
     let v = call(&mut s, 3, "add", serde_json::json!({"title": "x"}));
     assert!(is_error(&v));
-    assert!(text_of(&v).contains("Text: missing required arguments"));
+    assert!(text_of(&v).contains("Issue: missing required arguments"));
     assert!(text_of(&v).contains("Missing: kind"));
     let v = rpc(
         &mut s,
@@ -1143,7 +1143,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(!is_error(&v), "{}", text_of(&v));
     assert!(text_of(&v).starts_with("Diagnostics:"));
     assert!(text_of(&v).contains("Code: OPERATIONAL"));
-    assert!(text_of(&v).contains("Text: initialised"));
+    assert!(text_of(&v).contains("Issue: initialised"));
 
     let v = call(&mut s, 11, "init", serde_json::json!({}));
     assert!(is_error(&v));
@@ -1151,7 +1151,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(
         system.starts_with("Diagnostics:")
             && system.contains("Code: SYSTEM")
-            && system.contains("Text: lock already exists"),
+            && system.contains("Issue: lock already exists"),
         "{system}"
     );
     assert!(!system.contains("exit code"), "{system}");
@@ -1173,7 +1173,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(
         interface.starts_with("Diagnostics:")
             && interface.contains("Code: INTERFACE")
-            && interface.contains("Text: not found W-99"),
+            && interface.contains("Issue: not found W-99"),
         "{interface}"
     );
     assert!(!interface.contains("exit code"), "{interface}");
@@ -1208,7 +1208,7 @@ fn four_diagnostic_categories_flow_through_real_tool_calls() {
     assert!(
         invariant.starts_with("Diagnostics:")
             && invariant.contains("Code: INVARIANT")
-            && invariant.contains("Text: decision D-01 is accepted"),
+            && invariant.contains("Issue: decision D-01 is accepted"),
         "{invariant}"
     );
     assert!(!invariant.contains("grove undo"), "{invariant}");

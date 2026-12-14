@@ -418,7 +418,7 @@ fn resolve_project_target_cases() {
     let err = resolve_project_target("definitely-not-a-grove-project-xyz").unwrap_err();
     assert_eq!(err.code, Code::Interface);
     assert_eq!(
-        err.text,
+        err.issue,
         "unknown project definitely-not-a-grove-project-xyz"
     );
     let proj = dir.join("main");
@@ -489,7 +489,7 @@ fn malformed_registry_warning() {
     let r = cmd_projects(&ctx, &[], &[]);
     assert_eq!(r.code, 0);
     assert!(r.out.contains("Rows: []\n"));
-    assert!(r.out.contains(&format!("Text: {}", want_diag.text)));
+    assert!(r.out.contains(&format!("Issue: {}", want_diag.issue)));
     assert_eq!(r.err_rendered(false), "");
     let jctx = CliCtx {
         root: ctx.root.clone(),
@@ -503,7 +503,7 @@ fn malformed_registry_warning() {
     assert_eq!(value["command"], "projects");
     assert_eq!(value["data"]["rows"], serde_json::json!([]));
     assert!(value["data"].get("projects").is_none());
-    assert_eq!(value["diagnostics"][0]["text"], want_diag.text);
+    assert_eq!(value["diagnostics"][0]["issue"], want_diag.issue);
     assert_eq!(r.err_rendered(false), "");
     let root = dir.join("main");
     std::fs::create_dir_all(root.join(".grove")).unwrap();

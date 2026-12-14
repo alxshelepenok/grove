@@ -127,7 +127,7 @@ end
         rc, etxt = distill_capture(["archive", "G-01", "--root=$tmp"])
         @test rc == M.EXIT_GUARD
         @test occursin("Code: INVARIANT", etxt)
-        @test occursin("Text: archive G-01 requires distillation first, distill the goal or attest a null distillation",
+        @test occursin("Issue: archive G-01 requires distillation first, distill the goal or attest a null distillation",
                        etxt)
         st0 = M.read_lock(joinpath(tmp, ".grove", "state.lock"))
         @test !st0.nodes["G-01"].archived
@@ -216,7 +216,7 @@ end
         rc, etxt = distill_capture(["add", "r", "--title=Retro", "--root=$tmp"])
         @test rc != 0
         @test occursin("Code: INTERFACE", etxt)
-        @test occursin("Text: unknown kind r", etxt)
+        @test occursin("Issue: unknown kind r", etxt)
     finally
         rm(tmp; recursive=true, force=true)
     end

@@ -139,7 +139,7 @@ fn duplicate_global_flags_use_the_last_value() {
     assert_success(&booleans_output);
     let booleans_stdout = String::from_utf8_lossy(&booleans_output.stdout);
     assert!(booleans_stdout.contains("Diagnostics:"));
-    assert!(booleans_stdout.contains("Text: initialised"));
+    assert!(booleans_stdout.contains("Issue: initialised"));
     assert!(booleans_output.stderr.is_empty());
     assert!(!booleans.path().join(".grove/index.md").exists());
 }
@@ -235,7 +235,7 @@ fn mutation_results_share_the_canonical_envelope() {
     assert!(rejected.stderr.is_empty());
     assert_eq!(
         String::from_utf8_lossy(&rejected.stdout),
-        r#"{"version":1,"command":"set","exitCode":1,"data":null,"diagnostics":[{"severity":"error","code":"INTERFACE","text":"unsupported key unsupported"}]}"#
+        r#"{"version":1,"command":"set","exitCode":1,"data":null,"diagnostics":[{"severity":"error","code":"INTERFACE","issue":"unsupported key unsupported"}]}"#
     );
 }
 

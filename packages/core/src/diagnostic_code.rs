@@ -70,20 +70,20 @@ pub fn contains_cli_invocation(text: &str) -> bool {
     false
 }
 
-pub fn validate_diag_text(text: &str) -> Result<(), String> {
-    if text.trim().is_empty() {
-        return Err("text is empty".to_string());
+pub fn validate_diag_issue(issue: &str) -> Result<(), String> {
+    if issue.trim().is_empty() {
+        return Err("issue is empty".to_string());
     }
-    for c in text.chars() {
+    for c in issue.chars() {
         if DIAG_FORBIDDEN_CHARS.contains(&c) {
             return Err(format!(
-                "text contains forbidden character {:?}",
+                "issue contains forbidden character {:?}",
                 c.escape_default().to_string()
             ));
         }
     }
-    if contains_cli_invocation(text) {
-        return Err("text invokes a CLI command".to_string());
+    if contains_cli_invocation(issue) {
+        return Err("issue invokes a CLI command".to_string());
     }
     Ok(())
 }

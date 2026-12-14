@@ -744,8 +744,8 @@ fn commit_already_locked(
                 return Err(Diagnostic::system_error_details(
                     "transaction commit and rollback both failed",
                     vec![
-                        ("commit_error".to_string(), failure.text),
-                        ("rollback_error".to_string(), recovery.text),
+                        ("commit_error".to_string(), failure.issue),
+                        ("rollback_error".to_string(), recovery.issue),
                     ],
                 )
                 .into());
@@ -761,8 +761,8 @@ fn commit_already_locked(
             return Err(Diagnostic::system_error_details(
                 "transaction commit and rollback both failed",
                 vec![
-                    ("commit_error".to_string(), failure.text),
-                    ("rollback_error".to_string(), recovery.text),
+                    ("commit_error".to_string(), failure.issue),
+                    ("rollback_error".to_string(), recovery.issue),
                 ],
             )
             .into());
@@ -780,8 +780,8 @@ fn commit_already_locked(
             return Err(Diagnostic::system_error_details(
                 "transaction commit and rollback both failed",
                 vec![
-                    ("commit_error".to_string(), failure.text),
-                    ("rollback_error".to_string(), recovery.text),
+                    ("commit_error".to_string(), failure.issue),
+                    ("rollback_error".to_string(), recovery.issue),
                 ],
             )
             .into());

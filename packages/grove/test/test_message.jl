@@ -33,7 +33,7 @@ end
     @test_throws ArgumentError M.raw_diag("fatal", M.CODE_SYSTEM, "raw text")
 end
 
-@testset "diagnostic text validation remains active" begin
+@testset "diagnostic issue validation remains active" begin
     for bad in ("bad; text", "bad: text", "bad\u2014text")
         @test_throws ArgumentError M.interface_error(bad)
     end
@@ -58,12 +58,12 @@ end
     parsed = JSON.parse(M.diag_json_str(detailed))
     @test parsed["severity"] == "error"
     @test parsed["code"] == "SYSTEM"
-    @test parsed["text"] == "lock file is absent, initialize the project first"
+    @test parsed["issue"] == "lock file is absent, initialize the project first"
     @test parsed["details"]["path"] == "Y:/tmp/proj/.grove/state.lock"
     @test parsed["details"]["attempt"] == "2"
 
     plain = JSON.parse(M.diag_json_str(M.interface_error("plain message")))
-    @test plain == Dict("severity" => "error", "code" => "INTERFACE", "text" => "plain message")
+    @test plain == Dict("severity" => "error", "code" => "INTERFACE", "issue" => "plain message")
 end
 
 function capture_cli(f)
@@ -94,7 +94,7 @@ end
         @test rc == 1
         @test isempty(err)
         @test startswith(out, "Diagnostics:\n")
-        @test occursin("Text: lock file is absent, initialize the project first\n", out)
+        @test occursin("Issue: lock file is absent, initialize the project first\n", out)
 
         @test capture_cli(() -> M.main(["init", "--root=$tmp", "--quiet"])) == (0, "", "")
         rc, out, err = capture_cli(() -> M.main(["init", "--root=$tmp"]))
@@ -102,23 +102,23 @@ end
         @test isempty(err)
         @test startswith(out, "Diagnostics:\n")
         @test occursin("Code: SYSTEM\n", out)
-        @test occursin("Text: lock already exists\n", out)
+        @test occursin("Issue: lock already exists\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["add", "w", "Positional", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
         @test occursin("Code: INTERFACE\n", out)
-        @test occursin("Text: add received unexpected positional argument Positional\n", out)
+        @test occursin("Issue: add received unexpected positional argument Positional\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["show", "W-99", "--root=$tmp"]))
         @test rc == 5
         @test isempty(err)
-        @test occursin("Text: not found W-99\n", out)
+        @test occursin("Issue: not found W-99\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["deps", "--root=$tmp"]))
         @test rc == 1
         @test isempty(err)
-        @test occursin("Text: deps requires a node id\n", out)
+        @test occursin("Issue: deps requires a node id\n", out)
 
         rc, out, err = capture_cli(() -> M.main(["check", "--root=$tmp"]))
         @test (rc, out, err) == (0, "Ok: true\nDetails: []\n", "")

@@ -17,7 +17,7 @@ struct ValidatorConfig
 end
 
 struct ValidatorFinding
-    text::String
+    issue::String
     details::Vector{Pair{String,String}}
 end
 
@@ -251,15 +251,15 @@ function execute_validator(::NativeValidatorRunner, config::ValidatorConfig,
 end
 
 function denial_finding(value::AbstractDict, max_bytes::Int)::ValidatorFinding
-    Set(String.(keys(value))) ⊆ Set(["text", "details"]) ||
+    Set(String.(keys(value))) ⊆ Set(["issue", "details"]) ||
         throw(ArgumentError("diagnostic contains unsupported field"))
-    text = get(value, "text", nothing)
-    text isa AbstractString || throw(ArgumentError("diagnostic text is invalid or too large"))
-    finding_text = String(text)
-    (isempty(finding_text) || ncodeunits(finding_text) > max_bytes || any(iscntrl, finding_text)) &&
-        throw(ArgumentError("diagnostic text is invalid or too large"))
+    issue = get(value, "issue", nothing)
+    issue isa AbstractString || throw(ArgumentError("diagnostic issue is invalid or too large"))
+    finding_issue = String(issue)
+    (isempty(finding_issue) || ncodeunits(finding_issue) > max_bytes || any(iscntrl, finding_issue)) &&
+        throw(ArgumentError("diagnostic issue is invalid or too large"))
     parsed_details = Pair{String,String}[]
-    rendered_bytes = ncodeunits(finding_text)
+    rendered_bytes = ncodeunits(finding_issue)
     if haskey(value, "details")
         details = value["details"]
         details isa AbstractDict || throw(ArgumentError("diagnostic details must be an object"))
@@ -274,7 +274,7 @@ function denial_finding(value::AbstractDict, max_bytes::Int)::ValidatorFinding
             push!(parsed_details, k => String(detail))
         end
     end
-    ValidatorFinding(finding_text, parsed_details)
+    ValidatorFinding(finding_issue, parsed_details)
 end
 
 function json_skip_space(bytes, index::Int)::Int
@@ -432,7 +432,7 @@ function enforce_validators(command::AbstractString, root::AbstractString, befor
 end
 
 function validator_finding_value(finding::ValidatorFinding)::CommandDictionary
-    entries = Pair{String,CommandValue}["text" => CommandString(finding.text)]
+    entries = Pair{String,CommandValue}["issue" => CommandString(finding.issue)]
     if !isempty(finding.details)
         details = Pair{String,CommandValue}[
             key => CommandString(value) for (key, value) in finding.details

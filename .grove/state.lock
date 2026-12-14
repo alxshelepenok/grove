@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:4729ef899f7e6b8f0a13962f727e9e85ad0d11a35f6ae7bc5a3b438e0f473ee3
+# checksum: sha256:e677f49a6e858696445027172ddc11bac610ba088f164e1deb7c135dc15f2c10
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -20,6 +20,10 @@ g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 
 g G-55 status=verified fitness_kind=boolean t_created=2026-12-09T23:29:50Z t_updated=2026-12-14T12:49:57Z "Managed documentation conforms without losing established content"
   area: A-08
+  fitness_current: true
+
+g G-56 status=verified fitness_kind=boolean t_created=2026-12-14T17:37:08Z t_updated=2026-12-14T19:24:10Z "Diagnostics consistently identify the issue in JSON and NestedText"
+  area: A-02
   fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
@@ -348,6 +352,24 @@ w W-263 type=feature status=done cynefin=complicated t_created=2026-12-09T23:29:
     | The user confirmed documentation edits are complete. Verify the final tree read-only; e86d4ea is the restoration baseline, not a replacement for the user's final edits.
     | After initial verification the user authorized correcting the shell prerequisites and stale public-key path in documents/installation.md plus canonical formatting of that file, README.md, SECURITY.md and documents/architecture/bootstrap-trust.md only. Recheck before closing.
     | User approved the additional review fix: point the Release signing badge in README.md to documents/installation.md#verification.
+
+w W-264 type=feature status=done cynefin=clear t_created=2026-12-14T17:37:09Z t_updated=2026-12-14T19:24:10Z "Rename diagnostic text to issue across producers and consumers"
+  goals: G-56
+  fitness: G-56=+1
+  surface: packages, documents/specification.md, tests
+  ac:
+    | Use issue in JSON and Issue in NestedText for every diagnostic and nested validator finding, including CLI, MCP, desktop and in-repo integrations, retaining details and order.
+    | External validator input requires issue and rejects legacy text without aliases. Preserve unrelated text such as MCP content, evidence and user details.
+    | Align existing specification, examples, fixtures and tests with the contract. Do not create documents.
+  hypothesis:
+    | A single issue field clarifies what each diagnostic reports before release.
+  evidence_strategy:
+    | Run dynamic regressions for validator acceptance and rejection, ordinary errors and nested findings in both formats, affected consumer tests, repository search and common-review and rust-review checks.
+  evidence:
+    | AC 1: Sequential Julia and Rust suites passed; JSON diagnostics used `issue`, NestedText used `Issue`, and all 38 Julia conformance scenarios preserved byte-identical field and detail ordering.
+    | AC 2: Julia validator regressions and all 23 Rust external-validator tests passed with `issue` required, legacy `text` rejected, and ordered details retained.
+    | AC 3: Updated specification, shared renderer fixtures, conformance corpus, and consumer tests all passed; no new document was created.
+    | Independent review PASSED: julia --project=packages/grove packages/grove/test/runtests.jl then cargo test --workspace exited 0. ge format --md --check .; ge review --documents; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests all exited 0, grade B with no cycles or high or critical findings.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:

@@ -20,7 +20,7 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, --area=A-NN is required, create an area node first\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: add g, --area=A-NN is required, create an area node first\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -35,7 +35,7 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add y, --from requires at least one provenance record\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: add y, --from requires at least one provenance record\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""
@@ -48,7 +48,7 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unknown kind r\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: unknown kind r\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""

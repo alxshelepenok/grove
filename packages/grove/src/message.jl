@@ -55,81 +55,81 @@ function contains_cli_invocation(text::AbstractString)::Bool
     end
 end
 
-function validate_diag_text(text::AbstractString)::Nothing
-    t = String(text)
-    isempty(strip(t)) && throw(ArgumentError("text is empty"))
-    for c in t
-        c in DIAG_FORBIDDEN_CHARS && throw(ArgumentError("text contains forbidden character $(escape_string(string(c)))"))
+function validate_diag_issue(issue::AbstractString)::Nothing
+    value = String(issue)
+    isempty(strip(value)) && throw(ArgumentError("issue is empty"))
+    for c in value
+        c in DIAG_FORBIDDEN_CHARS && throw(ArgumentError("issue contains forbidden character $(escape_string(string(c)))"))
     end
-    contains_cli_invocation(t) && throw(ArgumentError("text invokes a CLI command"))
+    contains_cli_invocation(value) && throw(ArgumentError("issue invokes a CLI command"))
     nothing
 end
 
 struct Diagnostic
     severity::String
     code::DiagCode
-    text::String
+    issue::String
     details::Vector{Pair{String,String}}
 end
 
-function diagnostic(severity::AbstractString, code::DiagCode, text::AbstractString)::Diagnostic
+function diagnostic(severity::AbstractString, code::DiagCode, issue::AbstractString)::Diagnostic
     sev = String(severity)
     sev in ("error", "warning", "info") ||
         throw(ArgumentError("bad diagnostic severity $(repr(sev))"))
-    t = String(text)
-    validate_diag_text(t)
-    Diagnostic(sev, code, t, Pair{String,String}[])
+    value = String(issue)
+    validate_diag_issue(value)
+    Diagnostic(sev, code, value, Pair{String,String}[])
 end
 
-function diagnostic(severity::AbstractString, code::DiagCode, text::AbstractString,
-                    details::Vector{Pair{String,String}})::Diagnostic
+function diagnostic(severity::AbstractString, code::DiagCode, issue::AbstractString,
+                     details::Vector{Pair{String,String}})::Diagnostic
     sev = String(severity)
     sev in ("error", "warning", "info") ||
         throw(ArgumentError("bad diagnostic severity $(repr(sev))"))
-    t = String(text)
-    validate_diag_text(t)
-    Diagnostic(sev, code, t, details)
+    value = String(issue)
+    validate_diag_issue(value)
+    Diagnostic(sev, code, value, details)
 end
 
-diag_error(code::DiagCode, text::AbstractString) = diagnostic("error", code, text)
-diag_warning(code::DiagCode, text::AbstractString) = diagnostic("warning", code, text)
-diag_info(code::DiagCode, text::AbstractString) = diagnostic("info", code, text)
-diag_error(code::DiagCode, text::AbstractString, details::Vector{Pair{String,String}}) =
-    diagnostic("error", code, text, details)
-diag_warning(code::DiagCode, text::AbstractString, details::Vector{Pair{String,String}}) =
-    diagnostic("warning", code, text, details)
-diag_info(code::DiagCode, text::AbstractString, details::Vector{Pair{String,String}}) =
-    diagnostic("info", code, text, details)
+diag_error(code::DiagCode, issue::AbstractString) = diagnostic("error", code, issue)
+diag_warning(code::DiagCode, issue::AbstractString) = diagnostic("warning", code, issue)
+diag_info(code::DiagCode, issue::AbstractString) = diagnostic("info", code, issue)
+diag_error(code::DiagCode, issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diagnostic("error", code, issue, details)
+diag_warning(code::DiagCode, issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diagnostic("warning", code, issue, details)
+diag_info(code::DiagCode, issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diagnostic("info", code, issue, details)
 
-system_error(text::AbstractString) = diag_error(CODE_SYSTEM, text)
-system_warning(text::AbstractString) = diag_warning(CODE_SYSTEM, text)
-interface_error(text::AbstractString) = diag_error(CODE_INTERFACE, text)
-invariant_error(text::AbstractString) = diag_error(CODE_INVARIANT, text)
-operational_info(text::AbstractString) = diag_info(CODE_OPERATIONAL, text)
-operational_warning(text::AbstractString) = diag_warning(CODE_OPERATIONAL, text)
-system_error(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_error(CODE_SYSTEM, text, details)
-system_warning(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_warning(CODE_SYSTEM, text, details)
-interface_error(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_error(CODE_INTERFACE, text, details)
-invariant_error(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_error(CODE_INVARIANT, text, details)
-operational_info(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_info(CODE_OPERATIONAL, text, details)
-operational_warning(text::AbstractString, details::Vector{Pair{String,String}}) =
-    diag_warning(CODE_OPERATIONAL, text, details)
+system_error(issue::AbstractString) = diag_error(CODE_SYSTEM, issue)
+system_warning(issue::AbstractString) = diag_warning(CODE_SYSTEM, issue)
+interface_error(issue::AbstractString) = diag_error(CODE_INTERFACE, issue)
+invariant_error(issue::AbstractString) = diag_error(CODE_INVARIANT, issue)
+operational_info(issue::AbstractString) = diag_info(CODE_OPERATIONAL, issue)
+operational_warning(issue::AbstractString) = diag_warning(CODE_OPERATIONAL, issue)
+system_error(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_error(CODE_SYSTEM, issue, details)
+system_warning(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_warning(CODE_SYSTEM, issue, details)
+interface_error(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_error(CODE_INTERFACE, issue, details)
+invariant_error(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_error(CODE_INVARIANT, issue, details)
+operational_info(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_info(CODE_OPERATIONAL, issue, details)
+operational_warning(issue::AbstractString, details::Vector{Pair{String,String}}) =
+    diag_warning(CODE_OPERATIONAL, issue, details)
 
-function raw_diag(severity::AbstractString, code::DiagCode, text::AbstractString)::Diagnostic
+function raw_diag(severity::AbstractString, code::DiagCode, issue::AbstractString)::Diagnostic
     sev = String(severity)
     sev in ("error", "warning", "info") ||
         throw(ArgumentError("bad diagnostic severity $(repr(sev))"))
-    Diagnostic(sev, code, String(text), Pair{String,String}[])
+    Diagnostic(sev, code, String(issue), Pair{String,String}[])
 end
 
 function render_diag(d::Diagnostic)::String
     io = IOBuffer()
-    print(io, d.severity, ' ', d.code.name, ' ', d.text)
+    print(io, d.severity, ' ', d.code.name, ' ', d.issue)
     for (k, v) in d.details
         print(io, '\n', "  ", k, '=', v)
     end
@@ -162,7 +162,7 @@ function diag_json_str(d::Diagnostic)::String
     io = IOBuffer()
     print(io, "{\"severity\":\"", json_escape_diag(d.severity),
         "\",\"code\":\"", json_escape_diag(d.code.name),
-        "\",\"text\":\"", json_escape_diag(d.text), "\"")
+        "\",\"issue\":\"", json_escape_diag(d.issue), "\"")
     if !isempty(d.details)
         print(io, ",\"details\":{")
         for (i, (k, v)) in enumerate(d.details)
@@ -201,7 +201,7 @@ function diag_json_obj(d::Diagnostic)::StrMap
     kvs = Pair{String,Any}[
         "severity" => String(d.severity),
         "code" => d.code.name,
-        "text" => d.text,
+        "issue" => d.issue,
     ]
     isempty(d.details) || push!(kvs, "details" => StrMap(Pair{String,String}[String(k) => String(v) for (k, v) in d.details]))
     StrMap{Any}(kvs)

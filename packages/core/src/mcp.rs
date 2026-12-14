@@ -631,8 +631,8 @@ fn diagnostic_schema_json() -> String {
     format!(
         concat!(
             r#"{{"type":"object","properties":{{"severity":{{"type":"string","enum":["error","warning","info"]}},"#,
-            r#""code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"text":{{"type":"string"}},"#,
-            r#""details":{}}},"required":["severity","code","text"],"additionalProperties":false}}"#,
+            r#""code":{{"type":"string","enum":["SYSTEM","INTERFACE","INVARIANT","OPERATIONAL"]}},"issue":{{"type":"string"}},"#,
+            r#""details":{}}},"required":["severity","code","issue"],"additionalProperties":false}}"#,
         ),
         string_map_schema_json(),
     )
@@ -669,8 +669,8 @@ fn validate_data_schema_json() -> String {
         concat!(
             r#"{{"type":"object","properties":{{"validators":{{"type":"array","items":{{"type":"object","properties":{{"#,
             r#""name":{{"type":"string"}},"status":{{"type":"string","enum":["allow","deny","error"]}},"#,
-            r#""details":{{"type":"array","items":{{"type":"object","properties":{{"text":{{"type":"string"}},"details":{}}},"#,
-            r#""required":["text"],"additionalProperties":false}}}}}},"#,
+            r#""details":{{"type":"array","items":{{"type":"object","properties":{{"issue":{{"type":"string"}},"details":{}}},"#,
+            r#""required":["issue"],"additionalProperties":false}}}}}},"#,
             r#""required":["name","status","details"],"additionalProperties":false}}}}}},"#,
             r#""required":["validators"],"additionalProperties":false}}"#,
         ),
@@ -1275,7 +1275,7 @@ mod tests {
         };
         assert_eq!(
             text,
-            "Partial: output\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: guard failed\n"
+            "Partial: output\nDiagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: guard failed\n"
         );
     }
 }

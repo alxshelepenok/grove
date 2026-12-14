@@ -1,4 +1,4 @@
-use crate::diagnostic_code::{validate_diag_text, Code};
+use crate::diagnostic_code::{validate_diag_issue, Code};
 use crate::json_emit::emit_jval;
 use crate::json_value::JVal;
 use crate::julia_dict::JuliaDictStorage;
@@ -8,110 +8,110 @@ use crate::severity::Severity;
 pub struct Diagnostic {
     pub severity: Severity,
     pub code: Code,
-    pub text: String,
+    pub issue: String,
     pub details: Vec<(String, String)>,
 }
 
 impl Diagnostic {
-    pub fn new(severity: Severity, code: Code, text: &str) -> Result<Diagnostic, String> {
-        Diagnostic::with_details(severity, code, text, Vec::new())
+    pub fn new(severity: Severity, code: Code, issue: &str) -> Result<Diagnostic, String> {
+        Diagnostic::with_details(severity, code, issue, Vec::new())
     }
 
     pub fn with_details(
         severity: Severity,
         code: Code,
-        text: &str,
+        issue: &str,
         details: Vec<(String, String)>,
     ) -> Result<Diagnostic, String> {
-        validate_diag_text(text)?;
+        validate_diag_issue(issue)?;
         Ok(Diagnostic {
             severity,
             code,
-            text: text.to_string(),
+            issue: issue.to_string(),
             details,
         })
     }
 
-    pub fn error(code: Code, text: &str) -> Diagnostic {
-        Diagnostic::new(Severity::Error, code, text).expect("authored diagnostic text is valid")
+    pub fn error(code: Code, issue: &str) -> Diagnostic {
+        Diagnostic::new(Severity::Error, code, issue).expect("authored diagnostic issue is valid")
     }
 
-    pub fn warning(code: Code, text: &str) -> Diagnostic {
-        Diagnostic::new(Severity::Warning, code, text).expect("authored diagnostic text is valid")
+    pub fn warning(code: Code, issue: &str) -> Diagnostic {
+        Diagnostic::new(Severity::Warning, code, issue).expect("authored diagnostic issue is valid")
     }
 
-    pub fn info(code: Code, text: &str) -> Diagnostic {
-        Diagnostic::new(Severity::Info, code, text).expect("authored diagnostic text is valid")
+    pub fn info(code: Code, issue: &str) -> Diagnostic {
+        Diagnostic::new(Severity::Info, code, issue).expect("authored diagnostic issue is valid")
     }
 
-    pub fn error_details(code: Code, text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::with_details(Severity::Error, code, text, details)
-            .expect("authored diagnostic text is valid")
+    pub fn error_details(code: Code, issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::with_details(Severity::Error, code, issue, details)
+            .expect("authored diagnostic issue is valid")
     }
 
-    pub fn warning_details(code: Code, text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::with_details(Severity::Warning, code, text, details)
-            .expect("authored diagnostic text is valid")
+    pub fn warning_details(code: Code, issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::with_details(Severity::Warning, code, issue, details)
+            .expect("authored diagnostic issue is valid")
     }
 
-    pub fn info_details(code: Code, text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::with_details(Severity::Info, code, text, details)
-            .expect("authored diagnostic text is valid")
+    pub fn info_details(code: Code, issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::with_details(Severity::Info, code, issue, details)
+            .expect("authored diagnostic issue is valid")
     }
 
-    pub fn system_error(text: &str) -> Diagnostic {
-        Diagnostic::error(Code::System, text)
+    pub fn system_error(issue: &str) -> Diagnostic {
+        Diagnostic::error(Code::System, issue)
     }
 
-    pub fn system_error_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::error_details(Code::System, text, details)
+    pub fn system_error_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::error_details(Code::System, issue, details)
     }
 
-    pub fn system_warning(text: &str) -> Diagnostic {
-        Diagnostic::warning(Code::System, text)
+    pub fn system_warning(issue: &str) -> Diagnostic {
+        Diagnostic::warning(Code::System, issue)
     }
 
-    pub fn system_warning_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::warning_details(Code::System, text, details)
+    pub fn system_warning_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::warning_details(Code::System, issue, details)
     }
 
-    pub fn interface_error(text: &str) -> Diagnostic {
-        Diagnostic::error(Code::Interface, text)
+    pub fn interface_error(issue: &str) -> Diagnostic {
+        Diagnostic::error(Code::Interface, issue)
     }
 
-    pub fn interface_error_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::error_details(Code::Interface, text, details)
+    pub fn interface_error_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::error_details(Code::Interface, issue, details)
     }
 
-    pub fn invariant_error(text: &str) -> Diagnostic {
-        Diagnostic::error(Code::Invariant, text)
+    pub fn invariant_error(issue: &str) -> Diagnostic {
+        Diagnostic::error(Code::Invariant, issue)
     }
 
-    pub fn invariant_error_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::error_details(Code::Invariant, text, details)
+    pub fn invariant_error_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::error_details(Code::Invariant, issue, details)
     }
 
-    pub fn operational_info(text: &str) -> Diagnostic {
-        Diagnostic::info(Code::Operational, text)
+    pub fn operational_info(issue: &str) -> Diagnostic {
+        Diagnostic::info(Code::Operational, issue)
     }
 
-    pub fn operational_info_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::info_details(Code::Operational, text, details)
+    pub fn operational_info_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::info_details(Code::Operational, issue, details)
     }
 
-    pub fn operational_warning(text: &str) -> Diagnostic {
-        Diagnostic::warning(Code::Operational, text)
+    pub fn operational_warning(issue: &str) -> Diagnostic {
+        Diagnostic::warning(Code::Operational, issue)
     }
 
-    pub fn operational_warning_details(text: &str, details: Vec<(String, String)>) -> Diagnostic {
-        Diagnostic::warning_details(Code::Operational, text, details)
+    pub fn operational_warning_details(issue: &str, details: Vec<(String, String)>) -> Diagnostic {
+        Diagnostic::warning_details(Code::Operational, issue, details)
     }
 
-    pub fn raw(severity: Severity, code: Code, text: &str) -> Diagnostic {
+    pub fn raw(severity: Severity, code: Code, issue: &str) -> Diagnostic {
         Diagnostic {
             severity,
             code,
-            text: text.to_string(),
+            issue: issue.to_string(),
             details: Vec::new(),
         }
     }
@@ -121,7 +121,7 @@ impl Diagnostic {
             "{} {} {}",
             self.severity.as_str(),
             self.code.as_str(),
-            self.text
+            self.issue
         );
         for (k, v) in &self.details {
             s.push_str("\n  ");
@@ -142,7 +142,7 @@ impl Diagnostic {
                 "code".to_string(),
                 JVal::Str(self.code.as_str().to_string()),
             ),
-            ("text".to_string(), JVal::Str(self.text.clone())),
+            ("issue".to_string(), JVal::Str(self.issue.clone())),
         ]);
         if !self.details.is_empty() {
             let pairs = self
@@ -159,6 +159,25 @@ impl Diagnostic {
     }
 
     pub fn to_json(&self) -> String {
-        emit_jval(&self.to_jval())
+        let mut output = String::from("{\"severity\":");
+        output.push_str(&emit_jval(&JVal::Str(self.severity.as_str().to_string())));
+        output.push_str(",\"code\":");
+        output.push_str(&emit_jval(&JVal::Str(self.code.as_str().to_string())));
+        output.push_str(",\"issue\":");
+        output.push_str(&emit_jval(&JVal::Str(self.issue.clone())));
+        if !self.details.is_empty() {
+            output.push_str(",\"details\":{");
+            for (index, (key, value)) in self.details.iter().enumerate() {
+                if index > 0 {
+                    output.push(',');
+                }
+                output.push_str(&emit_jval(&JVal::Str(key.clone())));
+                output.push(':');
+                output.push_str(&emit_jval(&JVal::Str(value.clone())));
+            }
+            output.push('}');
+        }
+        output.push('}');
+        output
     }
 }

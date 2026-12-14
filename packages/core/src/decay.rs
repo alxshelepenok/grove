@@ -83,7 +83,7 @@ pub fn dashboard_decay_count_view(ctx: &impl CommandContext, st: &StateView) -> 
     let errs = discovery_decay_errors_view(st, ctx.root(), &ctx.glossarypath());
     let mut ids = std::collections::BTreeSet::new();
     for e in &errs {
-        let toks: Vec<&str> = e.text.split(' ').filter(|s| !s.is_empty()).collect();
+        let toks: Vec<&str> = e.issue.split(' ').filter(|s| !s.is_empty()).collect();
         if !toks.is_empty() {
             ids.insert(toks[0].to_string());
         }

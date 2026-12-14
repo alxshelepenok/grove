@@ -212,8 +212,8 @@ fn diagnostic_value(diagnostic: &Diagnostic) -> CommandValue {
             CommandValue::String(diagnostic.code.as_str().to_string()),
         ),
         (
-            "text".to_string(),
-            CommandValue::String(diagnostic.text.clone()),
+            "issue".to_string(),
+            CommandValue::String(diagnostic.issue.clone()),
         ),
     ];
     if !diagnostic.details.is_empty() {
@@ -567,8 +567,8 @@ fn write_json_diagnostic(output: &mut String, diagnostic: &Diagnostic) {
     write_json_string(output, diagnostic.severity.as_str());
     output.push_str(",\"code\":");
     write_json_string(output, diagnostic.code.as_str());
-    output.push_str(",\"text\":");
-    write_json_string(output, &diagnostic.text);
+    output.push_str(",\"issue\":");
+    write_json_string(output, &diagnostic.issue);
     if !diagnostic.details.is_empty() {
         output.push_str(",\"details\":{");
         for (index, (key, value)) in diagnostic.details.iter().enumerate() {

@@ -18,7 +18,7 @@
         "--quiet"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: lock already exists\n        Details:\n            Path: <root>/.grove/state.lock\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Issue: lock already exists\n        Details:\n            Path: <root>/.grove/state.lock\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\n\n",
       "journal": ""

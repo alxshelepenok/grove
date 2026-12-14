@@ -29,7 +29,7 @@ end
                                           "--root=$tmp", "--quiet"])
         @test rc == M.EXIT_GUARD
         @test occursin("Code: INVARIANT", err)
-        @test occursin("Text: W-01 tags already contains", err)
+        @test occursin("Issue: W-01 tags already contains", err)
         @test occursin("thin adapter", err)
         @test read(joinpath(tmp, ".grove", "state.lock"), String) == lock_before
         @test journal_line_count(tmp) == jlines
