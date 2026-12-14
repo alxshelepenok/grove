@@ -76,7 +76,7 @@ end
         @test code == M.EXIT_ERR
         denial = JSON.parse(read(output_path, String))
         rm(output_path; force=true)
-        @test denial["data"]["validators"][1]["details"][1]["text"] ==
+        @test denial["data"]["validators"][1]["details"][1]["issue"] ==
             "gate audit finding"
         @test validator_artifacts(root) == before
     finally
@@ -106,13 +106,17 @@ end
 
 @testset "Validators: findings are structured and unbounded by count" begin
     config = M.ValidatorConfig("findings", ["validator"], 1_000, 262_144, 1_000, 1_000)
-    findings = join(["{\"text\":\"finding-$index\"}" for index in 1:1_001], ",")
+    legacy = Vector{UInt8}(codeunits(
+        "{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{\"text\":\"legacy\"}]}"))
+    @test_throws M.CliFailure M.validator_result(config, legacy)
+
+    findings = join(["{\"issue\":\"finding-$index\"}" for index in 1:1_001], ",")
     bytes = Vector{UInt8}(codeunits(
         "{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[$findings]}"))
     result = M.validator_result(config, bytes)
     @test length(result) == 1_001
-    @test first(result).text == "finding-1"
-    @test last(result).text == "finding-1001"
+    @test first(result).issue == "finding-1"
+    @test last(result).issue == "finding-1001"
 
     invalid = Dict{String,Any}(
         "name" => "removed",
@@ -148,7 +152,7 @@ end
         rm(output_path; force=true)
         @test report["data"]["validators"][1]["status"] == "deny"
         @test report["data"]["validators"][1]["details"] == Any[
-            Dict("text" => "policy violation", "details" => Dict("severity" => "low")),
+            Dict("issue" => "policy violation", "details" => Dict("severity" => "low")),
         ]
 
         before_introduced = validator_artifacts(root)
@@ -170,11 +174,11 @@ end
                 "status" => "deny",
                 "details" => Any[
                     Dict(
-                        "text" => "policy violation",
+                        "issue" => "policy violation",
                         "details" => Dict("severity" => "low"),
                     ),
                     Dict(
-                        "text" => "policy violation",
+                        "issue" => "policy violation",
                         "details" => Dict("severity" => "low"),
                     ),
                 ],
@@ -184,7 +188,7 @@ end
             Dict(
                 "severity" => "error",
                 "code" => "INVARIANT",
-                "text" => "external validator denied candidate",
+                "issue" => "external validator denied candidate",
             ),
         ]
         @test !occursin("diagnostic_000", JSON.json(denial))
@@ -235,7 +239,7 @@ end
         @test payload["exitCode"] == M.EXIT_ERR
         @test [entry["status"] for entry in payload["data"]["validators"]] ==
             ["deny", "error", "allow"]
-        @test payload["data"]["validators"][1]["details"][1]["text"] == "policy violation"
+        @test payload["data"]["validators"][1]["details"][1]["issue"] == "policy violation"
         @test length(payload["diagnostics"]) == 1
         @test payload["diagnostics"][1]["code"] == "SYSTEM"
         @test isfile(first)

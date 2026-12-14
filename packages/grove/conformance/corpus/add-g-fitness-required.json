@@ -33,7 +33,7 @@
         "--area=A-01"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, fitness is required, pass --fitness-kind and --fitness-target or --fitness-kind=manual\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: add g, fitness is required, pass --fitness-kind and --fitness-target or --fitness-kind=manual\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
@@ -47,7 +47,7 @@
         "--fitness-kind=count"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, --fitness-target is required for --fitness-kind=count\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: add g, --fitness-target is required for --fitness-kind=count\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n"
@@ -76,7 +76,7 @@
         "--fitness=1/1"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: add g, --fitness is retired, use --fitness-kind and --fitness-target\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: add g, --fitness is retired, use --fitness-kind and --fitness-target\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n"
@@ -104,7 +104,7 @@
         "fitness=1/1"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: set fitness is retired, use fitness_kind and fitness_target or an empty value to remove a legacy label\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: set fitness is retired, use fitness_kind and fitness_target or an empty value to remove a legacy label\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\ng G-01 status=unverified fitness_kind=manual t_created=<ts> t_updated=<ts> \"Manual\"\n  area: A-01\n\ng G-02 status=unverified fitness_kind=count t_created=<ts> t_updated=<ts> \"Structured\"\n  area: A-01\n  fitness_target: 2\n\na A-01 status=present t_created=<ts> t_updated=<ts> \"Area\"\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"A-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"G-02\",\"op\":\"rm_node\"}}\n"

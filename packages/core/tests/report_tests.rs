@@ -503,7 +503,7 @@ fn status_invariant_details_keep_nested_string_values() {
     let wip_finding = details
         .iter()
         .find(|finding| {
-            finding.get("text").and_then(|value| value.as_str())
+            finding.get("issue").and_then(|value| value.as_str())
                 == Some("WIP count exceeds the limit")
         })
         .unwrap();

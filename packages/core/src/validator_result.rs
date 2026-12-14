@@ -11,8 +11,8 @@ fn status_name(status: ValidatorStatus) -> &'static str {
 
 fn finding_value(finding: &ValidatorFinding) -> CommandValue {
     let mut entries = vec![(
-        "text".to_string(),
-        CommandValue::String(finding.text.clone()),
+        "issue".to_string(),
+        CommandValue::String(finding.issue.clone()),
     )];
     if !finding.details.is_empty() {
         entries.push((

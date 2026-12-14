@@ -93,8 +93,8 @@ function write_json_diagnostic(io::IO, diagnostic::Diagnostic)::Nothing
     write_json_string(io, diagnostic.severity)
     print(io, ",\"code\":")
     write_json_string(io, diagnostic.code.name)
-    print(io, ",\"text\":")
-    write_json_string(io, diagnostic.text)
+    print(io, ",\"issue\":")
+    write_json_string(io, diagnostic.issue)
     if !isempty(diagnostic.details)
         print(io, ",\"details\":{")
         for (index, (key, value)) in enumerate(diagnostic.details)
@@ -188,7 +188,7 @@ function diagnostic_command_value(diagnostic::Diagnostic)::CommandDictionary
     entries = Pair{String,CommandValue}[
         "severity" => CommandString(diagnostic.severity),
         "code" => CommandString(diagnostic.code.name),
-        "text" => CommandString(diagnostic.text),
+        "issue" => CommandString(diagnostic.issue),
     ]
     if !isempty(diagnostic.details)
         details = Pair{String,CommandValue}[

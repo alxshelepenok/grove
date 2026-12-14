@@ -46,9 +46,9 @@ function finding_command_value(diagnostic::Diagnostic)::CommandDictionary
         push!(entries, "details" => command_dictionary(details))
     end
     append!(entries, Pair{String,CommandValue}[
+        "issue" => CommandString(diagnostic.issue),
         "severity" => CommandString(diagnostic.severity),
         "code" => CommandString(diagnostic.code.name),
-        "text" => CommandString(diagnostic.text),
     ])
     command_dictionary(entries)
 end
@@ -140,7 +140,7 @@ function dashboard_decay_count(ctx::CliCtx, st::State)::Int
     errs = discovery_decay_errors(st, ctx.root, glossarypath(ctx))
     ids = Set{String}()
     for e in errs
-        toks = filter(s -> !isempty(s), split(e.text, ' '))
+        toks = filter(s -> !isempty(s), split(e.issue, ' '))
         isempty(toks) || push!(ids, String(toks[1]))
     end
     length(ids)
@@ -745,7 +745,7 @@ function guard_status_transition(ctx::CliCtx, st::State, n::Node, new::Symbol, k
             if !isempty(issues)
                 details = Pair{String,String}[]
                 for (i, issue) in enumerate(issues)
-                    push!(details, "issue_$(i)" => issue.text)
+                    push!(details, "issue_$(i)" => issue.issue)
                 end
                 return fail_diag(ctx, EXIT_GUARD, invariant_error(
                     "anchors not satisfied for $(n.id), activation from proposed is refused", details))

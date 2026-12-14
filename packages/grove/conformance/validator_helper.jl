@@ -11,10 +11,10 @@ end
 function policy_findings(state)
     findings = Any[]
     for _ in 1:length(findall("POLICY_VIOLATION", state))
-        push!(findings, Dict("text" => "policy violation", "details" => Dict("severity" => "low")))
+        push!(findings, Dict("issue" => "policy violation", "details" => Dict("severity" => "low")))
     end
     for _ in 1:length(findall("POLICY_WORSENED", state))
-        push!(findings, Dict("text" => "policy violation", "details" => Dict("severity" => "high")))
+        push!(findings, Dict("issue" => "policy violation", "details" => Dict("severity" => "high")))
     end
     findings
 end
@@ -38,7 +38,7 @@ if mode == "differential"
 elseif mode == "allow"
     print("{\"version\":1,\"decision\":\"allow\",\"diagnostics\":[]}")
 elseif mode == "deny"
-    print("{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{\"text\":\"policy violation\"}]}")
+    print("{\"version\":1,\"decision\":\"deny\",\"diagnostics\":[{\"issue\":\"policy violation\"}]}")
 elseif mode == "malformed"
     print("{")
 end

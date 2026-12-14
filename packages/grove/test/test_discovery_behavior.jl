@@ -89,7 +89,7 @@ end
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
         @test d["data"]["ok"] == false
-        @test any(e -> occursin("dead surface path", e["text"]), d["data"]["details"])
+        @test any(e -> occursin("dead surface path", e["issue"]), d["data"]["details"])
 
         @test M.main(["set", "Y-01", "status=stale", "--root=$tmp", "--quiet"]) == 0
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
@@ -136,14 +136,14 @@ end
         @test M.main(["set", "D-01", "status=superseded", "--root=$tmp", "--quiet"]) == 0
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("rotted origin", e["text"]), d["data"]["details"])
-        @test !any(e -> occursin("Y-02", e["text"]), d["data"]["details"])
+        @test any(e -> occursin("rotted origin", e["issue"]), d["data"]["details"])
+        @test !any(e -> occursin("Y-02", e["issue"]), d["data"]["details"])
 
         @test M.main(["set", "B-01", "status=invalidated_blocking", "--root=$tmp", "--quiet"]) == 0
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("Y-01", e["text"]), d["data"]["details"])
-        @test any(e -> occursin("rotted origin", e["text"]) && get(get(e, "details", Dict()), "status", "") == "invalidated_blocking", d["data"]["details"])
+        @test any(e -> occursin("Y-01", e["issue"]), d["data"]["details"])
+        @test any(e -> occursin("rotted origin", e["issue"]) && get(get(e, "details", Dict()), "status", "") == "invalidated_blocking", d["data"]["details"])
 
         @test M.main(["set", "Y-01", "status=active", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["set", "Y-02", "status=active", "--root=$tmp", "--quiet"]) == 0
@@ -199,7 +199,7 @@ end
 
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("rotted origin", e["text"]), d["data"]["details"])
+        @test any(e -> occursin("rotted origin", e["issue"]), d["data"]["details"])
 
         @test M.main(["distill", "G-01", "--null", "--root=$tmp", "--quiet"]) == 0
         @test M.main(["archive", "G-01", "--root=$tmp", "--quiet"]) == 0
@@ -208,7 +208,7 @@ end
         @test st.nodes["D-01"].status === :superseded
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc == 0
-        @test !any(e -> occursin("rotted origin", e["text"]), d["data"]["details"])
+        @test !any(e -> occursin("rotted origin", e["issue"]), d["data"]["details"])
     finally
         rm(tmp; recursive=true, force=true)
     end
@@ -250,7 +250,7 @@ end
         write(gpath, join(kept, "\n"))
         rc, d = run_json_cmd(["check", "--root=$tmp", "--json"])
         @test rc != 0
-        @test any(e -> occursin("lost a glossary term", e["text"]) &&
+        @test any(e -> occursin("lost a glossary term", e["issue"]) &&
                       occursin("auth", get(get(e, "details", Dict()), "term", "")), d["data"]["details"])
     finally
         rm(tmp; recursive=true, force=true)

@@ -62,7 +62,7 @@
         "Replacement body."
       ],
       "exit": 4,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -75,7 +75,7 @@
         "clear"
       ],
       "exit": 4,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -89,7 +89,7 @@
         "1"
       ],
       "exit": 4,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -101,7 +101,7 @@
         "title=Replacement title"
       ],
       "exit": 4,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -113,7 +113,7 @@
         "cynefin=complicated"
       ],
       "exit": 4,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: decision D-01 is accepted, create a successor D with --supersedes\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: decision D-01 is accepted, create a successor D with --supersedes\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -127,7 +127,7 @@
         "x"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unknown field nosuch on d\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: unknown field nosuch on d\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"
@@ -139,7 +139,7 @@
         "nosuchkey=V"
       ],
       "exit": 1,
-      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: unsupported key nosuchkey\n",
+      "stdout": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: unsupported key nosuchkey\n",
       "stderr": "",
       "lock": "@grove 1\n# AUTO-GENERATED. Do not edit. Use `grove` CLI.\n# checksum: sha256:<sha>\nd D-01 status=accepted t_created=<ts> t_updated=<ts> \"Original decision\"\n  decision:\n    | Original body.\n",
       "journal": "{\"v\":1,\"session\":\"<session>\",\"cmd\":\"add\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"op\":\"rm_node\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"field\",\"ts\":\"<ts>\",\"inv\":{\"id\":\"D-01\",\"field\":\"decision\",\"op\":\"field_pop_last\"}}\n{\"v\":1,\"session\":\"<session>\",\"cmd\":\"set\",\"ts\":\"<ts>\",\"inv\":{\"old_status\":\"proposed\",\"id\":\"D-01\",\"op\":\"set_status_plain\"}}\n"

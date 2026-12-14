@@ -22,7 +22,7 @@ fn codes(v: &[Diagnostic]) -> Vec<&str> {
 }
 
 fn texts(v: &[Diagnostic]) -> Vec<&str> {
-    v.iter().map(|d| d.text.as_str()).collect()
+    v.iter().map(|d| d.issue.as_str()).collect()
 }
 
 fn expect_ok(v: &GuardResult) {
@@ -447,7 +447,7 @@ fn session_denial_progress_mutate_blocks_other_sessions() {
     let d = session_denial_progress_mutate(&w, "other").expect("denial expected");
     assert_eq!(d.code, Code::Invariant);
     assert_eq!(
-        d.text,
+        d.issue,
         "W-01 is progress and owned by another session, adopt the claim or coordinate a handoff"
     );
     assert_eq!(session_denial_progress_mutate(&w, "owner"), None);
@@ -461,7 +461,7 @@ fn session_denial_progress_release_blocks_fresh_foreign_claim() {
     let d = session_denial_progress_release(&w, "other").expect("denial expected");
     assert_eq!(d.code, Code::Invariant);
     assert_eq!(
-        d.text,
+        d.issue,
         "cannot release W-01, the token differs and the claim is fresh (under 24h)"
     );
     assert_eq!(session_denial_progress_release(&w, "owner"), None);

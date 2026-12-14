@@ -24,7 +24,7 @@ function parse_result_diagnostic(value)::grove.Diagnostic
     grove.diagnostic(
         value["severity"],
         grove.DiagCode(value["code"]),
-        value["text"],
+        value["issue"],
         details,
     )
 end

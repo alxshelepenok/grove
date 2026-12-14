@@ -99,7 +99,7 @@ pub use command_result::{
 pub use decay::*;
 pub use diagnostic::Diagnostic;
 pub use diagnostic_code::{
-    contains_cli_invocation, validate_diag_text, Code, DIAG_FORBIDDEN_CHARS,
+    contains_cli_invocation, validate_diag_issue, Code, DIAG_FORBIDDEN_CHARS,
 };
 pub use distill::*;
 pub use dor::*;

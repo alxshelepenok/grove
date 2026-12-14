@@ -54,12 +54,12 @@ a drop-in agent skill bundle** so you can integrate it into your workspace
 immediately.
 
 > [!IMPORTANT]
-> A note on the desktop app shown below. It exists to make the
-> graph, the evidence, and the health of a project visible at a glance, but it
-> is still experimental and has not been tested on macOS yet. The CLI and the
-> MCP server are the stable, tested interfaces. The UI is implemented without
-> any JavaScript framework, mostly plain HTML, CSS, and Tauri, which keeps it
-> fast, and the graph is rendered with WebGL.
+> A note on the desktop app shown below. It exists to make the graph, the
+> evidence, and the health of a project visible at a glance, but it is still
+> experimental and has not been tested on macOS yet. The CLI and the MCP server
+> are the stable, tested interfaces. The UI is implemented without any
+> JavaScript framework, mostly plain HTML, CSS, and Tauri, which keeps it fast,
+> and the graph is rendered with WebGL.
 
 <p align="center">
   <picture>

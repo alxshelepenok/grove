@@ -121,7 +121,7 @@
                 {
                     "severity": "warning",
                     "code": "SYSTEM",
-                    "text": "temporary failure",
+                    "issue": "temporary failure",
                     "details": [
                         [
                             "path",
@@ -134,8 +134,8 @@
                     ]
                 }
             ],
-            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"text\":\"hello\",\"enabled\":true,\"count\":-7,\"ratio\":1.5,\"nothing\":null,\"emptyList\":[],\"emptyDictionary\":{},\"nested\":[\"first\",{\"inner\":\"line one\\nline two\\n\",\"empty\":\"\"}],\"ordered\":{\"z\":\"last\",\"a\":\"first\"},\"odd: key\":\"value\"},\"diagnostics\":[{\"severity\":\"warning\",\"code\":\"SYSTEM\",\"text\":\"temporary failure\",\"details\":{\"path\":\"C:\\\\tmp\",\"retry\":\"no\"}}]}",
-            "nestedText": "Text: hello\nEnabled: true\nCount: -7\nRatio: 1.5\nNothing: null\nEmptyList: []\nEmptyDictionary: {}\nNested:\n    - first\n    -\n        Inner:\n            > line one\n            > line two\n            >\n        Empty:\n            >\nOrdered:\n    Z: last\n    A: first\n: Odd: key\n    > value\nDiagnostics:\n    -\n        Severity: warning\n        Code: SYSTEM\n        Text: temporary failure\n        Details:\n            Path: C:\\tmp\n            Retry: no\n"
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":0,\"data\":{\"text\":\"hello\",\"enabled\":true,\"count\":-7,\"ratio\":1.5,\"nothing\":null,\"emptyList\":[],\"emptyDictionary\":{},\"nested\":[\"first\",{\"inner\":\"line one\\nline two\\n\",\"empty\":\"\"}],\"ordered\":{\"z\":\"last\",\"a\":\"first\"},\"odd: key\":\"value\"},\"diagnostics\":[{\"severity\":\"warning\",\"code\":\"SYSTEM\",\"issue\":\"temporary failure\",\"details\":{\"path\":\"C:\\\\tmp\",\"retry\":\"no\"}}]}",
+            "nestedText": "Text: hello\nEnabled: true\nCount: -7\nRatio: 1.5\nNothing: null\nEmptyList: []\nEmptyDictionary: {}\nNested:\n    - first\n    -\n        Inner:\n            > line one\n            > line two\n            >\n        Empty:\n            >\nOrdered:\n    Z: last\n    A: first\n: Odd: key\n    > value\nDiagnostics:\n    -\n        Severity: warning\n        Code: SYSTEM\n        Issue: temporary failure\n        Details:\n            Path: C:\\tmp\n            Retry: no\n"
         },
         {
             "name": "policy-denial",
@@ -148,12 +148,12 @@
                 {
                     "severity": "error",
                     "code": "INVARIANT",
-                    "text": "policy rejected",
+                    "issue": "policy rejected",
                     "details": []
                 }
             ],
-            "json": "{\"version\":1,\"command\":\"validate\",\"exitCode\":3,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"policy rejected\"}]}",
-            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: policy rejected\n"
+            "json": "{\"version\":1,\"command\":\"validate\",\"exitCode\":3,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"issue\":\"policy rejected\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: policy rejected\n"
         },
         {
             "name": "guard-rejection",
@@ -167,12 +167,12 @@
                 {
                     "severity": "error",
                     "code": "INVARIANT",
-                    "text": "guard rejected",
+                    "issue": "guard rejected",
                     "details": []
                 }
             ],
-            "json": "{\"version\":1,\"command\":\"set\",\"exitCode\":4,\"data\":{},\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"text\":\"guard rejected\"}]}",
-            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Text: guard rejected\n"
+            "json": "{\"version\":1,\"command\":\"set\",\"exitCode\":4,\"data\":{},\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INVARIANT\",\"issue\":\"guard rejected\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INVARIANT\n        Issue: guard rejected\n"
         },
         {
             "name": "interface-failure",
@@ -185,12 +185,12 @@
                 {
                     "severity": "error",
                     "code": "INTERFACE",
-                    "text": "invalid request",
+                    "issue": "invalid request",
                     "details": []
                 }
             ],
-            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":1,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INTERFACE\",\"text\":\"invalid request\"}]}",
-            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Text: invalid request\n"
+            "json": "{\"version\":1,\"command\":\"show\",\"exitCode\":1,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"INTERFACE\",\"issue\":\"invalid request\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: INTERFACE\n        Issue: invalid request\n"
         },
         {
             "name": "system-failure",
@@ -203,12 +203,12 @@
                 {
                     "severity": "error",
                     "code": "SYSTEM",
-                    "text": "checksum mismatch",
+                    "issue": "checksum mismatch",
                     "details": []
                 }
             ],
-            "json": "{\"version\":1,\"command\":\"check\",\"exitCode\":2,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"SYSTEM\",\"text\":\"checksum mismatch\"}]}",
-            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Text: checksum mismatch\n"
+            "json": "{\"version\":1,\"command\":\"check\",\"exitCode\":2,\"data\":null,\"diagnostics\":[{\"severity\":\"error\",\"code\":\"SYSTEM\",\"issue\":\"checksum mismatch\"}]}",
+            "nestedText": "Diagnostics:\n    -\n        Severity: error\n        Code: SYSTEM\n        Issue: checksum mismatch\n"
         },
         {
             "name": "packet-aliases-and-ready",

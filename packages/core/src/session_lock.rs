@@ -925,7 +925,7 @@ mod tests {
         let failure = acquire_exclusive_with_limit(&ctx, &mut writer_warnings, 3).unwrap_err();
         assert!(started.elapsed() < Duration::from_secs(1));
         assert_eq!(
-            failure.diag.text,
+            failure.diag.issue,
             "timed out waiting for the exclusive session lock, try again later"
         );
         assert!(!session_exclusive_slot(&ctx).exists());
@@ -1185,7 +1185,7 @@ mod tests {
         let mut warnings = Vec::new();
         let failure = acquire_shared_with_limit(&ctx, &mut warnings, 1).unwrap_err();
         assert_eq!(
-            failure.diag.text,
+            failure.diag.issue,
             "session lease mutation lock could not be acquired"
         );
         assert!(session_readers_parent(&ctx)

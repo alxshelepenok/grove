@@ -168,7 +168,7 @@ fn desktop_write_uses_external_validator_transaction_seam() {
     )
     .unwrap_err();
     assert!(error.contains("Code: SYSTEM"));
-    assert!(error.contains("Text: external validator execution failed"));
+    assert!(error.contains("Issue: external validator execution failed"));
     let after: Vec<_> = managed
         .iter()
         .map(|name| std::fs::read(root_path.join(".grove").join(name)).ok())
@@ -230,7 +230,7 @@ fn desktop_validate_read_bridge_preserves_state_and_json_contract() {
     let denial = run_read(&root, "validate", &[]).unwrap_err();
     assert!(denial.contains("exited 3"));
     assert!(denial.contains("\"status\":\"deny\""));
-    assert!(denial.contains("\"text\":\"fixture denied\""));
+    assert!(denial.contains("\"issue\":\"fixture denied\""));
     assert!(denial.contains("\"diagnostics\":[]"));
     assert_eq!(
         managed

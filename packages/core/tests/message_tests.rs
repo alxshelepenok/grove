@@ -91,7 +91,7 @@ fn new_rejects_each_forbidden_character() {
 }
 
 #[test]
-fn new_rejects_empty_text() {
+fn new_rejects_empty_issue() {
     let err = Diagnostic::new(Severity::Error, Code::Interface, "   ").expect_err("must reject");
     assert!(err.contains("empty"), "{err}");
 }
@@ -127,7 +127,7 @@ fn severity_parse_roundtrip() {
 }
 
 #[test]
-fn render_is_deterministic_severity_code_text() {
+fn render_is_deterministic_severity_code_issue() {
     let d = Diagnostic::invariant_error("node is terminal");
     assert_eq!(d.render(), "error INVARIANT node is terminal");
     let w = Diagnostic::system_warning("careful");
@@ -158,11 +158,11 @@ fn details_hold_paths_and_dynamic_values_and_render_indented() {
 }
 
 #[test]
-fn json_conversion_uses_severity_code_text_and_optional_details() {
+fn json_conversion_uses_severity_code_issue_and_optional_details() {
     let plain = Diagnostic::interface_error("plain message");
     assert_eq!(
         plain.to_json(),
-        "{\"severity\":\"error\",\"code\":\"INTERFACE\",\"text\":\"plain message\"}"
+        "{\"severity\":\"error\",\"code\":\"INTERFACE\",\"issue\":\"plain message\"}"
     );
     let detailed = Diagnostic::operational_warning_details(
         "with details",
@@ -171,7 +171,10 @@ fn json_conversion_uses_severity_code_text_and_optional_details() {
     let v = parse_json(&detailed.to_json()).expect("parses");
     assert_eq!(v.get("severity").and_then(|x| x.as_str()), Some("warning"));
     assert_eq!(v.get("code").and_then(|x| x.as_str()), Some("OPERATIONAL"));
-    assert_eq!(v.get("text").and_then(|x| x.as_str()), Some("with details"));
+    assert_eq!(
+        v.get("issue").and_then(|x| x.as_str()),
+        Some("with details")
+    );
     let details = v.get("details").expect("details present");
     let obj = details.as_obj().expect("details object");
     assert!(obj.iter().any(|(k, _)| k == "path"));
@@ -232,7 +235,7 @@ fn conformance_validators_accept_only_four_categories() {
     for code in Code::ALL {
         common::assert_rendered_diag_codes(&format!("error {} message\n", code.as_str()));
         let json =
-            serde_json::json!({"severity": "error", "code": code.as_str(), "text": "message"});
+            serde_json::json!({"severity": "error", "code": code.as_str(), "issue": "message"});
         common::assert_json_diag_codes(&json);
     }
     for legacy in [
@@ -247,7 +250,7 @@ fn conformance_validators_accept_only_four_categories() {
         assert!(
             std::panic::catch_unwind(|| { common::assert_rendered_diag_codes(&rendered) }).is_err()
         );
-        let json = serde_json::json!({"severity": "error", "code": legacy, "text": "message"});
+        let json = serde_json::json!({"severity": "error", "code": legacy, "issue": "message"});
         assert!(std::panic::catch_unwind(|| { common::assert_json_diag_codes(&json) }).is_err());
     }
     common::assert_rendered_diag_codes("grove help and documents: remain unchanged\n");
@@ -262,7 +265,7 @@ fn conformance_validators_enforce_the_complete_grammar() {
             common::assert_rendered_diagnostics(&rendered, false)
         })
         .is_err());
-        let json = serde_json::json!({"severity": "error", "code": "INTERFACE", "text": text});
+        let json = serde_json::json!({"severity": "error", "code": "INTERFACE", "issue": text});
         assert!(std::panic::catch_unwind(|| { common::assert_json_diag_codes(&json) }).is_err());
     }
     assert!(std::panic::catch_unwind(|| {
@@ -274,9 +277,9 @@ fn conformance_validators_enforce_the_complete_grammar() {
     })
     .is_err());
     for json in [
-        serde_json::json!({"severity": "error", "code": "SYSTEM", "text": "failure", "extra": true}),
-        serde_json::json!({"severity": "error", "code": "SYSTEM", "text": "failure", "details": []}),
-        serde_json::json!({"severity": "error", "code": "SYSTEM", "text": "failure", "details": {"line": 3}}),
+        serde_json::json!({"severity": "error", "code": "SYSTEM", "issue": "failure", "extra": true}),
+        serde_json::json!({"severity": "error", "code": "SYSTEM", "issue": "failure", "details": []}),
+        serde_json::json!({"severity": "error", "code": "SYSTEM", "issue": "failure", "details": {"line": 3}}),
     ] {
         assert!(std::panic::catch_unwind(|| { common::assert_json_diag_codes(&json) }).is_err());
     }
@@ -286,7 +289,7 @@ fn conformance_validators_enforce_the_complete_grammar() {
     );
     common::assert_rendered_diagnostics("error SYSTEM failure\n  path=C:/tmp:root\n", false);
     common::assert_json_diag_codes(&serde_json::json!({
-        "severity": "error", "code": "SYSTEM", "text": "failure",
+        "severity": "error", "code": "SYSTEM", "issue": "failure",
         "details": {"raw": "dynamic: value; —"}
     }));
 }

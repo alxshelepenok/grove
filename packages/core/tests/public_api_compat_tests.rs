@@ -14,7 +14,7 @@ fn pre_refactor_public_surface_compiles_and_runs() {
     assert_eq!(emit_jval(&JVal::Obj(dictionary)), r#"{"ok":true}"#);
 
     let diagnostic = Diagnostic::new(Severity::Info, Code::Operational, "ok").unwrap();
-    assert_eq!(diagnostic.text, "ok");
+    assert_eq!(diagnostic.issue, "ok");
     assert!(DIAG_FORBIDDEN_CHARS.contains(&':'));
 
     let mut node = Node::new(Kind::W, "W-01".to_string());

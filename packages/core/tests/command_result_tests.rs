@@ -108,5 +108,5 @@ fn parse_diagnostic(value: &Value) -> Diagnostic {
             )
         })
         .collect();
-    Diagnostic::with_details(severity, code, value["text"].as_str().unwrap(), details).unwrap()
+    Diagnostic::with_details(severity, code, value["issue"].as_str().unwrap(), details).unwrap()
 }
