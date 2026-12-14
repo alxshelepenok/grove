@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:d1101c1cc15eb786624d8c4a89ad79c7b07e90f2c6957f18208a3fd26293077b
+# checksum: sha256:a1cc7d3b72e358573a236cd0fb4a88ca50b02bccc493052251659c77cd7f3454
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -19,6 +19,10 @@ g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
   fitness_target: 2
 
 g G-57 status=verified fitness_kind=boolean t_created=2026-12-14T21:05:38Z t_updated=2026-12-14T21:11:00Z "Release inputs consistently identify Grove 0.3.0"
+  area: A-06
+  fitness_current: true
+
+g G-58 status=verified fitness_kind=boolean t_created=2026-12-14T22:01:09Z t_updated=2026-12-14T22:09:24Z "Release SBOM retains vendored JS provenance after Markdown formatting"
   area: A-06
   fitness_current: true
 
@@ -330,6 +334,20 @@ w W-265 type=feature status=done cynefin=clear t_created=2026-12-14T21:05:38Z t_
   evidence:
     | AC 1: On `chore/version-v0.3.0`, the six release manifests and three corresponding Cargo.lock package entries change from 0.2.1 to 0.3.0 with no unrelated package changes; workspace build and Clippy exited 0, and built MCP initialization reported version 0.3.0.
     | cargo build --workspace; cargo clippy --workspace --all-targets -- -D warnings; cargo fmt --all -- --check; ge format --md --check .; ge review --rust-coupling --rust-tests: all passed, grade B, no cycles or test-layout findings. JSON-RPC initialize on built grove-mcp returned serverInfo.version 0.3.0. git diff confirmed version-only package changes.
+
+w W-266 type=bug status=done cynefin=clear t_created=2026-12-14T22:01:09Z t_updated=2026-12-14T22:09:24Z "Parse aligned and compact provenance tables in SBOM generation"
+  goals: G-58
+  fitness: G-58=+1
+  surface: bin/sbom.sh
+  ac:
+    | SBOM extraction from both actual ge-formatted and compact tables returns all four exact file, npm name, version and SHA-256 tuples, preserving the no-entry failure and both three files before merge. Include a repeatable regression test without editing provenance or unrelated files.
+  repro:
+    | Run the bin/sbom.sh sed extractor against packages/desktop/ui/js/vendor/PROVENANCE.md on 8286259: padded cells yield no rows, failing Release run 49402599926.
+  evidence_strategy:
+    | Reproduce on original, run regression on actual and compact input and malformed/empty input, check generated vendored data with real parser and run common-review checks. No commit, push or workflow by developer or reviewer.
+  evidence:
+    | AC 1: The original extractor returned zero rows; the repeatable SBOM regression passed all four aligned, compact, malformed, and empty cases, validating four exact vendored tuples with Python’s JSON parser while retaining the no-entry failure and leaving provenance unchanged.
+    | bash tests/sbom/test-sbom.sh: 4/4 using bin/sbom.sh with stubbed generators and merge. ge format --md --check . and git diff --check passed.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:

@@ -40,7 +40,7 @@ mv packages/desktop/src-tauri/grove-desktop.cdx.json "$work/cargo-desktop.json"
 "$trivy" fs --format cyclonedx --scanners vuln --list-all-pkgs --quiet --output "$work/julia.json" packages/grove
 
 prov=packages/desktop/ui/js/vendor/PROVENANCE.md
-prov_rows=$(sed -n 's/^| `\([a-z0-9.-]*\)` | \[\([a-z0-9-]*\)\]([^)]*) ([^)]*) | \([0-9][0-9.]*\) | `[^`]*`[^|]* | `\([0-9a-f]\{64\}\)` |$/\1 \2 \3 \4/p' "$prov")
+prov_rows=$(sed -n 's/^|[[:space:]]*`\([a-z0-9.-]*\)`[[:space:]]*|[[:space:]]*\[\([a-z0-9-]*\)\]([^)]*) ([^)]*)[[:space:]]*|[[:space:]]*\([0-9][0-9.]*\)[[:space:]]*|[[:space:]]*`[^`]*`[^|]*|[[:space:]]*`\([0-9a-f]\{64\}\)`[[:space:]]*|[[:space:]]*$/\1 \2 \3 \4/p' "$prov")
 [ -n "$prov_rows" ] || die "no vendored entries parsed from $prov - provenance table format drifted"
 {
   printf '{"components": [\n'
