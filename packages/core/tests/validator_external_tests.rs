@@ -1485,6 +1485,27 @@ fn config_dir_uses_canonical_symlink_target_parent() {
 }
 
 #[test]
+fn config_dir_uses_canonical_parent_for_child_path() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let target = temp_path("canonical target");
+    let child = target.join("child");
+    let root = temp_path("canonical project");
+    std::fs::create_dir(&child).unwrap();
+    let home = child.join("..");
+    let _environment = Environment::set(&home);
+    let configuration = format!(
+        "[[validators]]\nname=\"capture\"\ncommand=[\"{}\",\"capture\",\"${{config_dir}}/canonical request.json\"]\n",
+        quoted(&helper())
+    );
+    std::fs::write(target.join("validators.toml"), configuration).unwrap();
+    assert_eq!(run_cli(&args("init", &root)).code, 0);
+    assert!(target.join("canonical request.json").is_file());
+}
+
+#[test]
 fn malformed_configuration_and_denial_are_atomic() {
     let _helper_cleanup = HelperCleanup::new();
     let _lock = ENVIRONMENT
