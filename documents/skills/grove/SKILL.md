@@ -297,12 +297,11 @@ their protocol spelling.
 3. End prose bullets, numbered items, and checklist entries with a full stop.
 4. Do not use em dashes. Use hyphens for compound words and en dashes only as
    empty table-cell placeholders.
-5. Keep arrows in code, formal notation, and Mermaid, not in prose.
-6. Do not add phase or stage prefixes to titles. Encode required ordering with
+5. Do not add phase or stage prefixes to titles. Encode required ordering with
    `blocks` edges.
-7. Use a short noun or gerund phrase for titles. Put scope qualifiers in a final
+6. Use a short noun or gerund phrase for titles. Put scope qualifiers in a final
    parenthesized comma-separated list when needed.
-8. Keep prose factual and verifiable. Prefer artifact paths and executed results
+7. Keep prose factual and verifiable. Prefer artifact paths and executed results
    over unsupported claims.
 
 ## End-of-session checklist
@@ -314,10 +313,10 @@ their protocol spelling.
    assumptions (`B`) have validation methods and thresholds.
 4. Confirm that done work (`W`) has semantic evidence for all acceptance
    criteria and fitness deltas for all linked goals (`G`).
-5. Confirm that verified goals (`G`) have discoveries (`D`), null distillation,
+5. Confirm that verified goals (`G`) have discoveries (`Y`), null distillation,
    or an explicit `--distill-deferred` note.
 6. Confirm that new domain terms are in the glossary and active discoveries
-   (`D`) have current anchors and tags.
+   (`Y`) have current anchors and tags.
 7. Confirm that rejection and dropping reasons are recorded, and that no
    terminal record was reopened or rewritten.
 8. Report unresolved guards, stale claims, and missing verification plainly.

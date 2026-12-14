@@ -12,13 +12,7 @@ pending; try again later."). If more than 180 days pass without a release,
 installs start failing. This runbook re-signs a refreshed manifest without
 cutting a release, using the `manifest-only` mode of the `Release` workflow.
 
-## Prerequisites
-
-- Approver rights on the GitHub environment `release`; `gh` authenticated.
-- At least one published release exists (the refreshed manifest is attached to
-  the latest one).
-
-## Trigger check
+## Trigger
 
 Confirm the manifest is expiring or expired:
 
@@ -30,30 +24,42 @@ date -u +%Y-%m-%dT%H:%M:%SZ
 Act when `expires_at` is less than 30 days away, or immediately once installs
 report expiry.
 
-## Steps
+## Prerequisites
 
-1. Dispatch the workflow in `manifest-only` mode (no `version` input):
-    ```bash
-    gh workflow run release.yml -f mode=manifest-only
-    ```
+- Approver rights on the GitHub environment `release`; `gh` authenticated.
+- At least one published release exists (the refreshed manifest is attached to
+  the latest one).
+
+## Procedure
+
+1. Dispatch the workflow in `manifest-only` mode (no `version` input).
+
+```bash
+gh workflow run release.yml -f mode=manifest-only
+```
+
 2. Approve the `release` environment gate when the `sign-and-publish` job pauses
    ("Review deployments" in the Actions UI).
-3. The job then runs, on a checkout of `main`:
-    ```bash
-    bin/manifest.sh --refresh --previous manifest.json --output manifest.json
-    bin/sign.sh key.pem manifest.json
-    bin/verify.sh trusted.pem manifest.json manifest.json.sig
-    gh release upload "$tag" manifest.json manifest.json.sig --clobber
-    ```
+3. The job then runs, on a checkout of `main`.
+
+```bash
+bin/manifest.sh --refresh --previous manifest.json --output manifest.json
+bin/sign.sh key.pem manifest.json
+bin/verify.sh trusted.pem manifest.json manifest.json.sig
+gh release upload "$tag" manifest.json manifest.json.sig --clobber
+```
+
     `--refresh` bumps the channel `sequence` by one and sets a new
     `created_at`/`expires_at` (+180 days), leaving every artifact entry
     untouched. The refreshed files are uploaded to the latest release with
     `--clobber`.
+
 4. Merge the commit-back PR if direct push to `main` is protected. Without a
-   version input the branch is `release/manifest-only-<timestamp>`:
-    ```bash
-    gh pr list --search "release: transparency artifacts (manifest-only" --state open
-    ```
+version input the branch is `release/manifest-only-<timestamp>`.
+
+```bash
+gh pr list --search "release: transparency artifacts (manifest-only" --state open
+```
 
 ## Verification
 
@@ -65,7 +71,7 @@ tag=$(gh release list --limit 1 --json tagName --jq '.[0].tagName')
 mkdir -p /tmp/grove-refresh && cd /tmp/grove-refresh
 curl -fsSL -O "https://github.com/alxshelepenok/grove/releases/download/$tag/manifest.json" \
             -O "https://github.com/alxshelepenok/grove/releases/download/$tag/manifest.json.sig"
-bin/verify.sh <repo>/docs/security/artifacts/public-keys/grove-manifest-2026-08.pem manifest.json manifest.json.sig
+bin/verify.sh <repo>/documents/security/artifacts/public-keys/grove-manifest-2026-08.pem manifest.json manifest.json.sig
 grep -E '"(created_at|expires_at)"' manifest.json
 sed -n 's/^      "sequence": \([0-9][0-9]*\),$/\1/p' manifest.json
 ```

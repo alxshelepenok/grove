@@ -20,16 +20,18 @@ before the switch still verify.
   rights on `release`.
 - For incident rotation: `incident-response.md` is already activated.
 
-## Steps
+## Procedure
 
 1. Generate the new keypair per `key-generation.md` steps 1-2, named
    `grove-manifest-YYYY-MM` (year-month of generation). Record the fingerprint.
-2. Publish the public half:
-    ```bash
-    cp grove-manifest-YYYY-MM.pub.pem docs/security/artifacts/public-keys/grove-manifest-YYYY-MM.pem
-    ```
+2. Publish the public half.
+
+```bash
+cp grove-manifest-YYYY-MM.pub.pem documents/security/artifacts/public-keys/grove-manifest-YYYY-MM.pem
+```
+
 3. Add the new trust anchor to the installers ONE RELEASE BEFORE the new key
-   starts signing (overlap rule):
+   starts signing (overlap rule).
     - `install.sh`: append the new PEM block to the `GROVE_TRUSTED_KEYS`
       heredoc; the installer trusts every key in the heredoc.
     - `install.ps1`: it embeds a single RSA modulus (`$TrustedModulusHex`), not
@@ -42,18 +44,24 @@ before the switch still verify.
         signing (step 6).
 4. Ship a normal release (per `publish-release.md`) with the old key still
    signing. From this release on, fresh `install.sh` downloads trust both keys.
-5. Swap the environment secret on the `release` environment (Settings ->
-   Environments -> release -> Environment secrets), or:
-    ```bash
-    gh secret set GROVE_MANIFEST_SIGNING_KEY --env release < grove-manifest-YYYY-MM.pem
-    ```
+5. Swap the environment secret on the `release` environment through repository
+   Settings, Environments, release, and Environment secrets.
+
+The command-line alternative is:
+
+```bash
+gh secret set GROVE_MANIFEST_SIGNING_KEY --env release < grove-manifest-YYYY-MM.pem
+```
+
     Confirm presence without revealing it:
-    ```bash
-    gh api repos/alxshelepenok/grove/environments/release/secrets --jq '.secrets[].name'
-    ```
-6. Point the pipeline at the new key, in the same commit:
+
+```bash
+gh api repos/alxshelepenok/grove/environments/release/secrets --jq '.secrets[].name'
+```
+
+6. Point the pipeline at the new key, in the same commit.
     - `.github/workflows/release.yml`: update the "Prepare signing key" step
-      (`cp docs/security/artifacts/public-keys/grove-manifest-2026-08.pem trusted.pem`)
+      (`cp documents/security/artifacts/public-keys/grove-manifest-2026-08.pem trusted.pem`)
       to the new public key file.
     - `install.ps1`: replace `$TrustedModulusHex` with the new modulus hex from
       step 3.
@@ -63,17 +71,19 @@ before the switch still verify.
    anchors) and fresh `install.ps1` (new modulus) verify it.
 8. Copy the new private half to the offline backup medium, stored physically
    separated from the workstation.
-9. Shred the staging copy after steps 5 and 8 are confirmed:
-    ```bash
-    rm -P grove-manifest-YYYY-MM.pem 2>/dev/null || { shred -u grove-manifest-YYYY-MM.pem 2>/dev/null || rm -f grove-manifest-YYYY-MM.pem; }
-    ```
+9. Shred the staging copy after steps 5 and 8 are confirmed.
+
+```bash
+rm -P grove-manifest-YYYY-MM.pem 2>/dev/null || { shred -u grove-manifest-YYYY-MM.pem 2>/dev/null || rm -f grove-manifest-YYYY-MM.pem; }
+```
+
 10. After one full release cycle on the new key, remove the retired PEM from the
     `install.sh` heredoc and delete the old public key file only when no
     supported manifest is still signed by it.
 11. Record the rotation in the execution log of `key-generation.md` (key id,
     fingerprint, dates of each step).
 
-## Suspected compromise additions
+### Suspected compromise additions
 
 When rotation is triggered by compromise rather than schedule:
 

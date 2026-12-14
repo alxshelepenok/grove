@@ -1,6 +1,6 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "$id": "https://github.com/alxshelepenok/grove/blob/main/docs/security/artifacts/schemas/vex.schema.json",
+  "$id": "https://github.com/alxshelepenok/grove/blob/main/documents/security/artifacts/schemas/vex.schema.json",
   "title": "Grove VEX document (CycloneDX 1.6 VEX subset)",
   "type": "object",
   "required": ["bomFormat", "specVersion", "version", "vulnerabilities"],

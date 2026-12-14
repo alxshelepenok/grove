@@ -6,11 +6,11 @@ agent has either the `mcp__grove__*` tools or the `grove` CLI on PATH, and the
 Grove skill is loaded. Values written into the state (titles, evidence, decision
 texts) should stay in English, ASCII.
 
-## 1. Bootstrap a new project
+## Bootstrap a new project
 
 When: right after `grove init`, before the first work session.
 
-```text
+```txt
 You are working in <PROJECT DIR>. A grove state file has just been
 initialized (.grove/state.lock) and is empty. Bootstrap the project graph
 for the product described below.
@@ -35,11 +35,11 @@ Rules:
 Finish with `grove check` and a summary of the graph you created.
 ```
 
-## 2. Work the queue
+## Work the queue
 
 When: everyday session start; the graph already exists.
 
-```text
+```txt
 You are working in <PROJECT DIR> with grove available (mcp__grove__* tools
 or the grove CLI on PATH). This is a work session.
 
@@ -56,12 +56,12 @@ or the grove CLI on PATH). This is a work session.
 6. End with `grove check` and a one-paragraph status summary.
 ```
 
-## 3. Plan a feature as a goal
+## Plan a feature as a goal
 
 When: you have a feature in mind; turn it into a tracked goal instead of a todo
 list.
 
-```text
+```txt
 You are working in <PROJECT DIR> with grove available. Turn the feature
 below into a grove goal with a complete work breakdown. All state goes
 into grove; do not write plan markdown files.
@@ -82,12 +82,12 @@ Rules:
 Do not start implementing; this session is planning only.
 ```
 
-## 4. Audit a plan or an implementation
+## Audit a plan or an implementation
 
 When: independent review of a design doc, a goal, or merged code; findings
 become grove nodes.
 
-```text
+```txt
 You are working in <PROJECT DIR> with grove available. Audit <SUBJECT:
 doc path / goal ID / diff range> against the current grove state and the
 codebase. Be adversarial: look for factual errors, stale assumptions,
@@ -103,12 +103,12 @@ Rules:
   grove nodes plus a findings summary ordered by severity.
 ```
 
-## 5. Take over another session's work
+## Take over another session's work
 
 When: a provider or client switch, or a new agent continuing an in-progress
 goal.
 
-```text
+```txt
 You are working in <PROJECT DIR> with grove available. A previous agent
 session was interrupted mid-work. Pick up where it left off.
 
@@ -122,11 +122,11 @@ session was interrupted mid-work. Pick up where it left off.
    contradiction instead of reconciling silently.
 ```
 
-## 6. Close and archive a goal
+## Close and archive a goal
 
 When: a goal is verified and its lessons should be distilled before archiving.
 
-```text
+```txt
 You are working in <PROJECT DIR> with grove available. Close out goal
 <G-NN>.
 

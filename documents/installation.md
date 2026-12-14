@@ -1,9 +1,7 @@
-# Install
+# Installation
 
-## Quickstart
-
-Requires `bash`, `curl`, and `openssl` (on Windows use Git Bash, which ships all
-three).
+The shell installer requires `bash`, `curl`, and `openssl`. On Windows, use Git
+Bash, which ships all three.
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/alxshelepenok/grove/main/install.sh | bash
@@ -32,18 +30,18 @@ The archive expands to a `grove/` directory containing `SKILL.md` and
 specification link in the packaged skill resolves to this adjacent file:
 
 ```bash
-tar -xzf grove-skill.tar.gz -C ~/.kimi-code/skills  # or your agent's skills directory
+tar -xzf grove-skill.tar.gz -C ~/.kimi-code/skills
 ```
 
 Verify the archive first with the committed public key
-(`docs/security/artifacts/public-keys/grove-manifest-2026-08.pem`) if you
+(`documents/security/artifacts/public-keys/grove-manifest-2026-08.pem`) if you
 fetched it outside the installer:
 
 ```bash
-bin/verify.sh docs/security/artifacts/public-keys/grove-manifest-2026-08.pem grove-skill.tar.gz grove-skill.tar.gz.sig
+bin/verify.sh documents/security/artifacts/public-keys/grove-manifest-2026-08.pem grove-skill.tar.gz grove-skill.tar.gz.sig
 ```
 
-## Verify before you run
+## Verification
 
 For the cautious, a two-step variant:
 
@@ -52,8 +50,8 @@ curl -fsSLO https://raw.githubusercontent.com/alxshelepenok/grove/main/install.s
 curl -fsSLO https://raw.githubusercontent.com/alxshelepenok/grove/main/install.sh.sig
 ```
 
-Verify install.sh.sig against
-docs/security/artifacts/public-keys/grove-manifest-2026-08.pem, then:
+Verify `install.sh.sig` against
+`documents/security/artifacts/public-keys/grove-manifest-2026-08.pem`, then:
 
 ```bash
 bash install.sh
@@ -78,7 +76,7 @@ the Grove icon on macOS, and `~/.local/share/applications/grove.desktop` on
 Linux. All entries point at the installed binary under `~/.local/grove` and are
 rewritten on every install.
 
-## Platform notes
+### Platform notes
 
 - macOS: binaries are unsigned. Command-line downloads (`curl`) do not set the
   quarantine attribute, so the script path never touches Gatekeeper; if you
@@ -97,7 +95,7 @@ rewritten on every install.
   to every [GitHub Release](https://github.com/alxshelepenok/grove/releases) if
   you prefer to verify and unpack by hand.
 
-## From source (developers)
+### From source (developers)
 
 Rust binaries (the release artifacts):
 
@@ -113,18 +111,28 @@ git clone https://github.com/alxshelepenok/grove.git ~/.local/grove
 echo "alias grove='julia --project=$HOME/.local/grove/packages/grove $HOME/.local/grove/bin/grove.jl'" >> ~/.bashrc
 ```
 
-## First session
+### First session
 
 ```bash
-grove init                  # inside your project: creates .grove/state.lock
-grove next                  # highest-priority ready work on the critical path
-grove packet W-01           # exactly the context this step needs, nothing more
-grove check                 # verify all invariants (designed as a pre-commit hook)
-grove fitness W-01 G-01 +1  # stage a metric delta against the goal
-grove set W-01 status=done  # atomic close: deltas applied, goal re-derived, checksum written
+grove init
 ```
 
-## MCP server
+The new graph is empty. Create an area, a goal and an initial work item before
+using `grove next`:
+
+```bash
+grove add a --title="Product"
+grove add g --title="Ship the first release" --area=A-01 --fitness-kind=boolean
+grove add w --title="Set up the project" --type=feature --cynefin=clear --goals=G-01
+grove field W-01 ac add "The project is ready for work."
+grove field W-01 hypothesis add "The initial graph can drive a work session."
+grove field W-01 evidence_strategy add "Run grove dor W-01 and grove next."
+grove fitness W-01 G-01 +1
+grove set W-01 status=ready
+grove next
+```
+
+### MCP server
 
 ```bash
 cargo build --release

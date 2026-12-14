@@ -19,20 +19,35 @@ must answer two questions on every release and on a fixed cadence: what exactly
 is in the shipped bytes (SBOM), and are any known-vulnerable components shipping
 without a documented justification (audit with VEX)?
 
-## Dependency policy
+## Architecture
+
+The architecture routes trusted inputs through verification before producing its
+managed outputs.
+
+```mermaid
+flowchart LR
+    A[Trusted input] --> B[Verification]
+    B --> C[Managed output]
+```
+
+The sections below retain the components, controls, and operational boundaries
+of that flow.
+
+## Components
+
+### Dependency policy
 
 New runtime dependencies require justification, lockfile updates, and a clean
 audit before merge; the full policy for contributors lives in `CONTRIBUTING.md`.
-The scanner choice is recorded as decision D-06: trivy runs behind the in-repo
-policy wrapper `bin/audit.sh` rather than being invoked directly, so severity
-policy, VEX suppression, and fail-closed behavior are versioned with the code.
-osv-scanner was ruled out as the primary scanner because it cannot parse Julia
-`Manifest.toml`; trivy covers both `Cargo.lock` and the Julia manifest with one
-tool. There is no secondary OSV-query fallback script in the repository.
+Trivy runs behind the in-repo policy wrapper `bin/audit.sh` rather than being
+invoked directly, so severity policy, VEX suppression, and fail-closed behavior
+are versioned with the code. Trivy covers both `Cargo.lock` and the Julia
+manifest with one tool. There is no secondary OSV-query fallback script in the
+repository.
 
-## Audit pipeline
+### Audit pipeline
 
-`bin/audit.sh [--fail-closed] [--trivy-bin trivy] [--vex docs/security/artifacts/vex.json] [--targets ...]`:
+`bin/audit.sh [--fail-closed] [--trivy-bin trivy] [--vex documents/security/artifacts/vex.json] [--targets ...]`:
 
 1. Runs `trivy fs --scanners vuln --format json` per target; default targets are
    `Cargo.lock` and `packages/grove/Manifest.toml`.
@@ -50,24 +65,26 @@ VEX statement id equals the vulnerability id and an `affects[].ref` purl matches
 the package name and installed version exactly (case-insensitive). Broad or
 version-less suppressions do not apply.
 
-## VEX workflow
+### VEX workflow
 
-`docs/security/artifacts/vex.json` is a CycloneDX 1.6 VEX subset (currently an
-empty `vulnerabilities` array). Statements use `analysis.state` of `affected`,
-`not_affected`, `fixed`, or `under_investigation`; only `not_affected`
-suppresses audit findings, and every `not_affected` statement must carry a
-`justification` (from the CycloneDX vocabulary, e.g. `code_not_reachable`) or a
-non-empty `detail`. Ids must match CVE, GHSA, JLSEC, or RUSTSEC formats.
+`documents/security/artifacts/vex.json` is a CycloneDX 1.6 VEX subset (currently
+an empty `vulnerabilities` array). Statements use `analysis.state` of
+`affected`, `not_affected`, `fixed`, or `under_investigation`; only
+`not_affected` suppresses audit findings, and every `not_affected` statement
+must carry a `justification` (from the CycloneDX vocabulary, e.g.
+`code_not_reachable`) or a non-empty `detail`. Ids must match CVE, GHSA, JLSEC,
+or RUSTSEC formats.
 
 - `bin/validate-vex.jl` enforces these rules in code (structure, id patterns,
   states, justifications); the companion JSON Schema for editors and external
-  tooling is `docs/security/artifacts/schemas/vex.schema.json`.
+  tooling is `documents/security/artifacts/schemas/vex.schema.json`.
 - The VEX document is validated in both `security-scan.yml` and the release
   `sbom` job, signed with the release key, committed under
-  `docs/security/artifacts/`, and attached to every release as `vex.json(.sig)`,
-  so the suppression basis for any shipped artifact is publicly auditable.
+  `documents/security/artifacts/`, and attached to every release as
+  `vex.json(.sig)`, so the suppression basis for any shipped artifact is
+  publicly auditable.
 
-## SBOM generation
+### SBOM generation
 
 `bin/sbom.sh --output sbom.cdx.json` produces a single CycloneDX 1.6 document by
 merging:
@@ -85,10 +102,10 @@ merging:
 deduplicated by purl (falling back to bom-ref), the `Manifest.toml`
 pseudo-component is dropped, and components and dependency edges are emitted in
 sorted order with tool metadata (`cargo-cyclonedx`, `trivy`). The SBOM is
-signed, committed to `docs/security/artifacts/sbom.cdx.json(.sig)`, and attached
-to every release.
+signed, committed to `documents/security/artifacts/sbom.cdx.json(.sig)`, and
+attached to every release.
 
-## Scan cadence
+### Scan cadence
 
 `.github/workflows/security-scan.yml` runs on pull requests, on a weekly
 schedule (cron `41 3 * * 2`, Tuesdays 03:41 UTC), and on manual dispatch. Each
@@ -100,7 +117,7 @@ schedule and dispatch, fail-open on scanner errors for PRs. The release workflow
 repeats the same gate with `--fail-closed` in its `audit` job, so a release
 cannot ship with an unsuppressed CRITICAL/HIGH finding or a broken scanner.
 
-## Vendored JavaScript provenance
+### Vendored JavaScript provenance
 
 `packages/desktop/ui/js/vendor/PROVENANCE.md` records every vendored file with
 its npm package, exact version, upstream URL, and SHA-256; the bytes must be
@@ -111,7 +128,7 @@ reactive UI work and deliberately not loaded by any page). New vendored files
 must be recorded with version and hash and keep their upstream license banner;
 the SBOM treats this file as the source of truth for the JS supply chain.
 
-## CI hardening
+### CI hardening
 
 - Default `permissions: contents: read` in both workflows; only
   `sign-and-publish` escalates, and only inside the approval-gated `release`
@@ -134,16 +151,3 @@ the SBOM treats this file as the source of truth for the JS supply chain.
 | VEX used to hide real exposure                | Exact id plus name plus version matching, mandatory justification or detail, signed and published `vex.json`, validation in CI.                   |
 | Vendored JS silently modified                 | Provenance table with upstream URL and SHA-256; `sbom.sh` fails if the table cannot be parsed.                                                    |
 | Malicious or drifting CI tooling              | SHA-pinned actions, pinned tool versions, checksum verification for downloaded tools.                                                             |
-
-## References
-
-- `bin/audit.sh`, `bin/audit-filter.jl`, `bin/validate-vex.jl`, `bin/sbom.sh`,
-  `bin/merge-cdx.jl`.
-- `.github/workflows/security-scan.yml`, `.github/workflows/release.yml`.
-- `docs/security/artifacts/vex.json`,
-  `docs/security/artifacts/schemas/vex.schema.json`,
-  `packages/desktop/ui/js/vendor/PROVENANCE.md`.
-- `docs/architecture/release-distribution.md`: where the audit and SBOM jobs sit
-  in the release pipeline.
-- `SECURITY.md`: reporting, triage, and the role of signed VEX statements in
-  vulnerability handling.

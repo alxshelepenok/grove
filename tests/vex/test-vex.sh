@@ -13,7 +13,7 @@ report() {
   if [ "$1" -eq 0 ]; then pass=$((pass+1)); echo "PASS: $2"; else fail=$((fail+1)); echo "FAIL: $2"; fi
 }
 
-run docs/security/artifacts/vex.json
+run documents/security/artifacts/vex.json
 report $? "committed vex.json validates"
 
 cat > "$work/valid.json" <<'EOF'

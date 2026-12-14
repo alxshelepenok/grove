@@ -3,7 +3,7 @@ set -u
 cd "$(dirname "$0")/../.."
 
 trivy=${TRIVY_BIN:-trivy}
-vex_default=docs/security/artifacts/vex.json
+vex_default=documents/security/artifacts/vex.json
 
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
