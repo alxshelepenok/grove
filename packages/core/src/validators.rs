@@ -208,20 +208,55 @@ pub fn load_validator_set() -> Result<ValidatorSet, Diagnostic> {
     if text.trim().is_empty() {
         return Ok(ValidatorSet {
             validators: Vec::new(),
-            config_dir: canonical
-                .parent()
-                .unwrap_or_else(|| Path::new("."))
-                .to_path_buf(),
+            config_dir: canonical_config_dir(&canonical),
         });
     }
     let validators = parse_validator_file(text)?;
     Ok(ValidatorSet {
         validators,
-        config_dir: canonical
-            .parent()
-            .unwrap_or_else(|| Path::new("."))
-            .to_path_buf(),
+        config_dir: canonical_config_dir(&canonical),
     })
+}
+
+fn canonical_config_dir(canonical: &Path) -> PathBuf {
+    let directory = canonical.parent().unwrap_or_else(|| Path::new("."));
+    platform_config_dir(directory)
+}
+
+#[cfg(not(windows))]
+fn platform_config_dir(directory: &Path) -> PathBuf {
+    directory.to_path_buf()
+}
+
+#[cfg(windows)]
+fn platform_config_dir(directory: &Path) -> PathBuf {
+    use std::ffi::OsString;
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+
+    const VERBATIM_PREFIX: &[u16] = &[b'\\' as u16, b'\\' as u16, b'?' as u16, b'\\' as u16];
+    const UNC_PREFIX: &[u16] = &[
+        b'\\' as u16,
+        b'\\' as u16,
+        b'?' as u16,
+        b'\\' as u16,
+        b'U' as u16,
+        b'N' as u16,
+        b'C' as u16,
+        b'\\' as u16,
+    ];
+
+    let path = directory.as_os_str().encode_wide().collect::<Vec<_>>();
+    let normalized = if let Some(remainder) = path.strip_prefix(UNC_PREFIX) {
+        [b'\\' as u16, b'\\' as u16]
+            .into_iter()
+            .chain(remainder.iter().copied())
+            .collect()
+    } else if let Some(remainder) = path.strip_prefix(VERBATIM_PREFIX) {
+        remainder.to_vec()
+    } else {
+        path
+    };
+    PathBuf::from(OsString::from_wide(&normalized))
 }
 
 fn parse_validator_file(text: &str) -> Result<Vec<ValidatorConfig>, Diagnostic> {

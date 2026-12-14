@@ -15,7 +15,7 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 2 | 0 | C: validated B 0 · answered Q 0 · accepted D 0 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -34,6 +34,7 @@
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
 | G-57 | Release inputs consistently identify Grove 0.3.0 | boolean; current=true | verified |
 | G-58 | Release SBOM retains vendored JS provenance after Markdown formatting | boolean; current=true | verified |
+| G-59 | Release CLI and validator checks run reliably across user homes and Windows canonical paths | boolean; current=true | verified |
 
 ## Work items
 
@@ -59,6 +60,7 @@
 | W-211 | refactor | Accepted-decision predicate collapses into a single helper | G-47 | clear | ⊤ | ready |  |
 | W-265 | feature | Prepare version 0.3.0 for release review | G-57 | clear | ⊤ | done |  |
 | W-266 | bug | Parse aligned and compact provenance tables in SBOM generation | G-58 | clear | ⊤ | done |  |
+| W-267 | bug | Resolve macOS registry leakage and Windows validator path failure in release tests | G-59 | complicated | ⊤ | done |  |
 
 ## Decisions
 
@@ -206,6 +208,7 @@ graph TD
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
   G_57["G-57: Release inputs consistently identify Grove 0.3.0"]:::goal
   G_58["G-58: Release SBOM retains vendored JS provenance after Markdown formatting"]:::goal
+  G_59["G-59: Release CLI and validator checks run reliably across user homes and Windows canonical paths"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -226,6 +229,7 @@ graph TD
   W_211["W-211: Accepted-decision predicate collapses into a single helper"]:::ready
   W_265["W-265: Prepare version 0.3.0 for release review"]:::done
   W_266["W-266: Parse aligned and compact provenance tables in SBOM generation"]:::done
+  W_267["W-267: Resolve macOS registry leakage and Windows validator path failure in release tests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision

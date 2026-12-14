@@ -34,8 +34,11 @@ impl Drop for TestDirectory {
 }
 
 fn run(arguments: &[String]) -> Output {
+    let home = TestDirectory::new("home");
     Command::new(env!("CARGO_BIN_EXE_grove"))
         .args(arguments)
+        .env("GROVE_HOME", home.path())
+        .env_remove("GROVE_PROJECT")
         .output()
         .expect("run grove")
 }

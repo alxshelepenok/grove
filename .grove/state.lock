@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:a1cc7d3b72e358573a236cd0fb4a88ca50b02bccc493052251659c77cd7f3454
+# checksum: sha256:1ec035e64361e73ac253540b81b624942447acdc0fcf492fab12824d76711689
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -24,6 +24,10 @@ g G-57 status=verified fitness_kind=boolean t_created=2026-12-14T21:05:38Z t_upd
 
 g G-58 status=verified fitness_kind=boolean t_created=2026-12-14T22:01:09Z t_updated=2026-12-14T22:09:24Z "Release SBOM retains vendored JS provenance after Markdown formatting"
   area: A-06
+  fitness_current: true
+
+g G-59 status=verified fitness_kind=boolean t_created=2026-12-14T22:09:49Z t_updated=2026-12-14T22:18:12Z "Release CLI and validator checks run reliably across user homes and Windows canonical paths"
+  area: A-03
   fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
@@ -348,6 +352,20 @@ w W-266 type=bug status=done cynefin=clear t_created=2026-12-14T22:01:09Z t_upda
   evidence:
     | AC 1: The original extractor returned zero rows; the repeatable SBOM regression passed all four aligned, compact, malformed, and empty cases, validating four exact vendored tuples with Python’s JSON parser while retaining the no-entry failure and leaving provenance unchanged.
     | bash tests/sbom/test-sbom.sh: 4/4 using bin/sbom.sh with stubbed generators and merge. ge format --md --check . and git diff --check passed.
+
+w W-267 type=bug status=done cynefin=complicated t_created=2026-12-14T22:09:49Z t_updated=2026-12-14T22:18:12Z "Resolve macOS registry leakage and Windows validator path failure in release tests"
+  goals: G-59
+  fitness: G-59=+1
+  surface: packages/core/tests/cli_tests.rs, packages/core/tests/validator_external_tests.rs, packages/core/src/validators.rs
+  ac:
+    | CLI subprocess tests pass with a malformed inherited GROVE_HOME without touching user data; Windows canonical config_dir capture works for a child path even without symlink privileges, preserving the real symlink target check on capable hosts. Fix root causes without suppressing diagnostics or weakening tests.
+  repro:
+    | Release 49402599926 on 8286259: macOS Intel job 152056238739 cli_tests.rs:79,222 got malformed user registry warnings; Windows job 152056238975 validator_external_tests.rs:1483 init returned 1 after successful symlink creation then ten PoisonErrors.
+  evidence_strategy:
+    | Demonstrate regressions and fixes with isolated malformed registry and Windows canonical directory capture independent of symlink privilege; run cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes or workflow by developer or reviewer.
+  evidence:
+    | AC 1: With a malformed inherited GROVE_HOME, all 5 CLI subprocess tests passed while registry and sentinel checksums remained unchanged; the Windows privilege-independent canonical child-path test passed, the real symlink-target test remained present, and the required workspace suite passed.
+    | cargo test -p grove-core --test cli_tests --locked with isolated malformed registry: 5 passed. cargo test --workspace --exclude grove-desktop --locked passed including config_dir_uses_canonical_parent_for_child_path; Windows symlink creation unavailable (1314). cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed, grade B with no cycles or test findings.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
