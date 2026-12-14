@@ -1462,7 +1462,7 @@ dependencies = [
 
 [[package]]
 name = "grove-core"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "fs2",
  "libc",
@@ -1477,7 +1477,7 @@ dependencies = [
 
 [[package]]
 name = "grove-desktop"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "grove-core",
  "handlebars",
@@ -1492,7 +1492,7 @@ dependencies = [
 
 [[package]]
 name = "grove-mcp"
-version = "0.2.1"
+version = "0.3.0"
 dependencies = [
  "grove-core",
  "serde_json",

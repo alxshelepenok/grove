@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:9e39b3ebd39f7898b34238b56695cfc682ade10bdb9777fac1f430da09563355
+# checksum: sha256:d1101c1cc15eb786624d8c4a89ad79c7b07e90f2c6957f18208a3fd26293077b
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -17,6 +17,10 @@ g G-46 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:10Z "Accepted-decision guard texts are precise and single-sourced"
   area: A-02
   fitness_target: 2
+
+g G-57 status=verified fitness_kind=boolean t_created=2026-12-14T21:05:38Z t_updated=2026-12-14T21:11:00Z "Release inputs consistently identify Grove 0.3.0"
+  area: A-06
+  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -313,6 +317,19 @@ w W-211 type=refactor status=ready cynefin=clear t_created=2026-10-24T00:32:40Z 
     | Extracting one predicate per implementation and replacing the five inline Rust occurrences in distill.rs, guards.rs, ops.rs (twice) and status.rs plus the inline Julia checks in cli.jl is behavior-neutral, which the byte-identical corpus replay proves.
   evidence_strategy:
     | cargo test -p grove-core with the byte-identical corpus replay as the behavior-freeze proof, plus Julia Pkg.test.
+
+w W-265 type=feature status=done cynefin=clear t_created=2026-12-14T21:05:38Z t_updated=2026-12-14T21:11:00Z "Prepare version 0.3.0 for release review"
+  goals: G-57
+  fitness: G-57=+1
+  ac:
+    | On chore/version-v0.3.0 all six manifests in documents/security/runbooks/publish-release.md step 1 and corresponding Cargo.lock entries change from 0.2.1 to 0.3.0, with no unrelated package changes. No commit, push, tag or workflow by delivery or review.
+  hypothesis:
+    | Aligned versions allow the release build to identify 0.3.0 consistently.
+  evidence_strategy:
+    | Run cargo build --workspace, verify all six versions, inspect lock diff, execute a built version command and run common-review and rust-review checks.
+  evidence:
+    | AC 1: On `chore/version-v0.3.0`, the six release manifests and three corresponding Cargo.lock package entries change from 0.2.1 to 0.3.0 with no unrelated package changes; workspace build and Clippy exited 0, and built MCP initialization reported version 0.3.0.
+    | cargo build --workspace; cargo clippy --workspace --all-targets -- -D warnings; cargo fmt --all -- --check; ge format --md --check .; ge review --rust-coupling --rust-tests: all passed, grade B, no cycles or test-layout findings. JSON-RPC initialize on built grove-mcp returned serverInfo.version 0.3.0. git diff confirmed version-only package changes.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
