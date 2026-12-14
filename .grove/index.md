@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 55 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 26 |
+| C (content) | 57 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 28 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -14,13 +14,13 @@
 | Area | Title | C (content) | V (uncertainty) | Composition |
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-02 | API | 4 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
+| A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
 | A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-08 | Tooling | 1 | 0 | C: validated B 0 · answered Q 0 · accepted D 0 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-08 | Tooling | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 
 > Relevance view, not a partition: a node touching two areas counts in both; a W without goals counts in none. The Content health totals above are primary.
 
@@ -32,8 +32,6 @@
 | G-44 | grove-mcp serves role-scoped tool sets | count; current=11 target=12 | partial |
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
-| G-55 | Managed documentation conforms without losing established content | boolean; current=true | verified |
-| G-56 | Diagnostics consistently identify the issue in JSON and NestedText | boolean; current=true | verified |
 
 ## Work items
 
@@ -57,8 +55,6 @@
 | W-209 | bug | add --supersedes flips the old decision automatically | G-46 | clear | ⊤ | ready |  |
 | W-210 | bug | Guard text for rejected attempts stops advising supersession | G-47 | clear | ⊤ | ready |  |
 | W-211 | refactor | Accepted-decision predicate collapses into a single helper | G-47 | clear | ⊤ | ready |  |
-| W-263 | feature | Restore and simplify managed documentation | G-55 | complicated | ⊤ | done |  |
-| W-264 | feature | Rename diagnostic text to issue across producers and consumers | G-56 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -193,6 +189,8 @@
 | Y-65 | Canonical command data renders consistently as JSON and NestedText | rendered-contract, thin-adapter | active |
 | Y-66 | Interface contracts stay explicit, versioned and implementation-neutral | rendered-contract, thin-adapter | active |
 | Y-67 | Canonical markdown formatting may reflow prose without changing content | markdown-reflow | active |
+| Y-68 | Verify documentation moves against both content and live links | markdown-reflow | active |
+| Y-69 | Diagnostic field names depend on the output format and payload type | rendered-contract | active |
 
 ## Dependency graph
 
@@ -202,8 +200,6 @@ graph TD
   G_44["G-44: grove-mcp serves role-scoped tool sets"]:::goal
   G_46["G-46: Supersession completes the old decision in one command"]:::goal
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
-  G_55["G-55: Managed documentation conforms without losing established content"]:::goal
-  G_56["G-56: Diagnostics consistently identify the issue in JSON and NestedText"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -222,8 +218,6 @@ graph TD
   W_209["W-209: add --supersedes flips the old decision automatically"]:::ready
   W_210["W-210: Guard text for rejected attempts stops advising supersession"]:::ready
   W_211["W-211: Accepted-decision predicate collapses into a single helper"]:::ready
-  W_263["W-263: Restore and simplify managed documentation"]:::done
-  W_264["W-264: Rename diagnostic text to issue across producers and consumers"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -333,6 +327,8 @@ graph TD
   Y_65["Y-65: Canonical command data renders consistently as JSON and NestedText"]:::discovery
   Y_66["Y-66: Interface contracts stay explicit, versioned and implementation-neutral"]:::discovery
   Y_67["Y-67: Canonical markdown formatting may reflow prose without changing content"]:::discovery
+  Y_68["Y-68: Verify documentation moves against both content and live links"]:::discovery
+  Y_69["Y-69: Diagnostic field names depend on the output format and payload type"]:::discovery
   A_01["A-01: Evals"]:::area
   A_02["A-02: API"]:::area
   A_03["A-03: Rust core"]:::area
@@ -580,6 +576,8 @@ graph TD
   W_261 ==>|blocks| W_262
   W_261 -->|implements| D_79
   W_262 -->|implements| D_80
+  W_263 -->|produces| Y_68
+  W_264 -->|produces| Y_69
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78

@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:e677f49a6e858696445027172ddc11bac610ba088f164e1deb7c135dc15f2c10
+# checksum: sha256:9e39b3ebd39f7898b34238b56695cfc682ade10bdb9777fac1f430da09563355
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -17,14 +17,6 @@ g G-46 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:10Z "Accepted-decision guard texts are precise and single-sourced"
   area: A-02
   fitness_target: 2
-
-g G-55 status=verified fitness_kind=boolean t_created=2026-12-09T23:29:50Z t_updated=2026-12-14T12:49:57Z "Managed documentation conforms without losing established content"
-  area: A-08
-  fitness_current: true
-
-g G-56 status=verified fitness_kind=boolean t_created=2026-12-14T17:37:08Z t_updated=2026-12-14T19:24:10Z "Diagnostics consistently identify the issue in JSON and NestedText"
-  area: A-02
-  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -138,7 +130,7 @@ w W-197 type=bug status=done cynefin=clear t_created=2026-10-22T23:29:17Z t_upda
   ac:
     | A malformed .grove/mcp.toml prints one stderr warning naming the file path, phrased in the established warning style, before any client request is served.
     | The warning does not change the fail-open outcome: a parse failure still serves the default all-tools-enabled scope with no roles and no disabled set.
-    | The malformed-role compounding is gone: a startup with --role against a malformed config no longer conceals the config error behind 'unknown role; configured roles: none' — the config warning comes first.
+    | The malformed-role compounding is gone: a startup with --role against a malformed config no longer conceals the config error behind 'unknown role; configured roles: none' - the config warning comes first.
   repro:
     | Build grove-mcp; inside a project root write a text that fails parse_tool_config (for example 'not toml at all') into .grove/mcp.toml; run the binary with --root and send an initialize line: no stderr warning is printed. Running with --role=worker additionally refuses startup with 'unknown role worker; configured roles: none', masking the config error.
   exit:
@@ -321,55 +313,6 @@ w W-211 type=refactor status=ready cynefin=clear t_created=2026-10-24T00:32:40Z 
     | Extracting one predicate per implementation and replacing the five inline Rust occurrences in distill.rs, guards.rs, ops.rs (twice) and status.rs plus the inline Julia checks in cli.jl is behavior-neutral, which the byte-identical corpus replay proves.
   evidence_strategy:
     | cargo test -p grove-core with the byte-identical corpus replay as the behavior-freeze proof, plus Julia Pkg.test.
-
-w W-263 type=feature status=done cynefin=complicated t_created=2026-12-09T23:29:55Z t_updated=2026-12-14T12:49:57Z "Restore and simplify managed documentation"
-  goals: G-55
-  fitness: G-55=+1
-  surface: documents, AGENTS.md, README.md, SECURITY.md, CONTRIBUTING.md, .github, bin, install.sh, packages, tests
-  ac:
-    | Preserve the user-authored CONTRIBUTING.md introduction requiring pre-contribution discussion.
-    | Restore current-state source content and commands without reintroducing the overcomplicated additions identified by the user.
-    | Formatting, document review, diff checking, Rust review, and Grove integrity pass after restoration.
-    | Installation scopes bash, curl, and openssl to the shell installer and presents PowerShell as a separate path.
-    | Compliance omits the unnecessary pre-1.0 compatibility and rolling support-branch claims.
-    | Preserve the restored documentation and live path consumers from e86d4ea with the user's final edits, normalized managed documents, updated references, branch naming at documents/architecture/references/branch-naming.md and unchanged documents/specification.md.
-    | Keep documents/installation.md and documents/prompts.md directly under documents, outside runbooks, with no stale live links.
-  hypothesis:
-    | The last completed documentation state can be restored from the delivery session and then simplified without discarding its valid relocation, content-preservation, link, and validation work.
-  evidence_strategy:
-    | Run ge format --md --check ., ge review --documents, git diff --check, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge review --rust-coupling --rust-tests, and Grove check.
-    | Compare the final tree with e86d4ea and HEAD, check moved files, content, commands and live references, and include staged changes in diff checks.
-  evidence:
-    | AC 1: CONTRIBUTING.md retains the e86d4ea introduction requiring discussion with repository owners before making a change.
-    | AC 2: Final managed-document diffs retain the restored installation, verification, source-build, prompt, and Grove command content while removing redundant structure and prose.
-    | AC 3: Markdown formatting, document review, staged and unstaged diff checks, Rust formatting, Clippy, Rust review, and Grove integrity all exited 0.
-    | AC 4: Installation assigns `bash`, `curl`, and `openssl` to the shell installer and presents the native PowerShell installer separately.
-    | AC 5: Compliance contains no pre-1.0 compatibility, rolling, or support-branch claim.
-    | AC 6: Branch naming is at `documents/architecture/references/branch-naming.md`, specification.md matches e86d4ea byte-for-byte, and live consumers use restored paths.
-    | AC 7: Installation and prompts are directly under `documents`, their runbook locations are absent, and the README badge resolves to the existing `#verification` heading.
-    | Independent review PASSED: git diff --name-status e86d4ea, git show e86d4ea:CONTRIBUTING.md, hash comparisons and targeted grep verified content and paths. ge format --md --check .; ge review --documents (14 files, no findings); git diff --cached --check && git diff --check; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests (grade B, no cycles, gate passed, no test-layout findings); Grove check (ok: true).
-  plan:
-    | The user confirmed documentation edits are complete. Verify the final tree read-only; e86d4ea is the restoration baseline, not a replacement for the user's final edits.
-    | After initial verification the user authorized correcting the shell prerequisites and stale public-key path in documents/installation.md plus canonical formatting of that file, README.md, SECURITY.md and documents/architecture/bootstrap-trust.md only. Recheck before closing.
-    | User approved the additional review fix: point the Release signing badge in README.md to documents/installation.md#verification.
-
-w W-264 type=feature status=done cynefin=clear t_created=2026-12-14T17:37:09Z t_updated=2026-12-14T19:24:10Z "Rename diagnostic text to issue across producers and consumers"
-  goals: G-56
-  fitness: G-56=+1
-  surface: packages, documents/specification.md, tests
-  ac:
-    | Use issue in JSON and Issue in NestedText for every diagnostic and nested validator finding, including CLI, MCP, desktop and in-repo integrations, retaining details and order.
-    | External validator input requires issue and rejects legacy text without aliases. Preserve unrelated text such as MCP content, evidence and user details.
-    | Align existing specification, examples, fixtures and tests with the contract. Do not create documents.
-  hypothesis:
-    | A single issue field clarifies what each diagnostic reports before release.
-  evidence_strategy:
-    | Run dynamic regressions for validator acceptance and rejection, ordinary errors and nested findings in both formats, affected consumer tests, repository search and common-review and rust-review checks.
-  evidence:
-    | AC 1: Sequential Julia and Rust suites passed; JSON diagnostics used `issue`, NestedText used `Issue`, and all 38 Julia conformance scenarios preserved byte-identical field and detail ordering.
-    | AC 2: Julia validator regressions and all 23 Rust external-validator tests passed with `issue` required, legacy `text` rejected, and ordered details retained.
-    | AC 3: Updated specification, shared renderer fixtures, conformance corpus, and consumer tests all passed; no new document was created.
-    | Independent review PASSED: julia --project=packages/grove packages/grove/test/runtests.jl then cargo test --workspace exited 0. ge format --md --check .; ge review --documents; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests all exited 0, grade B with no cycles or high or critical findings.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
@@ -643,7 +586,7 @@ q Q-04 status=open cynefin=complicated t_created=2026-08-07T00:57:08Z t_updated=
 
 q Q-07 status=answered cynefin=complicated t_created=2026-08-28T21:48:57Z t_updated=2026-08-28T21:59:42Z "How Neo4j integrates into Grove: role, pattern, and boundaries"
   exit:
-    | The question closes with a recommended integration pattern, a licensing verdict, and a driver choice, each recorded as outcome lines and a decision node.
+    | The question closes with a recommended integration pattern, a licensing assessment, and a driver choice, each recorded as outcome lines and a decision node.
   outcome:
     | Candidate patterns: read-only export mirror, journal tail sync, storage backend replacement, desktop query engine.
     | Backend replacement is rejected: it breaks the SHA-256 checksum, the git merge protocol, executable undo, offline single-writer operation, and the diff-friendly reasoning history the lock provides.
@@ -651,10 +594,10 @@ q Q-07 status=answered cynefin=complicated t_created=2026-08-28T21:48:57Z t_upda
     | Incremental sync can tail journal.log as a change stream, since each JSON line carries the command and its inverse, avoiding full re-exports.
     | Driver: neo4rs (MIT, Bolt protocol, Neo4j 5.x and 4.4, maintained under Neo4j Labs) fits the Rust core; all official Neo4j drivers are Apache 2.0.
     | Licensing is clean at arm's length: client code talks Bolt to a separately licensed server process (Community Edition GPLv3, Enterprise commercial), so no GPL code enters the AGPL-3.0 codebase.
-    | Scale verdict: Grove graphs sit at hundreds to low thousands of nodes, far below any Neo4j performance need.
+    | Scale assessment: Grove graphs sit at hundreds to low thousands of nodes, far below any Neo4j performance need.
     | Residual projection value: arbitrary Cypher traversals beyond the fixed CLI set (path, deps, impact, packet cone) without writing Rust, plus a corruption-proof sandbox for exploration.
     | Federation needs no mirror: the projects.toml registry already enumerates projects, locks are self-contained, and the federated graph is a disjoint union with no cross-lock edges (promote origin attrs aside), so portfolio questions are plain aggregation over locks.
-    | Closing verdict: no obligating trigger for Neo4j exists today, neither performance nor federation; the mirror stays an optional downstream convenience.
+    | Closing assessment: no obligating trigger for Neo4j exists today, neither performance nor federation; the mirror stays an optional downstream convenience.
 
 q Q-11 status=answered cynefin=complicated t_created=2026-09-04T11:30:56Z t_updated=2026-09-04T11:40:01Z "Cone lattice lines cut one-pixel breaks into edges: which fix removes the artifact?"
   outcome:
@@ -1084,6 +1027,18 @@ y Y-67 status=active t_created=2026-12-09T14:02:12Z t_updated=2026-12-09T23:48:0
   tags: markdown-reflow
   surface: documents/specification.md
 
+y Y-68 status=active t_created=2026-12-14T20:41:56Z t_updated=2026-12-14T20:42:04Z "Verify documentation moves against both content and live links"
+  tags: markdown-reflow
+  surface: README.md, documents/installation.md, documents/prompts.md, CONTRIBUTING.md
+  invariant:
+    | Check moved documents against a known content baseline and the user's later edits separately. Formatting alone cannot verify that a badge reaches an existing heading or that the right installer lists each prerequisite. Check live links including fragments and compare preserved prose with the baseline.
+
+y Y-69 status=active t_created=2026-12-14T20:42:03Z t_updated=2026-12-14T20:42:05Z "Diagnostic field names depend on the output format and payload type"
+  tags: rendered-contract
+  surface: documents/specification.md, tests
+  invariant:
+    | Use issue in JSON and Issue in NestedText for diagnostics and nested validator findings. Reject legacy text in validator findings, but leave unrelated payload text intact. Compare outputs from both engines for identical detail order and test rejection separately from rendering.
+
 a A-01 status=present t_created=2026-07-19T01:13:14Z t_updated=2026-07-27T14:45:22Z "Evals"
   surface: packages/grove/src/stats.jl, packages/grove/test/test_stats.jl
 
@@ -1341,6 +1296,8 @@ e W-260 implements D-78 t_created=2026-12-09T09:50:56Z
 e W-261 blocks W-262 t_created=2026-12-09T09:51:17Z
 e W-261 implements D-79 t_created=2026-12-09T09:51:02Z
 e W-262 implements D-80 t_created=2026-12-09T09:51:09Z
+e W-263 produces Y-68 t_created=2026-12-14T20:41:56Z
+e W-264 produces Y-69 t_created=2026-12-14T20:42:03Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
@@ -1693,6 +1650,14 @@ g G-53 status=verified fitness_kind=count t_created=2026-12-03T13:53:47Z t_updat
 g G-54 status=verified fitness_kind=boolean t_created=2026-12-07T21:31:01Z t_updated=2026-12-09T14:03:06Z "Validator integration tests remain reliable on CI runners"
   area: A-03
   fitness_target: true
+  fitness_current: true
+
+g G-55 status=verified fitness_kind=boolean t_created=2026-12-09T23:29:50Z t_updated=2026-12-14T20:42:09Z "Managed documentation conforms without losing established content"
+  area: A-08
+  fitness_current: true
+
+g G-56 status=verified fitness_kind=boolean t_created=2026-12-14T17:37:08Z t_updated=2026-12-14T20:42:09Z "Diagnostics consistently identify the issue in JSON and NestedText"
+  area: A-02
   fitness_current: true
 
 w W-01 type=feature status=done cynefin=complicated t_created=2026-07-19T01:14:39Z t_updated=2026-10-23T22:20:50Z "Extend grove stats with audit-cost metrics"
@@ -3022,7 +2987,7 @@ w W-16 type=bug status=done cynefin=clear t_created=2026-07-27T23:44:55Z t_updat
     | scroll: open any view whose content exceeds the window height (L1 goals or an L4 packet) and attempt to scroll; the content is clipped, no scrollbar appears (page-fill constrains the layout)
     | tooltip: click a side-rail item, then move the pointer away; the tooltip stays visible until a click elsewhere instead of hiding on unhover
     | modal tooltip: open Add node and hover a field whose tooltip extends past the modal edge; the tooltip is clipped by the modal container
-    | registry: run cargo test -p grove-desktop and observe new wtest entries plus possible torn-write corruption in the real user registry at %USERPROFILE%/.grove/projects.toml (observed three times, file repaired manually)
+    | registry: run cargo test -p grove-desktop and observe new wtest entries plus possible torn-write corruption in the real user registry (observed three times, file repaired manually)
   evidence_strategy:
     | cargo test output including the registry-isolation test, full workspace numbers
     | mtime proof that packages/core and packages/grove are untouched; julia check ok
@@ -3032,7 +2997,7 @@ w W-16 type=bug status=done cynefin=clear t_created=2026-07-27T23:44:55Z t_updat
     | scroll: root cause was a :has() rule in global.css forcing overflow hidden whenever page-fill was present, and view-root always carried page-fill; the whole page-fill mechanism deleted (global.css -47 lines), index.html gained the missing id=app-scrollable-area, loadView resets scrollTop on navigation and preserves it on same-view reload; rail, title bar, status bar stay fixed
     | tooltips: sticky rail tooltip was :focus-within in tooltip.css, changed to :focus-visible so mouse clicks never pin it while keyboard Tab still shows it; modal clipping came from modal-body overflow-y auto acting as a clip container, fixed by ui/js/utils/tooltip-float.js which floats top tooltips to position fixed with viewport clamping and below-flip inside modal overlays
     | registry isolation: every registry-touching desktop test now holds a static mutex plus a per-test temp GROVE_HOME (tests/common/mod.rs); the override is honored throughout the rust call path and mirrored in julia, no core changes; new test seeds a fake user registry, points USERPROFILE/HOME at the fake profile and GROVE_HOME elsewhere, runs init plus add q plus status through the bridge, asserts the seed byte-identical and the GROVE_HOME file non-empty (cannot pass vacuously)
-    | tests: workspace re-run by closing agent 339 passed, 0 failed, 33 binaries, zero malformed-registry warnings; the real user registry at %USERPROFILE%/.grove/projects.toml verified byte-identical before and after the closing agent's own full suite run; cargo build -p grove-desktop green; julia check ok; no file outside packages/desktop touched (mtime-verified)
+    | tests: workspace re-run by closing agent 339 passed, 0 failed, 33 binaries, zero malformed-registry warnings; the real user registry verified byte-identical before and after the closing agent's own full suite run; cargo build -p grove-desktop green; julia check ok; no file outside packages/desktop touched (mtime-verified)
     | smoke: CDP run read-only against the repo lock, lock sha256 identical before and after, 0 console errors; screenshots ***: *** (W-16 packet scrolled to bottom, rail and status bar fixed), tooltip-unhover.png (clicked L2 rail item, pointer off, bubble opacity 0), modal-tooltip.png (Add node kind=b, Tests hint fully visible across the modal edge)
     | deviations: dead .surface-scrollable-area removed together with page-fill (same mechanism, explicitly in scope); scroll-position handling added to loadView (required UX once scrolling exists); the two whitelist-rejection write tests also take the guard since they can invoke run_cli by construction
   why:
@@ -3533,7 +3498,7 @@ w W-183 type=refactor status=done cynefin=clear t_created=2026-09-17T15:57:33Z t
   evidence_strategy:
     | Section order grep; diff review; grep for zcode.
   evidence:
-    | Section order: Quickstart, Agent skill bundle, Verify before you run (grep of headings); opening line drops the repo path; tar example reads ~/.kimi-code/skills with exactly two spaces before the comment (cat -A verified); zero zcode references remain in docs and README.
+    | Section order: Quickstart, Agent skill bundle, Verify before you run (grep of headings); opening line drops the repo path; tar example reads the Kimi Code user skills directory with exactly two spaces before the comment (cat -A verified); zero zcode references remain in docs and README.
     | Docs-only change: no test surfaces touched; grove check ok.
   why:
     | Documentation polish per review; enabling work, no fitness delta.
@@ -3648,8 +3613,8 @@ w W-189 type=bug status=done cynefin=clear t_created=2026-09-25T22:58:10Z t_upda
     | Dump tools/list before and after, run npx mcp-tdqs lint and score against a fixed free OpenRouter model, record tier and dimension deltas; run cargo test.
   evidence:
     | cargo test -p grove-core -p grove-mcp: core suites green (21 + 5), MCP suite 13/13 including new title/annotations/readOnly assertions.
-    | npx mcp-tdqs lint on the rebuilt binary: 0 errors, 0 warnings, 39 informational no-output-schema notes — via both --file (dumped tools/list) and --command (live stdio spawn).
-    | TDQS score (cohere/north-mini-code:free, reasoning off) of the rich-description tools/list: server tier A 3.5 (mean 3.70, min 2.4), descriptionQuality B 3.2, coherence A 4.3; weakest dimensions usage_guidelines 3.18 / contextual_completeness 3.18 — the committed descriptions add when-to-use, returns and failure clauses plus titles and annotations targeting exactly those.
+    | npx mcp-tdqs lint on the rebuilt binary: 0 errors, 0 warnings, 39 informational no-output-schema notes - via both --file (dumped tools/list) and --command (live stdio spawn).
+    | TDQS score (cohere/north-mini-code:free, reasoning off) of the rich-description tools/list: server tier A 3.5 (mean 3.70, min 2.4), descriptionQuality B 3.2, coherence A 4.3; weakest dimensions usage_guidelines 3.18 / contextual_completeness 3.18 - the committed descriptions add when-to-use, returns and failure clauses plus titles and annotations targeting exactly those.
     | Direct re-score of the final dump is pending: OpenRouter account hit free-models-per-day (429 on every :free model); report artifacts in .tdqs-tmp/ (tools-after.json ready to score).
     | Final tdqs score via Aliyun MaaS qwen-plus-character (user-supplied OpenAI-compatible endpoint, substituted for the quota-exhausted OpenRouter free tier): server tier A 4.1, mean 4.30, min 3.0, descriptionQuality A 3.8, coherence A 4.8; zero tools below tier B; dimension averages: purpose_clarity 4.90, usage_guidelines 4.31, contextual_completeness 4.18 (baseline weak spots). Report: .tdqs-tmp/score-after.json; dump: .tdqs-tmp/tools-after.json.
     | independent re-validation (2026-09-26): tdqs lint 0 errors / 0 warnings (39 informational no-output-schema notes) and cargo test -p grove-core -p grove-mcp 308 passed / 0 failed on the rebuilt binary.
@@ -3752,7 +3717,7 @@ w W-205 type=bug status=done cynefin=clear t_created=2026-10-23T21:26:24Z t_upda
   hypothesis:
     | A kind+status check at the top of op_field and in the non-status branch of op_set (ops.rs:496+) blocks every listed mutation without touching the status transition path.
   repro:
-    | Sandbox per issue #70: `grove init; grove add d --title=…; grove field D-01 decision add "B"; grove set D-01 status=accepted; grove field D-01 decision clear` then `grove field D-01 decision add "R"` and `grove set D-01 title=Replaced` — currently exit 0 (v0.2.1 and main@859922a), must be exit 4 after the fix.
+    | Sandbox per issue #70: `grove init; grove add d --title=…; grove field D-01 decision add "B"; grove set D-01 status=accepted; grove field D-01 decision clear` then `grove field D-01 decision add "R"` and `grove set D-01 title=Replaced` - currently exit 0 (v0.2.1 and main@859922a), must be exit 4 after the fix.
   evidence_strategy:
     | cargo test -p grove-core (guards suite) plus the issue #70 reproduction script turning from exit 0 to exit 4; grove check green.
   evidence:
@@ -3786,7 +3751,7 @@ w W-207 type=bug status=done cynefin=clear t_created=2026-10-23T21:26:24Z t_upda
   hypothesis:
     | The corpus is the single parity contract (recorded from Julia, replayed by Rust tests/corpus_replay.rs), so pinning the scenario there closes the regression gap the issue notes.
   repro:
-    | Existing conformance scenarios init an accepted D (`init-lifecycle`, `distill-archive`) yet none mutates it afterwards, so the drift suite cannot catch the guard gap — the missing scenario is the repro.
+    | Existing conformance scenarios init an accepted D (`init-lifecycle`, `distill-archive`) yet none mutates it afterwards, so the drift suite cannot catch the guard gap - the missing scenario is the repro.
   evidence_strategy:
     | conformance run prints "conformance: N scenarios green" including the new scenario after re-recording.
   evidence:
@@ -3803,7 +3768,7 @@ w W-208 type=bug status=done cynefin=clear t_created=2026-10-23T23:15:11Z t_upda
     | Known-field ops and known non-status keys on an accepted D are unchanged: guard still fires with the accepted-decision message at EXIT_GUARD before any mutation or journal record.
     | The decision-immutability corpus scenario gains unknown-field and unsupported-key steps re-recorded from the fixed Julia implementation; the Rust corpus replay stays byte-identical.
   hypothesis:
-    | Reordering the accepted-decision guard after the pure lookups it currently precedes — field_form / FIELD_CATALOG in op_field and cmd_field, and the unknown-key arm in op_set and cmd_set — restores precise diagnostics without weakening immutability, because none of those lookups mutate state or journal before the guard runs.
+    | Reordering the accepted-decision guard after the pure lookups it currently precedes - field_form / FIELD_CATALOG in op_field and cmd_field, and the unknown-key arm in op_set and cmd_set - restores precise diagnostics without weakening immutability, because none of those lookups mutate state or journal before the guard runs.
   repro:
     | Fresh project: `grove init; grove add d --title=T; grove field D-01 decision add B; grove set D-01 status=accepted`. Then `grove field D-01 nosuch add x` currently exits 4 with the accepted-decision message while a proposed D answers `unknown field nosuch on d` (exit 1); the same masking hides `unsupported key: nosuchkey` from `grove set D-01 nosuchkey=V`. Both commands must surface the precise error regardless of node status; the repro must run with a guard-carrying build, since PATH grove v0.2.1 predates it.
   evidence_strategy:
@@ -3870,12 +3835,12 @@ w W-214 type=bug status=done cynefin=clear t_created=2026-10-24T15:34:49Z t_upda
   fitness: G-49=+1
   surface: packages/grove/src/cli.jl, packages/grove/test/test_cli_core.jl
   ac:
-    | grove set G status=verified exits 4 for count/ratio/metric/boolean goals at any fitness level with a derived-status message mirroring the theme guard text; it still exits 0 for fitness_kind=manual goals (human verdict) and for declined; grove undo reverts a manual verify as today.
-    | grove add g --status=verified exits 4 for structured fitness kinds (same derived-status family) and exits 0 for fitness_kind=manual; existing archive-gate test migrated to the manual kind as the legitimate human-verdict path.
+    | grove set G status=verified exits 4 for count/ratio/metric/boolean goals at any fitness level with a derived-status message mirroring the theme guard text; it still exits 0 for fitness_kind=manual goals (human decision) and for declined; grove undo reverts a manual verify as today.
+    | grove add g --status=verified exits 4 for structured fitness kinds (same derived-status family) and exits 0 for fitness_kind=manual; existing archive-gate test migrated to the manual kind as the legitimate human-decision path.
   hypothesis:
     | gating set-status by goal fitness kind forces machine-evaluated verification to flow through aggregate deltas, which the refresh code already assumes
   repro:
-    | verified empirically in the P1 research: grove set G-02 status=verified exits 0 on a count-kind goal at 0/5 target in both engines (manual verify bypass forges the I5 terminal-plus clearance); the gate must reject structured kinds and keep the manual-kind human verdict.
+    | verified empirically in the P1 research: grove set G-02 status=verified exits 0 on a count-kind goal at 0/5 target in both engines (manual verify bypass forges the I5 terminal-plus clearance); the gate must reject structured kinds and keep the manual-kind human decision.
   evidence_strategy:
     | julia runtests manual-tunnel testset; corpus manual-tunnel scenario.
   evidence:
@@ -3924,7 +3889,7 @@ w W-217 type=bug status=done cynefin=clear t_created=2026-10-24T15:34:54Z t_upda
   evidence_strategy:
     | julia runtests testsets for reject/archive re-derivation and trigger visibility.
   evidence:
-    | julia: rederive_goals! drops the done-only early return - any cited goal re-derives on every work status transition, so rejecting a done contributor immediately updates fitness_current and demotes the goal; refresh_goal_structured_fitness! demotes per kind (boolean: below 1 to unverified; count/metric/ratio: zero aggregate to unverified, below target stays partial) and _refresh_goal_legacy! mirrors the zero case; demotion never overwrites a declined human verdict; status.jl alignment_triggers gains 'verified goal below target: G (title) total=X target=Y' for structured kinds (count/metric + integer ratio targets); 7-assertion unit testset in test_goal_fitness.jl covers rejection demotion, below-target partial demotion, declined protection and the trigger; known residue documented for W-222: the archive sweep must call rederive for swept contributors (grove archive writes archived flags without a rederive pass today).
+    | julia: rederive_goals! drops the done-only early return - any cited goal re-derives on every work status transition, so rejecting a done contributor immediately updates fitness_current and demotes the goal; refresh_goal_structured_fitness! demotes per kind (boolean: below 1 to unverified; count/metric/ratio: zero aggregate to unverified, below target stays partial) and _refresh_goal_legacy! mirrors the zero case; demotion never overwrites a declined human decision; status.jl alignment_triggers gains 'verified goal below target: G (title) total=X target=Y' for structured kinds (count/metric + integer ratio targets); 7-assertion unit testset in test_goal_fitness.jl covers rejection demotion, below-target partial demotion, declined protection and the trigger; known residue documented for W-222: the archive sweep must call rederive for swept contributors (grove archive writes archived flags without a rederive pass today).
 
 w W-218 type=bug status=done cynefin=clear t_created=2026-10-24T15:34:55Z t_updated=2026-10-26T00:47:09Z "Rust core ports completion guards, the manual-verify tunnel and the terminal freeze"
   goals: G-48, G-49
@@ -4007,7 +3972,7 @@ w W-221 type=refactor status=done cynefin=clear t_created=2026-10-24T15:35:02Z t
   ac:
     | model.md adds I14 with the manual-verify tunnel and states transition-time enforcement for I2 and I5; cli.md guarded-transition table gains I2/I5 on the done line and documents terminal-node rejection plus sanctioned lanes; rules.md documents system-derivation exceptions and the demotion alignment trigger; reflow stays at width 80.
     | protocol clarification folded into this docs item per maintainer direction: terminal(b) shrinks to the two adjudicated invalidations - a validated assumption stays falsifiable and may transition to invalidated_acceptable or invalidated_blocking (the audited post-approval invalidation); implemented in both engines (isterminal/is_terminal minus validated, clears_blocks_predecessor carve-out keeping the pre-freeze blocks clearance for all adjudicated assumption states), covered by guards/journal unit tests and the cli ready-gate testset (devalidation allowed + I9 check backstop); model.md terminality table and falsifiability note, rules.md exception sentence.
-    | declined protection completed across every derivation branch (structured count/metric/ratio/boolean, legacy): the derivation syncs fitness_current but never overwrites a declined verdict in any branch - top-guard early return in both engines replacing the partial per-branch guards W-217/W-218/W-219 had added; overwrite-case tests added (declined + at-target, declined + positive below-target, declined legacy) in both suites; docs/protocol.md derivation table updated (declined keeps its verdict in every branch); disclosed: the staged skill work (PAGES 13->11) was mechanically completed (skill.rs annotation, cli_skill references count 9->8) to unblock the shared build.
+    | declined protection completed across every derivation branch (structured count/metric/ratio/boolean, legacy): the derivation syncs fitness_current but never overwrites a declined decision in any branch - top-guard early return in both engines replacing the partial per-branch guards W-217/W-218/W-219 had added; overwrite-case tests added (declined + at-target, declined + positive below-target, declined legacy) in both suites; docs/protocol.md derivation table updated (declined keeps its decision in every branch); disclosed: the staged skill work (PAGES 13->11) was mechanically completed (skill.rs annotation, cli_skill references count 9->8) to unblock the shared build.
   hypothesis:
     | updating the formal model, the cli table and guard texts inside one family keeps doc drift zero
   evidence_strategy:
@@ -4015,7 +3980,7 @@ w W-221 type=refactor status=done cynefin=clear t_created=2026-10-24T15:35:02Z t
   evidence:
     | docs: model.md invariants fence gains I14 (user-fired set/field/fitness/evidence refused on terminal nodes; sanctioned lanes undo/repair --confirm/renumber/system derivations; manual tunnel - set G verified only for fitness_kind=manual) and I5 now reads 'to progress or done'; post-fence prose states the transition-time enforcement of I2 and I5 (check stays the backstop) and the I14 correction path; cli.md guarded list gains the W ready bullet (I9 chain gate), the done bullet re-ordered to I5/I2/I3/I10, the G verified manual-tunnel bullet, the accepted-D supersede-lane note and the Terminal freeze (I14) paragraph with the sanctioned-lane list; rules.md gains Manual verdicts, Terminal immutability and Derived-goal honesty paragraphs (rejection/archive re-derivation, demotion ladder with declined protection, verified-goal-below-target alignment trigger); all added lines reflowed at width 80; the maintainer's in-flight terminology edits in model.md (I11 wording) and README/protocol are preserved untouched. No commit per instruction - the docs diff stays in the working tree; goals left unarchived.
     | protocol clarification (B falsifiability): undo of the premature done, then implemented in both engines - isterminal/is_terminal for :b shrinks to invalidated_acceptable|invalidated_blocking (a validated assumption stays falsifiable per the FSM argument and the audited post-approval invalidation metric), and clears_blocks_predecessor gains an explicit B carve-out preserving the pre-freeze blocks clearance for validated|invalidated_acceptable|invalidated_blocking (guards against an I5 regression for assumption-blocked work); docs updated (model.md terminality table + falsifiability note, rules.md exception sentence); tests: julia ready-gate testset asserts devalidation allowed + I9 check backstop, rust guards.rs clears-carve-out + terminality unit test, ops.rs falsifiability via op_set; verification: cargo full suite 0 FAILED across all binaries, julia cli_core/invariants/algebra targeted green, corpus_replay byte-identical with the B change in the binary (no corpus step transitions out of validated); the remaining julia verify drift is the skill scenario and belongs to the maintainer's staged in-flight docs consolidation (skill.rs PAGES 13->11, skill.json, evolving SKILL.md text) - orthogonal to B (drift diff is pure SKILL.md wording), left to that pending work; the staged skill.rs annotation was mechanically aligned (13->11) to unblock the shared build.
-    | declined protection completion: maintainer review flagged that verified/partial branches still overwrote a declined verdict (only the W-217 unverified demotion carried the guard); both engines now early-return on declined after syncing fitness_current (structured + legacy paths), with the redundant per-branch guards removed; new overwrite-case testsets in test_goal_fitness.jl (3 scenarios incl. legacy) and tests/fitness.rs (3 scenarios); docs/protocol.md derivation table rows updated to 'A declined goal keeps its verdict in every branch'; suites: cargo full green (all binaries), julia goal_fitness/cli_core targeted green, batched full runtests green except the skill-scenario drift which belongs to the maintainer's staged in-flight docs consolidation (skill.rs PAGES 13->11, stale skill.json vs evolving SKILL.md - orthogonal to B and declined, left to that pending work); the staged skill.rs const annotation was mechanically aligned (13->11) and test_cli_skill references count 9->8 completed as part of that same staged wave to unblock the shared build. No commit per instruction.
+    | declined protection completion: maintainer review flagged that verified/partial branches still overwrote a declined decision (only the W-217 unverified demotion carried the guard); both engines now early-return on declined after syncing fitness_current (structured + legacy paths), with the redundant per-branch guards removed; new overwrite-case testsets in test_goal_fitness.jl (3 scenarios incl. legacy) and tests/fitness.rs (3 scenarios); docs/protocol.md derivation table rows updated to 'A declined goal keeps its decision in every branch'; suites: cargo full green (all binaries), julia goal_fitness/cli_core targeted green, batched full runtests green except the skill-scenario drift which belongs to the maintainer's staged in-flight docs consolidation (skill.rs PAGES 13->11, stale skill.json vs evolving SKILL.md - orthogonal to B and declined, left to that pending work); the staged skill.rs const annotation was mechanically aligned (13->11) and test_cli_skill references count 9->8 completed as part of that same staged wave to unblock the shared build. No commit per instruction.
 
 w W-222 type=bug status=done cynefin=clear t_created=2026-10-24T15:45:33Z t_updated=2026-10-26T00:47:10Z "Julia reference completes the archive cascade for shared resources"
   goals: G-51
@@ -4302,7 +4267,7 @@ w W-235 type=feature status=done cynefin=complicated t_created=2026-12-03T13:54:
     | A missing or empty file configures no external validators; a present malformed file, duplicate validator name, unknown key, or invalid value refuses validation and mutation.
     | Every configured validator is enforcing for every project and runs in file order with no per-command bypass.
     | The runner executes argument arrays without a shell, resolves `${config_dir}` from the canonical configuration target, uses a minimal environment, and enforces time, stdout, stderr, and diagnostic limits.
-    | Each validator receives one deterministic JSON candidate request and must return exactly one supported JSON verdict; denial maps to INVARIANT diagnostics and runner failure maps to SYSTEM diagnostics.
+    | Each validator receives one deterministic JSON candidate request and must return exactly one supported JSON result; denial maps to INVARIANT diagnostics and runner failure maps to SYSTEM diagnostics.
     | Automatic mutation validation evaluates the deterministic delta and occurs before transaction publication.
   hypothesis:
     | A global language-neutral executable registry can support custom Python policy while keeping Grove independent of a particular scripting runtime and preserving deterministic mutation semantics.
@@ -4402,17 +4367,17 @@ w W-239 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_
   surface: docs/specification.md, packages/grove/conformance/corpus/specification.json
   ac:
     | Section 8.5 contains no more than 130 prose words excluding fenced examples while preserving the validator configuration, message exchange, fail-closed behavior, atomicity, full-state validation, outputs, and exits.
-    | Section 8.5 includes minimal `validators.toml`, request, and verdict examples using numeric `version: 1` and explains that the executable exchange is the protocol while `version` identifies its schema generation.
+    | Section 8.5 includes minimal `validators.toml`, request, and result examples using numeric `version: 1` and explains that the executable exchange is the protocol while `version` identifies its schema generation.
     | The validate-specific MCP paragraph is removed from section 8.7; any non-redundant CLI and MCP parity rule appears once in section 8.5.
     | The specification and its conformance fixture contain no `grove-candidate-validation-v1` identifier and remain consistently formatted.
   hypothesis:
     | A compact example-led contract will make validator configuration and message semantics understandable without duplicating the general CLI, JSON, and MCP contracts.
   evidence_strategy:
-    | Measure section 8.5 prose excluding fenced examples and inspect the rendered section for the configuration, request, verdict, version explanation, and cross-references.
+    | Measure section 8.5 prose excluding fenced examples and inspect the rendered section for the configuration, request, result, version explanation, and cross-references.
     | Run Markdown formatting, specification corpus checks, and searches for the removed identifier and duplicated MCP wording.
   evidence:
     | AC 1: Section 8.5 contains exactly 130 prose words excluding fenced examples and retains all required validator behaviors and cross-references.
-    | AC 2: Section 8.5 contains minimal TOML, request, and verdict examples using numeric version 1 and states the protocol/schema-generation distinction.
+    | AC 2: Section 8.5 contains minimal TOML, request, and result examples using numeric version 1 and states the protocol/schema-generation distinction.
     | AC 3: Section 8.7 contains no validate-specific paragraph, and section 8.5 contains exactly one MCP parity rule.
     | AC 4: The removed identifier is absent from the specification and its fixture; formatting passed and all 40 conformance scenarios were green.
   plan:
@@ -4453,25 +4418,25 @@ w W-240 type=feature status=done cynefin=clear t_created=2026-12-05T00:12:24Z t_
     | Unknown, missing, duplicate, non-integer, and unsupported versions fail closed with the existing configuration or runner diagnostic and exit contracts.
     | The shared canonical fixture proves byte-identical Rust and Julia requests, and portable helpers return versioned verdicts without machine-specific paths.
     | All Rust workspace, Julia, and shared conformance suites pass with no remaining reference to the removed protocol identifier.
-    | Section 8.5 ends after the verdict example; the two narrative paragraphs describing snapshots, failures, locks, mutation behavior, result statuses, exits, and MCP parity are removed without replacement.
+    | Section 8.5 ends after the result example; the two narrative paragraphs describing snapshots, failures, locks, mutation behavior, result statuses, exits, and MCP parity are removed without replacement.
   hypothesis:
     | A numeric schema version will express compatibility directly and avoid coupling the single validator protocol to a misleading candidate-only name before release.
   evidence_strategy:
     | Run focused Rust and Julia tests for accepted and rejected version fields, including duplicate and unknown fields and unsupported generations.
     | Run the canonical request byte comparison, Rust workspace tests, full Julia tests, conformance verification, formatting, lint, coupling, and Grove integrity checks.
-    | Inspect section 8.5 and its specification corpus fixture to confirm the verdict example is the section's final content and the removed narrative is absent.
+    | Inspect section 8.5 and its specification corpus fixture to confirm the result example is the section's final content and the removed narrative is absent.
   evidence:
     | AC 1: Focused Rust and Julia tests accepted integer `version: 1` and rejected legacy `protocol`, duplicate, unknown, malformed, and unsupported inputs.
     | AC 2: Version failure tests rejected missing, duplicate, non-integer, and unsupported versions with nonzero runner failures, SYSTEM diagnostics, and unchanged artifacts.
     | AC 3: The canonical comparison reported byte-identical Rust and Julia requests, and inspected portable helpers emitted versioned verdicts.
     | AC 4: Rust workspace tests, the complete Julia package suite, and all 40 shared conformance scenarios passed; tracked deliverable files contained no removed identifier.
-    | AC 5: Specification section 8.5 and its corpus fixture were byte-identical and ended with the versioned verdict example.
+    | AC 5: Specification section 8.5 and its corpus fixture were byte-identical and ended with the versioned result example.
   plan:
-    | Change request serialization and verdict parsing in both implementations, update helpers and fixtures together, add strict version failure coverage, and regenerate only affected conformance artifacts.
+    | Change request serialization and result parsing in both implementations, update helpers and fixtures together, add strict version failure coverage, and regenerate only affected conformance artifacts.
   why:
     | Follow-up refinement of the already verified validator outcome; fitness remains neutral.
 
-w W-241 type=refactor status=done cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-09T14:03:05Z "Replace verdict terminology with result"
+w W-241 type=refactor status=done cynefin=clear t_created=2026-12-05T00:54:15Z t_updated=2026-12-09T14:03:05Z "Standardize outcome terminology on `result`"
   goals: G-53
   fitness: G-53=+0
   surface: docs/specification.md, packages/core/src/validators.rs, packages/core/tests, packages/grove/src/validators.jl, packages/grove/test, packages/grove/conformance, packages/core/src/guards.rs, packages/core/src/ops.rs
@@ -5052,6 +5017,55 @@ w W-262 type=refactor status=done cynefin=clear t_created=2026-12-09T09:50:26Z t
     | Rewrite presentation-sensitive MCP descriptions around canonical data and NestedText, add metadata regressions, and verify no runtime or schema drift.
   why:
     | Follow-up normalization within G-53; the verified goal fitness remains unchanged.
+
+w W-263 type=feature status=done cynefin=complicated t_created=2026-12-09T23:29:55Z t_updated=2026-12-14T20:42:09Z "Restore and simplify managed documentation"
+  goals: G-55
+  fitness: G-55=+1
+  surface: documents, AGENTS.md, README.md, SECURITY.md, CONTRIBUTING.md, .github, bin, install.sh, packages, tests
+  ac:
+    | Preserve the user-authored CONTRIBUTING.md introduction requiring pre-contribution discussion.
+    | Restore current-state source content and commands without reintroducing the overcomplicated additions identified by the user.
+    | Formatting, document review, diff checking, Rust review, and Grove integrity pass after restoration.
+    | Installation scopes bash, curl, and openssl to the shell installer and presents PowerShell as a separate path.
+    | Compliance omits the unnecessary pre-1.0 compatibility and rolling support-branch claims.
+    | Preserve the restored documentation and live path consumers from e86d4ea with the user's final edits, normalized managed documents, updated references, branch naming at documents/architecture/references/branch-naming.md and unchanged documents/specification.md.
+    | Keep documents/installation.md and documents/prompts.md directly under documents, outside runbooks, with no stale live links.
+  hypothesis:
+    | The last completed documentation state can be restored from the delivery session and then simplified without discarding its valid relocation, content-preservation, link, and validation work.
+  evidence_strategy:
+    | Run ge format --md --check ., ge review --documents, git diff --check, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge review --rust-coupling --rust-tests, and Grove check.
+    | Compare the final tree with e86d4ea and HEAD, check moved files, content, commands and live references, and include staged changes in diff checks.
+  evidence:
+    | AC 1: CONTRIBUTING.md retains the e86d4ea introduction requiring discussion with repository owners before making a change.
+    | AC 2: Final managed-document diffs retain the restored installation, verification, source-build, prompt, and Grove command content while removing redundant structure and prose.
+    | AC 3: Markdown formatting, document review, staged and unstaged diff checks, Rust formatting, Clippy, Rust review, and Grove integrity all exited 0.
+    | AC 4: Installation assigns `bash`, `curl`, and `openssl` to the shell installer and presents the native PowerShell installer separately.
+    | AC 5: Compliance contains no pre-1.0 compatibility, rolling, or support-branch claim.
+    | AC 6: Branch naming is at `documents/architecture/references/branch-naming.md`, specification.md matches e86d4ea byte-for-byte, and live consumers use restored paths.
+    | AC 7: Installation and prompts are directly under `documents`, their runbook locations are absent, and the README badge resolves to the existing `#verification` heading.
+    | Independent review PASSED: git diff --name-status e86d4ea, git show e86d4ea:CONTRIBUTING.md, hash comparisons and targeted grep verified content and paths. ge format --md --check .; ge review --documents (14 files, no findings); git diff --cached --check && git diff --check; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests (grade B, no cycles, gate passed, no test-layout findings); Grove check (ok: true).
+  plan:
+    | The user confirmed documentation edits are complete. Verify the final tree read-only; e86d4ea is the restoration baseline, not a replacement for the user's final edits.
+    | After initial verification the user authorized correcting the shell prerequisites and stale public-key path in documents/installation.md plus canonical formatting of that file, README.md, SECURITY.md and documents/architecture/bootstrap-trust.md only. Recheck before closing.
+    | User approved the additional review fix: point the Release signing badge in README.md to documents/installation.md#verification.
+
+w W-264 type=feature status=done cynefin=clear t_created=2026-12-14T17:37:09Z t_updated=2026-12-14T20:42:09Z "Rename diagnostic text to issue across producers and consumers"
+  goals: G-56
+  fitness: G-56=+1
+  surface: packages, documents/specification.md, tests
+  ac:
+    | Use issue in JSON and Issue in NestedText for every diagnostic and nested validator finding, including CLI, MCP, desktop and in-repo integrations, retaining details and order.
+    | External validator input requires issue and rejects legacy text without aliases. Preserve unrelated text such as MCP content, evidence and user details.
+    | Align existing specification, examples, fixtures and tests with the contract. Do not create documents.
+  hypothesis:
+    | A single issue field clarifies what each diagnostic reports before release.
+  evidence_strategy:
+    | Run dynamic regressions for validator acceptance and rejection, ordinary errors and nested findings in both formats, affected consumer tests, repository search and common-review and rust-review checks.
+  evidence:
+    | AC 1: Sequential Julia and Rust suites passed; JSON diagnostics used `issue`, NestedText used `Issue`, and all 38 Julia conformance scenarios preserved byte-identical field and detail ordering.
+    | AC 2: Julia validator regressions and all 23 Rust external-validator tests passed with `issue` required, legacy `text` rejected, and ordered details retained.
+    | AC 3: Updated specification, shared renderer fixtures, conformance corpus, and consumer tests all passed; no new document was created.
+    | Independent review PASSED: julia --project=packages/grove packages/grove/test/runtests.jl then cargo test --workspace exited 0. ge format --md --check .; ge review --documents; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests all exited 0, grade B with no cycles or high or critical findings.
 
 w W-27 type=feature status=done cynefin=complicated t_created=2026-07-28T19:08:03Z t_updated=2026-07-31T01:46:20Z "Work screen: plain-text id column, unified tab-style status filter with count badges under the page header including include-archived"
   goals: G-08
@@ -5898,7 +5912,7 @@ w W-60 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:1
     | manual/CDP check of the picker remove flow
   evidence:
     | grove_project_remove command (projects::remove retains non-matching normalized paths, persists, returns refreshed list); command-menu items support item.remove with a hover-revealed cancel-icon button (danger on hover); picker rebuilds sections via setSections after removal
-    | cargo test remove_drops_entry_from_recents; CDP smoke: remove clicked on g14-lock, entry vanished from the menu and from ~/.grove/projects.toml; screenshots 04/05; 0 console errors
+    | cargo test remove_drops_entry_from_recents; CDP smoke: remove clicked on g14-lock, entry vanished from the menu and from the user project registry; screenshots 04/05; 0 console errors
 
 w W-61 type=feature status=done cynefin=complicated t_created=2026-08-03T23:51:18Z t_updated=2026-08-04T14:43:41Z "Normalize project paths (strip trailing separator, dedupe)"
   goals: G-14
@@ -6020,7 +6034,7 @@ w W-69 type=feature status=done cynefin=complicated t_created=2026-08-04T14:44:4
     | wireFilterTabsFades moved to js/utils/filter-tabs.js; graph.js imports it (local copy and FADE_EPSILON removed); work.js wires it and returns the cleanup
     | CDP smoke at 560px width: work filter-tabs overflow 543>502 flips data-fade-right=true, after scrolling to the end fade-left=true/fade-right=false; graph wiring intact; 0 console errors
 
-w W-70 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:08Z t_updated=2026-08-08T18:33:05Z "Phase 0: docs restructure (plans/architecture/security trees) + SECURITY.md"
+w W-70 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:08Z t_updated=2026-08-08T18:33:05Z "Restructure docs (plans/architecture/security trees) + SECURITY.md"
   goals: G-16
   fitness: G-16=+1
   ac:
@@ -6076,14 +6090,14 @@ w W-74 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:0
   goals: G-16
   fitness: G-16=+1
   ac:
-    | install.sh in repo root per plan §4.3: verify-then-parse against the embedded public key, expires_at/sequence/MINIMUM_SEQUENCE checks, host allowlist, sha256+size verification, installs grove + grove-mcp into ~/.local/grove/bin, --channel/--version/--only/GROVE_ARTIFACT_URL handling, --self-test mode
+    | install.sh in repo root per plan §4.3: verify-then-parse against the embedded public key, expires_at/sequence/MINIMUM_SEQUENCE checks, host allowlist, sha256+size verification, installs grove + grove-mcp into the per-user Grove binary directory, --channel/--version/--only/GROVE_ARTIFACT_URL handling, --self-test mode
     | tests/install runs in CI on ubuntu/macos/windows(Git Bash): happy path fixture, tampered/expired/rolled-back manifest rejected, wrong host rejected, hash mismatch rejected, break-glass path works; README install section rewritten (one-liner + verify-then-run + platform notes); egress assertion recorded (grove/grove-mcp open no network connections)
   hypothesis:
     | pure bash + openssl + curl; the flat manifest format keeps non-jq parsing reliable
   evidence_strategy:
     | matrix CI suite green; README reviewed; egress check result recorded into compliance.md input
   evidence:
-    | install.sh (repo root, pure bash + openssl + curl): verify-then-parse RSA-PSS against embedded release key grove-manifest-2026-08 (keypair generated, private half staged in *** 0700 for the manual batch, public half committed to docs/security/artifacts/public-keys/), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE, host allowlist pinned to the release origin, sha256+size checks, installs grove + grove-mcp into ~/.local/grove/bin, --channel/--version/--only/--prefix, GROVE_ARTIFACT_URL break-glass with loud warning, GROVE_FETCH_ROOT/GROVE_TRUSTED_KEY_FILE test hooks, --self-test 6/6. Design fix: all artifacts .tar.gz incl. windows (zip dropped - no unzip on Git Bash; plan 4.1 to be updated). tests/install/test-install.sh 16/16 (happy path, --only, tampered+message, expired+message, rollback, wrong host, hash/size mismatch, break-glass x3, self-test). shell-tests.yml matrix ubuntu/macos/windows with shell:bash, checkout pinned 11bd719. README Install rewritten (one-liner, verify-then-run, options, platform notes, manual path, source install keeps Julia). Egress assertion: cargo tree grove-core (20 deps) and grove-mcp (22 deps) contain zero network crates (no reqwest/hyper/tokio/ureq/curl/tls/websocket/tcp) - binaries have no egress capability, recorded for compliance.md. All suites green locally; CI legs run after push (manual batch). grove check ok.
+    | install.sh (repo root, pure bash + openssl + curl): verify-then-parse RSA-PSS against embedded release key grove-manifest-2026-08 (keypair generated, private half staged in *** 0700 for the manual batch, public half committed to docs/security/artifacts/public-keys/), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE, host allowlist pinned to the release origin, sha256+size checks, installs grove + grove-mcp into the per-user Grove binary directory, --channel/--version/--only/--prefix, GROVE_ARTIFACT_URL break-glass with loud warning, GROVE_FETCH_ROOT/GROVE_TRUSTED_KEY_FILE test hooks, --self-test 6/6. Design fix: all artifacts .tar.gz incl. windows (zip dropped - no unzip on Git Bash; plan 4.1 to be updated). tests/install/test-install.sh 16/16 (happy path, --only, tampered+message, expired+message, rollback, wrong host, hash/size mismatch, break-glass x3, self-test). shell-tests.yml matrix ubuntu/macos/windows with shell:bash, checkout pinned 11bd719. README Install rewritten (one-liner, verify-then-run, options, platform notes, manual path, source install keeps Julia). Egress assertion: cargo tree grove-core (20 deps) and grove-mcp (22 deps) contain zero network crates (no reqwest/hyper/tokio/ureq/curl/tls/websocket/tcp) - binaries have no egress capability, recorded for compliance.md. All suites green locally; CI legs run after push (manual batch). grove check ok.
 
 w W-75 type=feature status=done cynefin=complicated t_created=2026-08-04T19:45:59Z t_updated=2026-08-08T18:33:05Z "GitHub hardening settings + coverage.yml SHA-pins + Rust/desktop PR CI"
   goals: G-16
@@ -6154,7 +6168,7 @@ w W-79 type=feature status=done cynefin=complicated t_created=2026-08-04T19:46:0
     | gaps found and fixed: commit-back PR creation denied (release.yml: step moved last, PR failure = warning); same-sequence reinstall refused (installers -le -> -lt, tests 21/21 sh + 17/17 ps1); PR #14 merged, raw main serves manifest 0.1.1 seq 2
     | runbook gaps recorded: enable 'Actions can create PRs' repo setting; PR-create fallback now manual-link warning
 
-w W-80 type=feature status=done cynefin=complicated t_created=2026-08-04T19:46:00Z t_updated=2026-08-08T18:33:05Z "Phase 4: CONTRIBUTING dep policy, runbook set, architecture + policy docs"
+w W-80 type=feature status=done cynefin=complicated t_created=2026-08-04T19:46:00Z t_updated=2026-08-08T18:33:05Z "CONTRIBUTING dep policy, runbook set, architecture + policy docs"
   goals: G-16
   fitness: G-16=+1
   ac:
@@ -6174,14 +6188,14 @@ w W-81 type=feature status=done cynefin=complicated t_created=2026-08-05T16:50:3
   goals: G-16
   fitness: G-16=+1
   ac:
-    | install.ps1 mirrors install.sh in Windows PowerShell 5.1+: fetch manifest.json + .sig from the pinned origins, verify RSA-2048/PSS via RSACng against the embedded release key (verify-then-parse), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE anti-rollback (~/.grove/.sequence), host allowlist, sha256+size checks, installs grove.exe + grove-mcp.exe into %USERPROFILE%\.local\grove\bin; --Channel/--Version/--Only params and GROVE_ARTIFACT_URL break-glass with a loud warning
+    | install.ps1 mirrors install.sh in Windows PowerShell 5.1+: fetch manifest.json + .sig from the pinned origins, verify RSA-2048/PSS via RSACng against the embedded release key (verify-then-parse), expires_at with 24h skew, sequence + MINIMUM_SEQUENCE anti-rollback (the user sequence file), host allowlist, sha256+size checks, installs grove.exe + grove-mcp.exe into the Windows per-user Grove binary directory; --Channel/--Version/--Only params and GROVE_ARTIFACT_URL break-glass with a loud warning
     | release workflow signs and attaches install.ps1 + install.ps1.sig (and smoke-verifies the detached sig); tests/install suite runs the PowerShell vectors on the windows-latest CI leg (happy, tampered, expired, rollback, wrong host, hash mismatch, break-glass); README Windows install section updated
   hypothesis:
     | PowerShell 5.1 ships RSACng and Invoke-WebRequest on every supported Windows, so RSA-PSS verification in-process needs no external dependency; parity with the bash installer is mechanical
   evidence_strategy:
     | pwsh suite green on the windows-latest CI leg; release.yml signs install.ps1.sig and the post-release smoke verifies it against the committed public key
   evidence:
-    | install.ps1: full trust-chain parity with install.sh in Windows PowerShell 5.1 - RSA-2048/PSS verify in-process via RSACng with the release key embedded as modulus+exponent (SPKI PEM import does not exist in .NET Framework), verify-then-parse via ConvertFrom-Json, expires_at with 24h skew, sequence + MINIMUM_SEQUENCE anti-rollback, GROVE_HOME-aware .sequence (LF endings), host allowlist, sha256+size checks, tar.exe (System32 bsdtar) unpack, -Channel/-Version/-Only/-Prefix params, GROVE_ARTIFACT_URL break-glass with loud warning. tests/install/test-install.ps1: 13/13 on local PowerShell 5.1.26100 - happy, binaries, sequence, -Only, tampered, expired, rollback, wrong host, hash/size mismatch, break-glass x3, and the production pairing: openssl-signed (bin/sign.sh) manifest verifies under RSACng. Found and fixed during testing: wrapper exit-code propagation (), HOME/USERPROFILE not overridable in child (switched to GROVE_HOME + explicit -Prefix), MSYS tar vs Windows paths (System32 bsdtar), CRLF tolerance in read_sequence (both installers). Accidental writes of fake binaries to real ~/.local/grove + ~/.grove/.sequence during a broken test run were cleaned. CI: ps1 suite on the windows-latest leg of shell-tests.yml; release.yml signs+attaches install.ps1[.sig], smoke-verifies the sig, commit-back includes it; CODEOWNERS covers both installers; README Windows section has the iwr|iex one-liner. bash suites 16/16 + 12/12 + 5/5 still green; grove check ok.
+    | install.ps1: full trust-chain parity with install.sh in Windows PowerShell 5.1 - RSA-2048/PSS verify in-process via RSACng with the release key embedded as modulus+exponent (SPKI PEM import does not exist in .NET Framework), verify-then-parse via ConvertFrom-Json, expires_at with 24h skew, sequence + MINIMUM_SEQUENCE anti-rollback, GROVE_HOME-aware .sequence (LF endings), host allowlist, sha256+size checks, tar.exe (System32 bsdtar) unpack, -Channel/-Version/-Only/-Prefix params, GROVE_ARTIFACT_URL break-glass with loud warning. tests/install/test-install.ps1: 13/13 on local PowerShell 5.1.26100 - happy, binaries, sequence, -Only, tampered, expired, rollback, wrong host, hash/size mismatch, break-glass x3, and the production pairing: openssl-signed (bin/sign.sh) manifest verifies under RSACng. Found and fixed during testing: wrapper exit-code propagation (), HOME/USERPROFILE not overridable in child (switched to GROVE_HOME + explicit -Prefix), MSYS tar vs Windows paths (System32 bsdtar), CRLF tolerance in read_sequence (both installers). Accidental writes of fake binaries to real the user installation directory + the user sequence file during a broken test run were cleaned. CI: ps1 suite on the windows-latest leg of shell-tests.yml; release.yml signs+attaches install.ps1[.sig], smoke-verifies the sig, commit-back includes it; CODEOWNERS covers both installers; README Windows section has the iwr|iex one-liner. bash suites 16/16 + 12/12 + 5/5 still green; grove check ok.
 
 w W-82 type=feature status=done cynefin=complicated t_created=2026-08-05T17:46:47Z t_updated=2026-08-08T18:33:05Z "Pre-release hardening: input validation, tag-pinned build, audit UNKNOWN tier, smoke test, workflow nits"
   goals: G-16
@@ -6288,7 +6302,7 @@ w W-89 type=feature status=done cynefin=clear t_created=2026-08-08T14:27:57Z t_u
   fitness: G-16=+1
   ac:
     | install.ps1 creates Desktop and Start Menu shortcuts for grove-desktop.exe idempotently (WScript.Shell COM, no elevation)
-    | install.sh creates ~/Applications/grove.app stub on macOS and ~/.local/share/applications/grove.desktop on Linux, idempotently
+    | install.sh creates the user Applications folder's Grove app stub on macOS and the per-user Grove desktop entry on Linux, idempotently
     | launcher entries point at the installed grove-desktop binary and survive same-sequence reinstall
     | tests/install/test-install.sh and test-install.ps1 assert launcher artifacts
   hypothesis:
@@ -6296,7 +6310,7 @@ w W-89 type=feature status=done cynefin=clear t_created=2026-08-08T14:27:57Z t_u
   evidence_strategy:
     | test-install.sh/test-install.ps1 green on CI (ubuntu, macos, windows) asserting .desktop/.app/.lnk creation; files and test counts in evidence
   evidence:
-    | install.sh: install_launcher linux (.desktop under ~/.local/share/applications) + macos (~/Applications/grove.app stub with Info.plist + exec launcher); install.ps1: Install-Launcher via WScript.Shell COM (Desktop via GetFolderPath, Start Menu Programs), GROVE_SHORTCUT_ROOT test hook
+    | install.sh: install_launcher linux (.desktop under the user applications directory) + macos (the user Applications folder's Grove app stub with Info.plist + exec launcher); install.ps1: Install-Launcher via WScript.Shell COM (Desktop via GetFolderPath, Start Menu Programs), GROVE_SHORTCUT_ROOT test hook
     | tests: test-install.sh 22/22 (linux .desktop Exec assert, macos .app assert, --only creates no launcher); test-install.ps1 20/20 (lnk creation, TargetPath equals installed binary, no shortcut for -Only grove-mcp); ran locally on windows; linux/macos launcher asserts covered by CI shell-tests matrix
     | test fix: work dir moved from short 8.3 TEMP to LOCALAPPDATA long path; COM Save resolves 8.3 to long form, string compare unstable
     | docs/install.md: launcher behavior documented next to installer options
@@ -6305,7 +6319,7 @@ w W-90 type=feature status=done cynefin=clear t_created=2026-08-08T14:27:57Z t_u
   goals: G-16
   fitness: G-16=+1
   ac:
-    | install.sh appends an idempotent marked PATH line to ~/.profile and detected shell rc files (~/.bashrc, ~/.zshrc when present)
+    | install.sh appends an idempotent marked PATH line to the user login profile and detected shell rc files (the Bash startup file, the Zsh startup file when present)
     | install.ps1 persists the bin dir to user PATH via [Environment]::SetEnvironmentVariable without duplicates and without setx
     | re-running installers does not duplicate PATH entries
     | tests/install/test-install.sh and test-install.ps1 assert PATH writes and double-run idempotency
@@ -6314,9 +6328,9 @@ w W-90 type=feature status=done cynefin=clear t_created=2026-08-08T14:27:57Z t_u
   evidence_strategy:
     | test-install.sh/test-install.ps1 green incl. idempotency assertions; CI matrix green; test counts in evidence
   evidence:
-    | install.sh: update_path_rc - idempotent marked export line in ~/.profile plus ~/.bashrc/~/.zshrc when present, runs when grove or grove-mcp installed; install.ps1: Update-UserPath - per-user registry PATH via [Environment]::SetEnvironmentVariable (no setx), trailing-slash/case-insensitive dup check, GROVE_USER_PATH_FILE test hook
+    | install.sh: update_path_rc - idempotent marked export line in the user login profile plus the Bash and Zsh startup files when present, runs when grove or grove-mcp installed; install.ps1: Update-UserPath - per-user registry PATH via [Environment]::SetEnvironmentVariable (no setx), trailing-slash/case-insensitive dup check, GROVE_USER_PATH_FILE test hook
     | tests: test-install.sh 25/25 (PATH line in .profile, idempotency on reinstall, --only grove-desktop leaves PATH alone); test-install.ps1 23/23 (PATH file write, idempotency via pre-seeded file, no PATH for -Only grove-desktop)
-    | bug found by tests: redirect to ~/.profile failed when HOME dir absent (custom --prefix outside HOME); fixed with mkdir -p HOME in update_path_rc
+    | bug found by tests: redirect to the user login profile failed when HOME dir absent (custom --prefix outside HOME); fixed with mkdir -p HOME in update_path_rc
     | docs/install.md: automatic PATH registration documented
 
 w W-91 type=bug status=done cynefin=complicated t_created=2026-08-10T16:19:24Z t_updated=2026-08-10T21:10:14Z "Linux: gate titlebar corner rounding to Windows only"
@@ -6433,7 +6447,7 @@ w W-97 type=bug status=done cynefin=complicated t_created=2026-08-10T19:52:12Z t
   evidence_strategy:
     | rename font files to bracket-free names and point fonts.css at the plain paths; add a views.rs test asserting every url() in fonts.css has no percent-encoding and resolves to an existing file under ui/fonts; manual devtools check on a machine without Geist
   evidence:
-    | impl: font files renamed bracket-free (Geist-Variable.ttf, Geist-Italic-Variable.ttf, GeistMono-Variable.ttf, GeistMono-Italic-Variable.ttf, GeistPixel.ttf); fonts.css urls rewritten without percent-encoding so the @font-face path matches the embedded frontendDist asset key verbatim on every webview. New views.rs test font_faces_use_plain_paths_that_exist asserts all 5 urls are plain and resolve to files. cargo test -p grove-desktop: 127 passed, 0 failed. Note: packages/desktop/tools/manifests/assets.ts still references the old bracketed names under the nonexistent tools/public dir (dead code, no importers) — flagged, not touched. Manual devtools check on a Geist-free machine pending.
+    | impl: font files renamed bracket-free (Geist-Variable.ttf, Geist-Italic-Variable.ttf, GeistMono-Variable.ttf, GeistMono-Italic-Variable.ttf, GeistPixel.ttf); fonts.css urls rewritten without percent-encoding so the @font-face path matches the embedded frontendDist asset key verbatim on every webview. New views.rs test font_faces_use_plain_paths_that_exist asserts all 5 urls are plain and resolve to files. cargo test -p grove-desktop: 127 passed, 0 failed. Note: packages/desktop/tools/manifests/assets.ts still references the old bracketed names under the nonexistent tools/public dir (dead code, no importers) - flagged, not touched. Manual devtools check on a Geist-free machine pending.
 
 w W-98 type=feature status=done cynefin=complicated t_created=2026-08-10T19:52:12Z t_updated=2026-08-10T20:13:52Z "Persist and restore window size/position across launches"
   goals: G-20
@@ -6835,11 +6849,11 @@ d D-50 status=accepted t_created=2026-10-23T21:27:22Z t_updated=2026-12-09T14:03
   context:
     | GitHub issue #70: `grove field D-NN …` and `grove set D-NN title=…` mutate an accepted decision with exit 0 in both Rust and Julia while cli.md:279 documents "D status=accepted: locks the record from further field edits"; only the status transition is guarded (guards.rs:80, cli.jl:645).
   options:
-    | 1. Guard only further status transitions (status quo) — leaves the documented immutability broken.
-    | 2. Allow-list mutations (e.g. forms or events) on an accepted D — weakens the rule and widens the audit surface.
+    | 1. Guard only further status transitions (status quo) - leaves the documented immutability broken.
+    | 2. Allow-list mutations (e.g. forms or events) on an accepted D - weakens the rule and widens the audit surface.
     | 3. Reject every `field` add/rm/clear and every non-status `set` key (title included) on a `d` with status=accepted; revision goes through `grove add d --supersedes=D-NN`.
   decision:
-    | Option 3, mirroring the rule cli.md already documents. The same guard is placed in both implementations — op_field plus the non-status branch of op_set (Rust, guards.rs/ops.rs) and cmd_field plus the non-status branch of cmd_set (Julia, cli.jl) — with identical messages and exit 4.
+    | Option 3, mirroring the rule cli.md already documents. The same guard is placed in both implementations - op_field plus the non-status branch of op_set (Rust, guards.rs/ops.rs) and cmd_field plus the non-status branch of cmd_set (Julia, cli.jl) - with identical messages and exit 4.
   consequences:
     | Accepted decisions lose side-channel edits: any later change requires a superseding decision, matching the README. Pipelines relying on the silent edit path fail explicitly with exit 4; conformance corpus scenarios recorded before the guard need a re-record.
   validation:
@@ -6977,8 +6991,8 @@ d D-65 status=accepted t_created=2026-12-05T00:54:15Z t_updated=2026-12-09T14:03
     | The repository uses `verdict` for validator responses, guard outcomes, diagnostics, and tests even though the value is an ordinary computation result rather than a judicial judgment.
   options:
     | OC1: Keep `verdict` throughout the repository.
-    | OC2: Use `result` only in user-facing validator documentation while retaining internal verdict names.
-    | OC3: Replace verdict terminology with result consistently in source, diagnostics, tests, fixtures, and current documentation.
+    | OC2: Use `result` only in user-facing validator documentation while retaining legacy internal names.
+    | OC3: Standardize outcome terminology on `result` consistently in source, diagnostics, tests, fixtures, and current documentation.
   decision:
     | Use OC3. Name validator responses and other computed outcomes results; use result-based identifiers and diagnostic text consistently.
   consequences:
@@ -7391,7 +7405,7 @@ t T-13 status=open t_created=2026-12-03T16:05:47Z t_updated=2026-12-09T14:03:05Z
   notes:
     | Mandatory coupling analysis reports foundational `Node` and `State` dependency concentration and an oversized desktop view integration target; remediation must preserve public behavior without suppressions.
 
-t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-09T14:03:05Z "Verdict terminology is overloaded and misleading"
+t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-09T14:03:05Z "Legacy outcome terminology is overloaded and misleading"
 
 t T-15 status=open t_created=2026-12-05T11:23:35Z t_updated=2026-12-09T14:03:05Z "Pre-command root flags are treated as diagnostic command text"
 
