@@ -36,6 +36,7 @@
 | G-58 | Release SBOM retains vendored JS provenance after Markdown formatting | boolean; current=true | verified |
 | G-59 | Release CLI and validator checks run reliably across user homes and Windows canonical paths | boolean; current=true | verified |
 | G-60 | Reserved writer renewal is reliably verified under release runner contention | boolean; current=true | verified |
+| G-61 | Renewal and stale slot pruning have reliable serialization coverage under slow I/O | boolean; current=true | verified |
 
 ## Work items
 
@@ -63,6 +64,7 @@
 | W-266 | bug | Parse aligned and compact provenance tables in SBOM generation | G-58 | clear | ⊤ | done |  |
 | W-267 | bug | Resolve macOS registry leakage and Windows validator path failure in release tests | G-59 | complicated | ⊤ | done |  |
 | W-268 | bug | Stabilize reserved writer renewal verification without weakening lease safety | G-60 | complicated | ⊤ | done |  |
+| W-269 | bug | Verify both renewal and pruning orders without assuming sub-50 ms storage latency | G-61 | complicated | ⊤ | done |  |
 
 ## Decisions
 
@@ -212,6 +214,7 @@ graph TD
   G_58["G-58: Release SBOM retains vendored JS provenance after Markdown formatting"]:::goal
   G_59["G-59: Release CLI and validator checks run reliably across user homes and Windows canonical paths"]:::goal
   G_60["G-60: Reserved writer renewal is reliably verified under release runner contention"]:::goal
+  G_61["G-61: Renewal and stale slot pruning have reliable serialization coverage under slow I/O"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -234,6 +237,7 @@ graph TD
   W_266["W-266: Parse aligned and compact provenance tables in SBOM generation"]:::done
   W_267["W-267: Resolve macOS registry leakage and Windows validator path failure in release tests"]:::done
   W_268["W-268: Stabilize reserved writer renewal verification without weakening lease safety"]:::done
+  W_269["W-269: Verify both renewal and pruning orders without assuming sub-50 ms storage latency"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
