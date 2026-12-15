@@ -68,10 +68,10 @@ alternatives fail, its license, and its build-time behavior.
 ## Branch naming
 
 Follow
-[documents/architecture/references/branch-naming.md](documents/architecture/references/branch-naming.md):
-`release/vX.Y.Z` for the release line,
-`(fix|feat|refactor|docs|chore)/((W|G)-NNN|version-vX.Y.Z)` for tracked work and
-version bumps, `dependabot/*` untouched.
+[documents/architecture/references/commit-and-branch-naming.md](documents/architecture/references/commit-and-branch-naming.md):
+`release/vX.Y.Z` for the release line, `(fix|feat|refactor|docs|work)/(W|G)-NNN`
+for tracked work, `work/version-vX.Y.Z` for version bumps, `work/archive-vX.Y.Z`
+for distillation and archiving, `dependabot/*` untouched.
 
 ## Pull requests
 

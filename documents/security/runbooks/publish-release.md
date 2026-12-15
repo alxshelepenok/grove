@@ -22,7 +22,7 @@ transparency log back to the repository.
 
 ## Procedure
 
-1. Bump the version in all six version-bearing files on a `chore/version-vX.Y.Z`
+1. Bump the version in all six version-bearing files on a `work/version-vX.Y.Z`
    branch.
     - `packages/core/Cargo.toml`.
     - `packages/mcp/Cargo.toml`.

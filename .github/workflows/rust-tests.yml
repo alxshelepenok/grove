@@ -113,5 +113,5 @@ jobs:
           printf '{"schemaVersion":1,"label":"tests","message":"%s","color":"brightgreen"}\n' "$TOTAL" > .github/badges/tests.json
           printf '{"schemaVersion":1,"label":"conformance","message":"%s/%s","color":"brightgreen"}\n' "$CORPUS" "$CORPUS" > .github/badges/conformance.json
           git add .github/badges/tests.json .github/badges/conformance.json
-          git diff --cached --quiet || git commit -m "chore: update badges (tests $TOTAL, conformance $CORPUS/$CORPUS)"
+          git diff --cached --quiet || git commit -m "work: update badges (tests $TOTAL, conformance $CORPUS/$CORPUS)"
           git push origin badges

@@ -60,8 +60,9 @@ This document contains links to available skill documentation for agents.
 
 ## References
 
-- **[Branch naming](documents/architecture/references/branch-naming.md)**: the
-  branch-to-commit naming convention for release, task, chore, and bot branches.
+- **[Commit and branch naming](documents/architecture/references/commit-and-branch-naming.md)**:
+  the branch-to-commit naming convention for release, task, work, and bot
+  branches.
 
 ## Usage
 
