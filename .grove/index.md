@@ -6,8 +6,8 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 57 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 28 |
-| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
+| C (content) | 58 | validated B 1 · answered Q 6 · accepted D 23 · active Discovery 28 |
+| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
 
 ## Areas
 
@@ -15,12 +15,12 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 2 | 0 | C: validated B 0 · answered Q 0 · accepted D 0 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 3 | 0 | C: validated B 0 · answered Q 0 · accepted D 1 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-08 | Tooling | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-08 | Tooling | 0 | 1 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
 
 > Relevance view, not a partition: a node touching two areas counts in both; a W without goals counts in none. The Content health totals above are primary.
 
@@ -37,6 +37,8 @@
 | G-59 | Release CLI and validator checks run reliably across user homes and Windows canonical paths | boolean; current=true | verified |
 | G-60 | Reserved writer renewal is reliably verified under release runner contention | boolean; current=true | verified |
 | G-61 | Renewal and stale slot pruning have reliable serialization coverage under slow I/O | boolean; current=true | verified |
+| G-62 | Session lock tests prove safety and progress independently of runner speed | boolean; current=true | verified |
+| G-63 | Pull requests check session locking on both affected release platforms | boolean; current=false | unverified |
 
 ## Work items
 
@@ -65,6 +67,8 @@
 | W-267 | bug | Resolve macOS registry leakage and Windows validator path failure in release tests | G-59 | complicated | ⊤ | done |  |
 | W-268 | bug | Stabilize reserved writer renewal verification without weakening lease safety | G-60 | complicated | ⊤ | done |  |
 | W-269 | bug | Verify both renewal and pruning orders without assuming sub-50 ms storage latency | G-61 | complicated | ⊤ | done |  |
+| W-270 | refactor | Refactor session lock tests around observable interleavings and bounded waits | G-62 | complicated | ⊤ | done |  |
+| W-271 | feature | Run bounded Windows and macOS Intel session lock suites on pull requests | G-63 | clear | ⊤ | ready |  |
 
 ## Decisions
 
@@ -93,6 +97,7 @@
 | D-54 | I8 (chaotic-question human-only transitions) stays at the skill layer | accepted |  |
 | D-55 | Archive cascade rewrites goal citations and archives the orphaned shared resource | accepted | D-53 |
 | D-56 | Archive completion sweep takes the shared resource with the last goal | accepted | D-55 |
+| D-81 | Require observable, bounded evidence when accepting flaky test fixes | accepted |  |
 
 ## Open questions
 
@@ -127,6 +132,7 @@
 | T-09 | Shared TOML machinery concentrates inside the projects module | done | W-196 | W-196 |
 | T-10 | Accepted-decision rule is duplicated across core call sites | open | W-211 | – |
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
+| T-17 | Timing assumptions and incomplete resource observations in concurrent tests | done | W-270 | W-270 |
 
 ## Discoveries
 
@@ -215,6 +221,8 @@ graph TD
   G_59["G-59: Release CLI and validator checks run reliably across user homes and Windows canonical paths"]:::goal
   G_60["G-60: Reserved writer renewal is reliably verified under release runner contention"]:::goal
   G_61["G-61: Renewal and stale slot pruning have reliable serialization coverage under slow I/O"]:::goal
+  G_62["G-62: Session lock tests prove safety and progress independently of runner speed"]:::goal
+  G_63["G-63: Pull requests check session locking on both affected release platforms"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -238,6 +246,8 @@ graph TD
   W_267["W-267: Resolve macOS registry leakage and Windows validator path failure in release tests"]:::done
   W_268["W-268: Stabilize reserved writer renewal verification without weakening lease safety"]:::done
   W_269["W-269: Verify both renewal and pruning orders without assuming sub-50 ms storage latency"]:::done
+  W_270["W-270: Refactor session lock tests around observable interleavings and bounded waits"]:::done
+  W_271["W-271: Run bounded Windows and macOS Intel session lock suites on pull requests"]:::ready
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -261,6 +271,7 @@ graph TD
   D_54["D-54: I8 (chaotic-question human-only transitions) stays at the skill layer"]:::decision
   D_55["D-55: Archive cascade rewrites goal citations and archives the orphaned shared resource"]:::decision
   D_56["D-56: Archive completion sweep takes the shared resource with the last goal"]:::decision
+  D_81["D-81: Require observable, bounded evidence when accepting flaky test fixes"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -280,6 +291,7 @@ graph TD
   T_09["T-09: Shared TOML machinery concentrates inside the projects module"]:::theme
   T_10["T-10: Accepted-decision rule is duplicated across core call sites"]:::theme
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
+  T_17["T-17: Timing assumptions and incomplete resource observations in concurrent tests"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -424,6 +436,7 @@ graph TD
   T_14 -->|causes| W_241
   T_15 -->|causes| W_242
   T_16 -->|causes| W_262
+  T_17 -->|causes| W_270
   W_02 -->|produces| Y_02
   W_03 ==>|blocks| W_06
   W_03 -->|produces| D_11
@@ -598,6 +611,7 @@ graph TD
   W_262 -->|implements| D_80
   W_263 -->|produces| Y_68
   W_264 -->|produces| Y_69
+  W_270 -->|implements| D_81
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78

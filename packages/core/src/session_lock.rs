@@ -22,8 +22,8 @@ use session_lock_prune::{
 #[cfg(test)]
 use session_lock_prune::{
     holder_metadata, holder_owned, prune_stale_slot_with_strategy, renew_holder_with_strategy,
-    write_holder_contents, BlockingLeaseMutation, LeaseMutationGuard, PausedLeaseMutation,
-    ReconciliationOutcome, MUTATION_LOCK_TIMEOUT_MS, TOMBS_PER_RECONCILIATION,
+    write_holder_contents, LeaseMutationGuard, PausedLeaseMutation, ReconciliationOutcome,
+    TOMBS_PER_RECONCILIATION,
 };
 
 pub const SESSION_POLL_SEC: f64 = 0.05;
@@ -796,28 +796,93 @@ mod tests {
     use std::sync::mpsc;
     use std::time::{SystemTime, UNIX_EPOCH};
 
-    struct ChannelWaitObserver {
-        sender: Mutex<Option<mpsc::Sender<usize>>>,
-    }
-
-    impl ExclusiveWaitObserver for ChannelWaitObserver {
-        fn waiting_on_readers(&self, readers: usize) {
-            if let Some(sender) = self.sender.lock().unwrap().take() {
-                sender.send(readers).unwrap();
-            }
-        }
-    }
-
     struct ParkedWaitObserver {
         sender: Mutex<Option<mpsc::Sender<usize>>>,
         resume: Mutex<mpsc::Receiver<()>>,
+        cancelled: Arc<AtomicBool>,
     }
 
     impl ExclusiveWaitObserver for ParkedWaitObserver {
         fn waiting_on_readers(&self, readers: usize) {
             if let Some(sender) = self.sender.lock().unwrap().take() {
                 sender.send(readers).unwrap();
-                self.resume.lock().unwrap().recv().unwrap();
+                let resume = self.resume.lock().unwrap();
+                let deadline = std::time::Instant::now() + Duration::from_secs(5);
+                loop {
+                    if self.cancelled.load(Ordering::Acquire) {
+                        return;
+                    }
+                    match resume.recv_timeout(Duration::from_millis(10)) {
+                        Ok(()) => return,
+                        Err(mpsc::RecvTimeoutError::Timeout) => {
+                            assert!(
+                                std::time::Instant::now() < deadline,
+                                "timed out waiting to resume exclusive waiter"
+                            );
+                        }
+                        Err(mpsc::RecvTimeoutError::Disconnected) => {
+                            panic!("exclusive waiter resume channel disconnected");
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    struct TestThread<T> {
+        result: mpsc::Receiver<T>,
+        handle: Option<JoinHandle<()>>,
+        cancelled: Arc<AtomicBool>,
+    }
+
+    impl<T: Send + 'static> TestThread<T> {
+        fn spawn(f: impl FnOnce(Arc<AtomicBool>) -> T + Send + 'static) -> Self {
+            let (sender, result) = mpsc::channel();
+            let cancelled = Arc::new(AtomicBool::new(false));
+            let worker_cancelled = Arc::clone(&cancelled);
+            let handle = std::thread::spawn(move || {
+                let value = f(worker_cancelled);
+                sender.send(value).unwrap();
+            });
+            Self {
+                result,
+                handle: Some(handle),
+                cancelled,
+            }
+        }
+
+        fn finish(mut self, phase: &str) -> T {
+            let value = self
+                .result
+                .recv_timeout(Duration::from_secs(5))
+                .unwrap_or_else(|error| panic!("timed out waiting for {phase}: {error}"));
+            let handle = self.handle.take().unwrap();
+            let deadline = std::time::Instant::now() + Duration::from_secs(5);
+            while !handle.is_finished() {
+                assert!(
+                    std::time::Instant::now() < deadline,
+                    "timed out joining {phase}"
+                );
+                std::thread::yield_now();
+            }
+            handle.join().unwrap();
+            value
+        }
+    }
+
+    impl<T> Drop for TestThread<T> {
+        fn drop(&mut self) {
+            if let Some(handle) = self.handle.take() {
+                self.cancelled.store(true, Ordering::Release);
+                handle.thread().unpark();
+                let deadline = std::time::Instant::now() + Duration::from_secs(7);
+                while !handle.is_finished() && std::time::Instant::now() < deadline {
+                    std::thread::yield_now();
+                }
+                if !handle.is_finished() {
+                    std::process::abort();
+                }
+                let _ = handle.join();
             }
         }
     }
@@ -880,22 +945,20 @@ mod tests {
         let mut shared_warnings = Vec::new();
         let shared = acquire_shared(&ctx, &mut shared_warnings).unwrap();
         let (waiting_sender, waiting_receiver) = mpsc::channel();
+        let (resume_sender, resume_receiver) = mpsc::channel();
         let (acquired_sender, acquired_receiver) = mpsc::channel();
         let writer_ctx = ctx.clone();
         let publication = ctx.devdir().join("observer-publication");
         let writer_publication = publication.clone();
-        let writer = std::thread::spawn(move || {
-            let observer = ChannelWaitObserver {
+        let writer = TestThread::spawn(move |cancelled| {
+            let observer = ParkedWaitObserver {
                 sender: Mutex::new(Some(waiting_sender)),
+                resume: Mutex::new(resume_receiver),
+                cancelled,
             };
             let mut warnings = Vec::new();
-            let hold = acquire_exclusive_with_observer(
-                &writer_ctx,
-                &mut warnings,
-                SESSION_LOCK_MAX_SPIN,
-                &observer,
-            )
-            .unwrap();
+            let hold = acquire_exclusive_with_observer(&writer_ctx, &mut warnings, 100, &observer)
+                .unwrap();
             acquired_sender.send(()).unwrap();
             std::fs::write(writer_publication, b"published").unwrap();
             release_exclusive(hold);
@@ -904,36 +967,34 @@ mod tests {
         assert_eq!(
             waiting_receiver
                 .recv_timeout(Duration::from_secs(5))
-                .unwrap(),
+                .expect("timed out waiting for exclusive writer reader observation"),
             1
         );
-        assert!(session_holder(&session_exclusive_slot(&ctx)).is_file());
-        assert!(acquired_receiver.try_recv().is_err());
+        let exclusive_slot = session_exclusive_slot(&ctx);
+        let reserved = holder_metadata(&exclusive_slot).unwrap();
         assert!(!publication.exists());
-        let (reader_started_sender, reader_started_receiver) = mpsc::channel();
-        let (reader_acquired_sender, reader_acquired_receiver) = mpsc::channel();
-        let reader_ctx = ctx.clone();
-        let reader = std::thread::spawn(move || {
-            reader_started_sender.send(()).unwrap();
-            let mut warnings = Vec::new();
-            let hold = acquire_shared(&reader_ctx, &mut warnings).unwrap();
-            reader_acquired_sender.send(()).unwrap();
-            release_shared(hold);
-        });
-        reader_started_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        assert!(reader_acquired_receiver.try_recv().is_err());
+        let mut contended_warnings = Vec::new();
+        let failure = acquire_shared_with_limit(&ctx, &mut contended_warnings, 3).unwrap_err();
+        assert_eq!(
+            failure.diag.issue,
+            "timed out waiting for the shared session lock, try again later"
+        );
+        assert_eq!(holder_metadata(&exclusive_slot), Some(reserved));
+        assert_eq!(count_fresh_readers(&ctx), 1);
+        assert!(!publication.exists());
         release_shared(shared);
+        resume_sender.send(()).unwrap();
         acquired_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        writer.join().unwrap();
+            .expect("timed out waiting for exclusive writer acquisition");
+        writer.finish("exclusive writer completion");
         assert_eq!(std::fs::read(publication).unwrap(), b"published");
-        reader_acquired_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        reader.join().unwrap();
+        assert!(!exclusive_slot.exists());
+        let mut acquired_warnings = Vec::new();
+        let reader = acquire_shared_with_limit(&ctx, &mut acquired_warnings, 3).unwrap();
+        assert_eq!(count_fresh_readers(&ctx), 1);
+        release_shared(reader);
+        assert_eq!(count_fresh_readers(&ctx), 0);
     }
 
     #[test]
@@ -948,10 +1009,11 @@ mod tests {
         let (renewal_completed_sender, renewal_completed_receiver) = mpsc::channel();
         let (acquired_sender, acquired_receiver) = mpsc::channel();
         let writer_ctx = ctx.clone();
-        let writer = std::thread::spawn(move || {
+        let writer = TestThread::spawn(move |cancelled| {
             let observer = ParkedWaitObserver {
                 sender: Mutex::new(Some(waiting_sender)),
                 resume: Mutex::new(resume_receiver),
+                cancelled,
             };
             let renewal = ControlledLeaseRenewal {
                 start: Mutex::new(Some(renewal_start_receiver)),
@@ -961,7 +1023,7 @@ mod tests {
             let hold = acquire_exclusive_with_strategies(
                 &writer_ctx,
                 &mut warnings,
-                SESSION_LOCK_MAX_SPIN,
+                100,
                 &observer,
                 &renewal,
             )
@@ -972,21 +1034,45 @@ mod tests {
 
         waiting_receiver
             .recv_timeout(Duration::from_secs(5))
+            .expect("timed out waiting for reserved writer reader observation");
+        let reserved_slot = session_exclusive_slot(&ctx);
+        let holder = session_holder(&reserved_slot);
+        std::fs::OpenOptions::new()
+            .write(true)
+            .open(&holder)
+            .unwrap()
+            .set_modified(SystemTime::now() - Duration::from_secs(120))
             .unwrap();
+        let stale_modified = std::fs::metadata(&holder).unwrap().modified().unwrap();
         renewal_start_sender.send(()).unwrap();
         renewal_completed_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
+            .expect("timed out waiting for controlled lease renewal");
+        let renewed_modified = std::fs::metadata(&holder).unwrap().modified().unwrap();
+        assert!(renewed_modified > stale_modified);
+        let reserved = holder_metadata(&reserved_slot).unwrap();
+        let reserved_identity = reserved.identity.clone().unwrap();
         let mutation = LeaseMutationGuard::acquire(&session_locks_root(&ctx)).unwrap();
-        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
+        let renewal_started = std::time::Instant::now();
+        assert_eq!(
+            renew_holder(
+                &session_locks_root(&ctx),
+                &reserved_slot,
+                &reserved.token,
+                &reserved_identity,
+            ),
+            Err(LeaseMutationError::Contended)
+        );
+        assert!(renewal_started.elapsed() < Duration::from_millis(300));
+        assert_eq!(holder_metadata(&reserved_slot), Some(reserved));
         assert!(acquired_receiver.try_recv().is_err());
         drop(mutation);
         release_shared(shared);
         resume_sender.send(()).unwrap();
         acquired_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        writer.join().unwrap();
+            .expect("timed out waiting for renewed writer acquisition");
+        writer.finish("reserved writer completion");
     }
 
     #[test]
@@ -1018,57 +1104,49 @@ mod tests {
         let (first_acquired_sender, first_acquired_receiver) = mpsc::channel();
         let (release_first_sender, release_first_receiver) = mpsc::channel();
         let first_ctx = ctx.clone();
-        let first = std::thread::spawn(move || {
-            let observer = ChannelWaitObserver {
+        let (resume_first_sender, resume_first_receiver) = mpsc::channel();
+        let first = TestThread::spawn(move |cancelled| {
+            let observer = ParkedWaitObserver {
                 sender: Mutex::new(Some(waiting_sender)),
+                resume: Mutex::new(resume_first_receiver),
+                cancelled,
             };
             let mut warnings = Vec::new();
-            let hold = acquire_exclusive_with_observer(
-                &first_ctx,
-                &mut warnings,
-                SESSION_LOCK_MAX_SPIN,
-                &observer,
-            )
-            .unwrap();
+            let hold =
+                acquire_exclusive_with_observer(&first_ctx, &mut warnings, 100, &observer).unwrap();
             first_acquired_sender.send(()).unwrap();
-            release_first_receiver.recv().unwrap();
+            release_first_receiver
+                .recv_timeout(Duration::from_secs(5))
+                .expect("timed out waiting to release first exclusive contender");
             release_exclusive(hold);
         });
         waiting_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        let first_token = holder_token(&session_exclusive_slot(&ctx)).unwrap();
-
-        let (second_started_sender, second_started_receiver) = mpsc::channel();
-        let (second_acquired_sender, second_acquired_receiver) = mpsc::channel();
-        let second_ctx = ctx.clone();
-        let second = std::thread::spawn(move || {
-            second_started_sender.send(()).unwrap();
-            let mut warnings = Vec::new();
-            let hold = acquire_exclusive(&second_ctx, &mut warnings).unwrap();
-            second_acquired_sender.send(()).unwrap();
-            release_exclusive(hold);
-        });
-        second_started_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
+            .expect("timed out waiting for first contender reservation");
+        let exclusive_slot = session_exclusive_slot(&ctx);
+        let first_holder = holder_metadata(&exclusive_slot).unwrap();
+        let mut second_warnings = Vec::new();
+        let failure = acquire_exclusive_with_limit(&ctx, &mut second_warnings, 3).unwrap_err();
         assert_eq!(
-            holder_token(&session_exclusive_slot(&ctx)).as_deref(),
-            Some(first_token.as_str())
+            failure.diag.issue,
+            "timed out waiting for the exclusive session lock, try again later"
         );
-        assert!(second_acquired_receiver.try_recv().is_err());
-
+        assert_eq!(holder_metadata(&exclusive_slot), Some(first_holder.clone()));
+        assert_eq!(count_fresh_readers(&ctx), 1);
         release_shared(shared);
+        resume_first_sender.send(()).unwrap();
         first_acquired_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        assert!(second_acquired_receiver.try_recv().is_err());
+            .expect("timed out waiting for first contender acquisition");
+        assert_eq!(holder_metadata(&exclusive_slot), Some(first_holder));
         release_first_sender.send(()).unwrap();
-        second_acquired_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        first.join().unwrap();
-        second.join().unwrap();
+        first.finish("first exclusive contender completion");
+        assert!(!exclusive_slot.exists());
+        let mut acquired_warnings = Vec::new();
+        let second = acquire_exclusive_with_limit(&ctx, &mut acquired_warnings, 3).unwrap();
+        assert!(exclusive_slot.is_dir());
+        release_exclusive(second);
+        assert!(!exclusive_slot.exists());
     }
 
     fn stale_slot(tag: &str) -> (PathBuf, PathBuf, String, SlotIdentity) {
@@ -1095,13 +1173,11 @@ mod tests {
         let (root, slot, token, identity) = stale_slot("renew-prune-renewal-first");
         let (acquired_sender, acquired_receiver) = mpsc::channel();
         let (release_sender, release_receiver) = mpsc::channel();
-        let (prune_started_sender, prune_started_receiver) = mpsc::channel();
-        let (prune_completed_sender, prune_completed_receiver) = mpsc::channel();
         let renewal_root = root.clone();
         let renewal_slot = slot.clone();
         let renewal_token = token.clone();
         let renewal_identity = identity.clone();
-        let renewal = std::thread::spawn(move || {
+        let renewal = TestThread::spawn(move |_| {
             let strategy = PausedLeaseMutation {
                 acquired: Mutex::new(Some(acquired_sender)),
                 release: Mutex::new(release_receiver),
@@ -1116,24 +1192,19 @@ mod tests {
         });
         acquired_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        let prune_root = root.clone();
-        let prune_slot = slot.clone();
-        let pruner = std::thread::spawn(move || {
-            prune_started_sender.send(()).unwrap();
-            let result =
-                prune_stale_slot_with_strategy(&BlockingLeaseMutation, &prune_root, &prune_slot);
-            prune_completed_sender.send(()).unwrap();
-            result
-        });
-        prune_started_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
-        assert!(prune_completed_receiver.try_recv().is_err());
+            .expect("timed out waiting for renewal-first mutation lock");
+        let prune_started = std::time::Instant::now();
+        assert_eq!(
+            prune_stale_slot(&root, &slot),
+            Err(LeaseMutationError::Contended)
+        );
+        assert!(prune_started.elapsed() < Duration::from_millis(300));
+        assert!(holder_owned(&slot, &token, &identity));
         release_sender.send(()).unwrap();
-        let renewal_result = renewal.join().unwrap().unwrap();
-        let prune_result = pruner.join().unwrap().unwrap();
+        let renewal_result = renewal
+            .finish("renewal-first lease mutation completion")
+            .unwrap();
+        let prune_result = prune_stale_slot(&root, &slot).unwrap();
         assert!(renewal_result);
         assert_eq!(prune_result, PruneOutcome::Preserved);
         assert!(holder_owned(&slot, &token, &identity));
@@ -1141,11 +1212,9 @@ mod tests {
         let (root, slot, token, identity) = stale_slot("renew-prune-prune-first");
         let (acquired_sender, acquired_receiver) = mpsc::channel();
         let (release_sender, release_receiver) = mpsc::channel();
-        let (renewal_started_sender, renewal_started_receiver) = mpsc::channel();
-        let (renewal_completed_sender, renewal_completed_receiver) = mpsc::channel();
         let prune_root = root.clone();
         let prune_slot = slot.clone();
-        let pruner = std::thread::spawn(move || {
+        let pruner = TestThread::spawn(move |_| {
             let strategy = PausedLeaseMutation {
                 acquired: Mutex::new(Some(acquired_sender)),
                 release: Mutex::new(release_receiver),
@@ -1154,31 +1223,19 @@ mod tests {
         });
         acquired_receiver
             .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        let renewal_root = root.clone();
-        let renewal_slot = slot.clone();
-        let renewal_token = token.clone();
-        let renewal_identity = identity.clone();
-        let renewal = std::thread::spawn(move || {
-            renewal_started_sender.send(()).unwrap();
-            let result = renew_holder_with_strategy(
-                &BlockingLeaseMutation,
-                &renewal_root,
-                &renewal_slot,
-                &renewal_token,
-                &renewal_identity,
-            );
-            renewal_completed_sender.send(()).unwrap();
-            result
-        });
-        renewal_started_receiver
-            .recv_timeout(Duration::from_secs(5))
-            .unwrap();
-        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
-        assert!(renewal_completed_receiver.try_recv().is_err());
+            .expect("timed out waiting for prune-first mutation lock");
+        let renewal_started = std::time::Instant::now();
+        assert_eq!(
+            renew_holder(&root, &slot, &token, &identity),
+            Err(LeaseMutationError::Contended)
+        );
+        assert!(renewal_started.elapsed() < Duration::from_millis(300));
+        assert!(holder_owned(&slot, &token, &identity));
         release_sender.send(()).unwrap();
-        let prune_result = pruner.join().unwrap().unwrap();
-        let renewal_result = renewal.join().unwrap().unwrap();
+        let prune_result = pruner
+            .finish("prune-first lease mutation completion")
+            .unwrap();
+        let renewal_result = renew_holder(&root, &slot, &token, &identity).unwrap();
         assert_eq!(prune_result, PruneOutcome::Removed);
         assert!(!renewal_result);
         assert!(!slot.exists());
@@ -1222,26 +1279,49 @@ mod tests {
             let mut warnings = Vec::new();
             let hold = acquire_shared(&ctx, &mut warnings).unwrap();
             assert!(ensure_shared_ownership(&ctx).is_ok());
+            let slot = hold._lease.dir.clone();
+            let holder_before = std::fs::read(session_holder(&slot)).unwrap();
             hold._lease._lost.store(true, Ordering::Release);
-            assert!(ensure_shared_ownership(&ctx).is_err());
+            let failure = ensure_shared_ownership(&ctx).unwrap_err();
+            assert_eq!(failure.issue, "shared session lock ownership was lost");
+            assert_eq!(std::fs::read(session_holder(&slot)).unwrap(), holder_before);
             release_shared(hold);
+            assert!(!slot.exists());
 
             let mut warnings = Vec::new();
             let hold = acquire_shared(&ctx, &mut warnings).unwrap();
-            std::fs::write(session_holder(&hold._lease.dir), b"replacement\n").unwrap();
-            assert!(ensure_shared_ownership(&ctx).is_err());
+            let slot = hold._lease.dir.clone();
+            std::fs::write(session_holder(&slot), b"replacement\n").unwrap();
+            let failure = ensure_shared_ownership(&ctx).unwrap_err();
+            assert_eq!(failure.issue, "shared session lock ownership was lost");
             release_shared(hold);
+            assert_eq!(
+                std::fs::read(session_holder(&slot)).unwrap(),
+                b"replacement\n"
+            );
+            std::fs::remove_file(session_holder(&slot)).unwrap();
+            std::fs::remove_dir(&slot).unwrap();
 
+            let renamed_slot = Mutex::new(None);
             let (result, _) = with_session_shared(&ctx, || {
                 let slot = SHARED_FENCES.with(|fences| fences.borrow()[0].dir.clone());
                 let tomb = slot.with_file_name("renamed-reader");
-                std::fs::rename(slot, tomb).unwrap();
+                std::fs::rename(slot, &tomb).unwrap();
+                *renamed_slot.lock().unwrap() = Some(tomb);
                 OpResult::ok()
             })
             .unwrap();
             assert_eq!(result.code, crate::ops::EXIT_ERR);
             assert_eq!(result.diags.len(), 1);
             assert_eq!(result.diags[0].code, crate::diagnostic_code::Code::System);
+            assert_eq!(
+                result.diags[0].issue,
+                "shared session lock ownership was lost"
+            );
+            let renamed_slot = renamed_slot.lock().unwrap().take().unwrap();
+            assert!(renamed_slot.is_dir());
+            std::fs::remove_file(session_holder(&renamed_slot)).unwrap();
+            std::fs::remove_dir(renamed_slot).unwrap();
         });
     }
 
@@ -1600,8 +1680,13 @@ mod tests {
             &replacement_token,
             &replacement_identity,
         ));
-        let result = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx));
-        assert!(result.is_err());
+        let replacement_before = std::fs::read(session_holder(&slot)).unwrap();
+        let failure = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx)).unwrap_err();
+        assert_eq!(failure.issue, "exclusive session lock ownership was lost");
+        assert_eq!(
+            std::fs::read(session_holder(&slot)).unwrap(),
+            replacement_before
+        );
         drop(old);
         assert_eq!(
             holder_token(&slot).as_deref(),
@@ -1623,8 +1708,10 @@ mod tests {
             &hold._lease.identity,
             &hold._lease._lost,
         ));
-        let result = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx));
-        assert!(result.is_err());
+        let failure = with_session_locks_enabled(|| ensure_exclusive_ownership(&ctx)).unwrap_err();
+        assert_eq!(failure.issue, "exclusive session lock ownership was lost");
+        assert!(hold._lease.dir.is_dir());
+        assert!(!session_holder(&hold._lease.dir).exists());
         drop(hold);
         std::fs::remove_dir_all(ctx.root()).unwrap();
     }

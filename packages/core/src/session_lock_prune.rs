@@ -103,9 +103,6 @@ pub(super) trait LeaseMutationStrategy {
 struct TimedLeaseMutation;
 
 #[cfg(test)]
-pub(super) struct BlockingLeaseMutation;
-
-#[cfg(test)]
 pub(super) struct PausedLeaseMutation {
     pub(super) acquired: std::sync::Mutex<Option<std::sync::mpsc::Sender<()>>>,
     pub(super) release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
@@ -179,14 +176,6 @@ impl LeaseMutationGuard {
             }
         }
     }
-
-    #[cfg(test)]
-    pub(super) fn acquire_blocking(root: &Path) -> Result<Self, LeaseMutationError> {
-        let file = Self::open(root)?;
-        FileExt::lock_exclusive(&file)
-            .map_err(|error| LeaseMutationError::OsFailure(error.to_string()))?;
-        Ok(Self { file })
-    }
 }
 
 impl LeaseMutationStrategy for TimedLeaseMutation {
@@ -196,20 +185,17 @@ impl LeaseMutationStrategy for TimedLeaseMutation {
 }
 
 #[cfg(test)]
-impl LeaseMutationStrategy for BlockingLeaseMutation {
-    fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError> {
-        LeaseMutationGuard::acquire_blocking(root)
-    }
-}
-
-#[cfg(test)]
 impl LeaseMutationStrategy for PausedLeaseMutation {
     fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError> {
-        let guard = LeaseMutationGuard::acquire_blocking(root)?;
+        let guard = LeaseMutationGuard::acquire(root)?;
         if let Some(acquired) = self.acquired.lock().unwrap().take() {
             acquired.send(()).unwrap();
         }
-        self.release.lock().unwrap().recv().unwrap();
+        self.release
+            .lock()
+            .unwrap()
+            .recv_timeout(Duration::from_secs(5))
+            .expect("timed out waiting to release paused lease mutation");
         Ok(guard)
     }
 }
