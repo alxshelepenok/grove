@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:bc08fbbcd5e61351d293945199b698adac4d407d4f15314d14d701076ba51786
+# checksum: sha256:e92647897c0c6be39c82e599b6d18b256652f36384b217bd83b4663854a69394
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -31,6 +31,10 @@ g G-59 status=verified fitness_kind=boolean t_created=2026-12-14T22:09:49Z t_upd
   fitness_current: true
 
 g G-60 status=verified fitness_kind=boolean t_created=2026-12-14T23:22:36Z t_updated=2026-12-14T23:34:32Z "Reserved writer renewal is reliably verified under release runner contention"
+  area: A-03
+  fitness_current: true
+
+g G-61 status=verified fitness_kind=boolean t_created=2026-12-15T00:15:49Z t_updated=2026-12-15T00:28:21Z "Renewal and stale slot pruning have reliable serialization coverage under slow I/O"
   area: A-03
   fitness_current: true
 
@@ -385,6 +389,21 @@ w W-268 type=bug status=done cynefin=complicated t_created=2026-12-14T23:22:36Z 
     | AC 1: Inspected the renewal path and deterministic synchronization test; renewal completed while the reader remained held, acquisition occurred only after release, 40 parallel-loaded targeted runs and all adjacent and required workspace tests passed, with production timing preserved and no ignore or retry masking added.
     | Windows: cargo test -p grove-core --lib session_lock::tests::reserved_writer_renews_while_waiting_for_reader -- --exact passed. Final test binary ran 100/100 serial and 200/200 at concurrency 8; independent review added 40/40 at concurrency 8. cargo test -p grove-core session_lock and cargo test --workspace --exclude grove-desktop --locked passed. Native macOS Intel not available.
     | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
+
+w W-269 type=bug status=done cynefin=complicated t_created=2026-12-15T00:15:50Z t_updated=2026-12-15T00:28:21Z "Verify both renewal and pruning orders without assuming sub-50 ms storage latency"
+  goals: G-61
+  fitness: G-61=+1
+  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs
+  ac:
+    | Prove both complete renewal-first and prune-first outcomes and retain real concurrent exclusion coverage under slow mutation. Do not ignore contention, weaken assertions, retry failed tests or change production lock timeouts, ownership or fencing. Check adjacent tests for the same assumption.
+  repro:
+    | Release 49425860040 on 5f7ce28: macOS Intel job 152137966720 and Windows job 152137966840 both failed renewal_and_prune_attempts_serialize_to_a_complete_outcome at packages/core/src/session_lock.rs:1113:51 unwrapping prune Err(Contended). Reserved writer test passed both.
+  evidence_strategy:
+    | Trace guard timeout and demonstrate deterministic coverage with slow contention exceeding production timeout. Run repeated focused tests under load, session lock suites, cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review; state platform limits. No commits, pushes, PR, tag or workflow by developer or reviewer.
+  evidence:
+    | AC 1: The 50 ms production mutation timeout remained unchanged; deterministic real-lock tests held contention for 100 ms and proved renewal-first as renewed/preserved/owned and prune-first as removed/not-renewed/absent, with 24 parallel focused repetitions, session-lock suites, and the required workspace suite all passing on Windows x86_64.
+    | cargo test -p grove-core session_lock --locked passed. cargo test --workspace --exclude grove-desktop --locked passed in independent review and with isolated temporary directories (24 validator tests passed). One earlier run failed when rustc could not create helper directories; cause undetermined. macOS Intel not available locally.
+    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check ., git diff --check and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:

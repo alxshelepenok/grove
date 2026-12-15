@@ -21,7 +21,8 @@ use session_lock_prune::{
 };
 #[cfg(test)]
 use session_lock_prune::{
-    holder_metadata, holder_owned, write_holder_contents, LeaseMutationGuard,
+    holder_metadata, holder_owned, prune_stale_slot_with_strategy, renew_holder_with_strategy,
+    write_holder_contents, BlockingLeaseMutation, LeaseMutationGuard, PausedLeaseMutation,
     ReconciliationOutcome, MUTATION_LOCK_TIMEOUT_MS, TOMBS_PER_RECONCILIATION,
 };
 
@@ -1070,9 +1071,8 @@ mod tests {
         second.join().unwrap();
     }
 
-    #[test]
-    fn renewal_and_prune_attempts_serialize_to_a_complete_outcome() {
-        let ctx = context("renew-prune-serialization");
+    fn stale_slot(tag: &str) -> (PathBuf, PathBuf, String, SlotIdentity) {
+        let ctx = context(tag);
         let root = session_locks_root(&ctx);
         let readers = session_readers_parent(&ctx);
         let slot = readers.join("reader");
@@ -1086,40 +1086,102 @@ mod tests {
             .unwrap()
             .set_modified(SystemTime::now() - Duration::from_secs(120))
             .unwrap();
-        let barrier = Arc::new(std::sync::Barrier::new(3));
+
+        (root, slot, token, identity)
+    }
+
+    #[test]
+    fn renewal_and_prune_orders_complete_after_slow_mutation() {
+        let (root, slot, token, identity) = stale_slot("renew-prune-renewal-first");
+        let (acquired_sender, acquired_receiver) = mpsc::channel();
+        let (release_sender, release_receiver) = mpsc::channel();
+        let (prune_started_sender, prune_started_receiver) = mpsc::channel();
+        let (prune_completed_sender, prune_completed_receiver) = mpsc::channel();
         let renewal_root = root.clone();
         let renewal_slot = slot.clone();
         let renewal_token = token.clone();
         let renewal_identity = identity.clone();
-        let renewal_barrier = Arc::clone(&barrier);
         let renewal = std::thread::spawn(move || {
-            renewal_barrier.wait();
-            renew_holder(
+            let strategy = PausedLeaseMutation {
+                acquired: Mutex::new(Some(acquired_sender)),
+                release: Mutex::new(release_receiver),
+            };
+            renew_holder_with_strategy(
+                &strategy,
                 &renewal_root,
                 &renewal_slot,
                 &renewal_token,
                 &renewal_identity,
             )
         });
+        acquired_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
         let prune_root = root.clone();
         let prune_slot = slot.clone();
-        let prune_barrier = Arc::clone(&barrier);
         let pruner = std::thread::spawn(move || {
-            prune_barrier.wait();
-            prune_stale_slot(&prune_root, &prune_slot)
+            prune_started_sender.send(()).unwrap();
+            let result =
+                prune_stale_slot_with_strategy(&BlockingLeaseMutation, &prune_root, &prune_slot);
+            prune_completed_sender.send(()).unwrap();
+            result
         });
-        barrier.wait();
+        prune_started_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
+        assert!(prune_completed_receiver.try_recv().is_err());
+        release_sender.send(()).unwrap();
         let renewal_result = renewal.join().unwrap().unwrap();
         let prune_result = pruner.join().unwrap().unwrap();
-        match (renewal_result, prune_result) {
-            (true, PruneOutcome::Preserved) => {
-                assert!(holder_owned(&slot, &token, &identity));
-            }
-            (false, PruneOutcome::Removed) => {
-                assert!(!slot.exists());
-            }
-            outcome => panic!("incomplete serialized outcome: {outcome:?}"),
-        }
+        assert!(renewal_result);
+        assert_eq!(prune_result, PruneOutcome::Preserved);
+        assert!(holder_owned(&slot, &token, &identity));
+
+        let (root, slot, token, identity) = stale_slot("renew-prune-prune-first");
+        let (acquired_sender, acquired_receiver) = mpsc::channel();
+        let (release_sender, release_receiver) = mpsc::channel();
+        let (renewal_started_sender, renewal_started_receiver) = mpsc::channel();
+        let (renewal_completed_sender, renewal_completed_receiver) = mpsc::channel();
+        let prune_root = root.clone();
+        let prune_slot = slot.clone();
+        let pruner = std::thread::spawn(move || {
+            let strategy = PausedLeaseMutation {
+                acquired: Mutex::new(Some(acquired_sender)),
+                release: Mutex::new(release_receiver),
+            };
+            prune_stale_slot_with_strategy(&strategy, &prune_root, &prune_slot)
+        });
+        acquired_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
+        let renewal_root = root.clone();
+        let renewal_slot = slot.clone();
+        let renewal_token = token.clone();
+        let renewal_identity = identity.clone();
+        let renewal = std::thread::spawn(move || {
+            renewal_started_sender.send(()).unwrap();
+            let result = renew_holder_with_strategy(
+                &BlockingLeaseMutation,
+                &renewal_root,
+                &renewal_slot,
+                &renewal_token,
+                &renewal_identity,
+            );
+            renewal_completed_sender.send(()).unwrap();
+            result
+        });
+        renewal_started_receiver
+            .recv_timeout(Duration::from_secs(5))
+            .unwrap();
+        std::thread::sleep(Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS + 50));
+        assert!(renewal_completed_receiver.try_recv().is_err());
+        release_sender.send(()).unwrap();
+        let prune_result = pruner.join().unwrap().unwrap();
+        let renewal_result = renewal.join().unwrap().unwrap();
+        assert_eq!(prune_result, PruneOutcome::Removed);
+        assert!(!renewal_result);
+        assert!(!slot.exists());
     }
 
     #[test]

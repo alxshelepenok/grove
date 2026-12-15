@@ -96,6 +96,21 @@ pub(super) struct LeaseMutationGuard {
     file: File,
 }
 
+pub(super) trait LeaseMutationStrategy {
+    fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError>;
+}
+
+struct TimedLeaseMutation;
+
+#[cfg(test)]
+pub(super) struct BlockingLeaseMutation;
+
+#[cfg(test)]
+pub(super) struct PausedLeaseMutation {
+    pub(super) acquired: std::sync::Mutex<Option<std::sync::mpsc::Sender<()>>>,
+    pub(super) release: std::sync::Mutex<std::sync::mpsc::Receiver<()>>,
+}
+
 pub(super) struct OwnedSlotGuard {
     lock_root: PathBuf,
     dir: PathBuf,
@@ -134,16 +149,20 @@ impl Drop for OwnedSlotGuard {
 }
 
 impl LeaseMutationGuard {
-    pub(super) fn acquire(root: &Path) -> Result<Self, LeaseMutationError> {
+    fn open(root: &Path) -> Result<File, LeaseMutationError> {
         std::fs::create_dir_all(root)
             .map_err(|error| LeaseMutationError::OsFailure(error.to_string()))?;
-        let file = std::fs::OpenOptions::new()
+        std::fs::OpenOptions::new()
             .create(true)
             .truncate(false)
             .read(true)
             .write(true)
             .open(root.join(MUTATION_LOCK_FILE))
-            .map_err(|error| LeaseMutationError::OsFailure(error.to_string()))?;
+            .map_err(|error| LeaseMutationError::OsFailure(error.to_string()))
+    }
+
+    pub(super) fn acquire(root: &Path) -> Result<Self, LeaseMutationError> {
+        let file = Self::open(root)?;
         let deadline = Instant::now() + Duration::from_millis(MUTATION_LOCK_TIMEOUT_MS);
         loop {
             match FileExt::try_lock_exclusive(&file) {
@@ -159,6 +178,39 @@ impl LeaseMutationGuard {
                 }
             }
         }
+    }
+
+    #[cfg(test)]
+    pub(super) fn acquire_blocking(root: &Path) -> Result<Self, LeaseMutationError> {
+        let file = Self::open(root)?;
+        FileExt::lock_exclusive(&file)
+            .map_err(|error| LeaseMutationError::OsFailure(error.to_string()))?;
+        Ok(Self { file })
+    }
+}
+
+impl LeaseMutationStrategy for TimedLeaseMutation {
+    fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError> {
+        LeaseMutationGuard::acquire(root)
+    }
+}
+
+#[cfg(test)]
+impl LeaseMutationStrategy for BlockingLeaseMutation {
+    fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError> {
+        LeaseMutationGuard::acquire_blocking(root)
+    }
+}
+
+#[cfg(test)]
+impl LeaseMutationStrategy for PausedLeaseMutation {
+    fn acquire(&self, root: &Path) -> Result<LeaseMutationGuard, LeaseMutationError> {
+        let guard = LeaseMutationGuard::acquire_blocking(root)?;
+        if let Some(acquired) = self.acquired.lock().unwrap().take() {
+            acquired.send(()).unwrap();
+        }
+        self.release.lock().unwrap().recv().unwrap();
+        Ok(guard)
     }
 }
 
@@ -272,7 +324,17 @@ pub(super) fn renew_holder(
     token: &str,
     identity: &SlotIdentity,
 ) -> Result<bool, LeaseMutationError> {
-    let _mutation = LeaseMutationGuard::acquire(lock_root)?;
+    renew_holder_with_strategy(&TimedLeaseMutation, lock_root, dir, token, identity)
+}
+
+pub(super) fn renew_holder_with_strategy(
+    strategy: &dyn LeaseMutationStrategy,
+    lock_root: &Path,
+    dir: &Path,
+    token: &str,
+    identity: &SlotIdentity,
+) -> Result<bool, LeaseMutationError> {
+    let _mutation = strategy.acquire(lock_root)?;
     if !holder_owned(dir, token, identity) {
         return Ok(false);
     }
@@ -488,7 +550,15 @@ pub(super) fn prune_stale_slot(
     lock_root: &Path,
     dir: &Path,
 ) -> Result<PruneOutcome, LeaseMutationError> {
-    let _mutation = LeaseMutationGuard::acquire(lock_root)?;
+    prune_stale_slot_with_strategy(&TimedLeaseMutation, lock_root, dir)
+}
+
+pub(super) fn prune_stale_slot_with_strategy(
+    strategy: &dyn LeaseMutationStrategy,
+    lock_root: &Path,
+    dir: &Path,
+) -> Result<PruneOutcome, LeaseMutationError> {
+    let _mutation = strategy.acquire(lock_root)?;
     let observed = holder_snapshot(dir);
     if snapshot_active(&observed) || !path_stale(dir, &observed) {
         return Ok(PruneOutcome::Preserved);
