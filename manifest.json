@@ -1,70 +1,70 @@
 {
-  "version": "0.2.1",
-  "created_at": "2026-09-26T01:00:14Z",
-  "expires_at": "2027-03-25T01:00:14Z",
+  "version": "0.3.0",
+  "created_at": "2026-12-15T14:15:15Z",
+  "expires_at": "2027-06-13T14:15:15Z",
   "channels": {
     "stable": {
-      "sequence": 11,
+      "sequence": 12,
       "artifacts": {
         "grove_desktop_linux_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-desktop-v0.2.1-linux-x64.tar.gz",
-          "sha256": "26e52a3e85118c1901f0e182abf47b127fe2e140f3acddbc51bc3cd4c7983ba7",
-          "size": 6105526
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-desktop-v0.3.0-linux-x64.tar.gz",
+          "sha256": "3ff7af7e43b7c875b0396045812b2e6316f595d168e66f93aceb2ad9d1473b3f",
+          "size": 6500904
         },
         "grove_desktop_macos_arm64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-desktop-v0.2.1-macos-arm64.tar.gz",
-          "sha256": "2b84d0b417ed67b487d4af5a1f2893ca2952ad9ac963b64ac898962506e463e7",
-          "size": 4960421
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-desktop-v0.3.0-macos-arm64.tar.gz",
+          "sha256": "f2c169019fd5a76c1146f6bc89047c9ef1e930a45e93676fb0ab966fabddd42f",
+          "size": 5277877
         },
         "grove_desktop_macos_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-desktop-v0.2.1-macos-x64.tar.gz",
-          "sha256": "686b69790c74dddd5ae6e6d271f399b81d116dc3208dc38bba1985226558cae7",
-          "size": 5115462
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-desktop-v0.3.0-macos-x64.tar.gz",
+          "sha256": "8a2ff5bde0b4777df168558efa4030aaefd331f43f2bc45f81577d4382969ecf",
+          "size": 5463537
         },
         "grove_desktop_windows_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-desktop-v0.2.1-windows-x64.tar.gz",
-          "sha256": "398516b997e49991c1ad5496d5972461612829e0c3ae3f3ba55b40148a6c4a58",
-          "size": 4878095
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-desktop-v0.3.0-windows-x64.tar.gz",
+          "sha256": "f2ca3abca2ff3ef568d45bfb96b5eab95d1769cafa59a125b63fabc5be601e7f",
+          "size": 5205200
         },
         "grove_linux_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-v0.2.1-linux-x64.tar.gz",
-          "sha256": "e50101de4b0d7b2ef489ff2f016b44b2e7a163a1f706a5b62f5bacf65e7767bf",
-          "size": 950841
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-v0.3.0-linux-x64.tar.gz",
+          "sha256": "abf97620af016453887dd3e570993e39385819ce8d5d1d1c061cc57b8536c46b",
+          "size": 1270947
         },
         "grove_macos_arm64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-v0.2.1-macos-arm64.tar.gz",
-          "sha256": "4e83288d4836f58b9857dd6e508114f8ecd4a83926d6998c5ee73176772d115d",
-          "size": 857409
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-v0.3.0-macos-arm64.tar.gz",
+          "sha256": "46562a85df6181794d2202a3b29f1d3fb8a433d1fc77aae902b43e1ac0606113",
+          "size": 1135731
         },
         "grove_macos_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-v0.2.1-macos-x64.tar.gz",
-          "sha256": "67b9fe569aced7d22e0a4a1d6c3ddb2b84b482140d0d24ce6acf42aed9c1b046",
-          "size": 919673
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-v0.3.0-macos-x64.tar.gz",
+          "sha256": "b5c86f373982d827ab101d9e3594788567f4503c1ee0f13de5b7990ad734eb41",
+          "size": 1225905
         },
         "grove_mcp_linux_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-mcp-v0.2.1-linux-x64.tar.gz",
-          "sha256": "a7dee6a83ef3cb66f15617b1a8b61694cdc27c846e04e38fccf354ae731f859c",
-          "size": 976568
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-mcp-v0.3.0-linux-x64.tar.gz",
+          "sha256": "50764651166d32ccb42c5de3de87a092830ccd3a5a9595192c0c0daab40c6d91",
+          "size": 1314305
         },
         "grove_mcp_macos_arm64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-mcp-v0.2.1-macos-arm64.tar.gz",
-          "sha256": "7719e89df7bba4e200aa14a81721902c91e281ed6bc41f8eb31250d51138eb0a",
-          "size": 879948
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-mcp-v0.3.0-macos-arm64.tar.gz",
+          "sha256": "78b93b317ee1a9016ec1ceb192a56b03f8791626b7f4bb00befb5ddbbadddcf9",
+          "size": 1172465
         },
         "grove_mcp_macos_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-mcp-v0.2.1-macos-x64.tar.gz",
-          "sha256": "f69cc5ce73b7696f059a69f0378b63760ffaa0a9de485c747e9e223bcf480246",
-          "size": 942881
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-mcp-v0.3.0-macos-x64.tar.gz",
+          "sha256": "07ba2ad8d1538eca85bda8da5b185007ebe8af76520907edb29a15775cc528d7",
+          "size": 1267532
         },
         "grove_mcp_windows_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-mcp-v0.2.1-windows-x64.tar.gz",
-          "sha256": "8e85b03478a3a7abaa2b5a707823a27e6ece3a781af7b400f0864442795d7afc",
-          "size": 866530
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-mcp-v0.3.0-windows-x64.tar.gz",
+          "sha256": "f2e32d2b09a9501df2840c82f37ba3e44ee6e0036593072ccb11340a4cd43884",
+          "size": 1159311
         },
         "grove_windows_x64": {
-          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.2.1/grove-v0.2.1-windows-x64.tar.gz",
-          "sha256": "f61b5e792dcf84da47a29ee86508a59e5ac2547aae8afc6a5fda1279816521f1",
-          "size": 837667
+          "url": "https://github.com/alxshelepenok/grove/releases/download/v0.3.0/grove-v0.3.0-windows-x64.tar.gz",
+          "sha256": "00771fc1832ed1023cc098f319f62178b8c1e29ba365752da2f81ecf3afc1acf",
+          "size": 1113385
         }
       }
     }

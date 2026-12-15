@@ -2,9 +2,9 @@
   "dependencies": [
     {
       "dependsOn": [
-        "4fe467e9-face-45ac-9c3e-d388e9a66751"
+        "ef94ecdb-cb72-4688-bdc1-3e70a85be083"
       ],
-      "ref": "48b5fd7c-d307-4790-9fef-bb450952a51d"
+      "ref": "ed7c166a-303e-420e-8583-b3db66e83343"
     },
     {
       "dependsOn": [
@@ -14,35 +14,40 @@
         "pkg:julia/SHA@0.7.0?uuid=ea8e919c-243c-51af-8825-aaa63cd721ce",
         "pkg:julia/TOML@1.0.3?uuid=fa267f1f-6049-4f14-aa54-33bafae1ed76"
       ],
-      "ref": "4fe467e9-face-45ac-9c3e-d388e9a66751"
+      "ref": "ef94ecdb-cb72-4688-bdc1-3e70a85be083"
     },
     {
       "dependsOn": [
-        "registry+https://github.com/rust-lang/crates.io-index#sha2@0.10.9",
+        "registry+https://github.com/rust-lang/crates.io-index#fs2@0.4.3",
+        "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.186",
+        "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
+        "registry+https://github.com/rust-lang/crates.io-index#sha2@0.11.1",
+        "registry+https://github.com/rust-lang/crates.io-index#toml@0.8.2",
+        "registry+https://github.com/rust-lang/crates.io-index#toml_edit@0.20.2",
         "registry+https://github.com/rust-lang/crates.io-index#unicode-normalization@0.1.25"
       ],
-      "ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1"
+      "ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0"
     },
     {
       "dependsOn": [
-        "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1",
+        "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0",
         "registry+https://github.com/rust-lang/crates.io-index#handlebars@6.4.4",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.151",
-        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-build@2.6.3",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin-dialog@2.7.3",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin-single-instance@2.4.4",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin-window-state@2.4.1"
       ],
-      "ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.2.1"
+      "ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.3.0"
     },
     {
       "dependsOn": [
-        "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1",
-        "registry+https://github.com/rust-lang/crates.io-index#sha2@0.10.9"
+        "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0",
+        "registry+https://github.com/rust-lang/crates.io-index#sha2@0.11.1"
       ],
-      "ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.2.1"
+      "ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.3.0"
     },
     {
       "dependsOn": [
@@ -54,7 +59,7 @@
       "dependsOn": [
         "pkg:julia/Dates@1.11.0?uuid=ade2ca70-3891-5945-98fb-dc099432e06a",
         "pkg:julia/Mmap@1.11.0?uuid=a63ad114-7e13-5084-954f-fe012c677804",
-        "pkg:julia/Parsers@2.8.8?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
+        "pkg:julia/Parsers@2.8.11?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
         "pkg:julia/Unicode@1.11.0?uuid=4ec0a83e-493e-50e2-b9ac-8f72acf5a8f5"
       ],
       "ref": "pkg:julia/JSON@0.21.4?uuid=682c06a0-de6a-54ab-a142-c8b1cf79cde6"
@@ -66,22 +71,22 @@
     {
       "dependsOn": [
         "pkg:julia/Dates@1.11.0?uuid=ade2ca70-3891-5945-98fb-dc099432e06a",
-        "pkg:julia/PrecompileTools@1.3.4?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
+        "pkg:julia/PrecompileTools@1.4.0?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
         "pkg:julia/UUIDs@1.11.0?uuid=cf7118a7-6976-5b1a-9a39-7adc72f591a4"
       ],
-      "ref": "pkg:julia/Parsers@2.8.8?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
+      "ref": "pkg:julia/Parsers@2.8.11?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0"
     },
     {
       "dependsOn": [
-        "pkg:julia/Preferences@1.6.0?uuid=21216c6a-2e73-6563-6e65-726566657250"
+        "pkg:julia/Preferences@1.6.1?uuid=21216c6a-2e73-6563-6e65-726566657250"
       ],
-      "ref": "pkg:julia/PrecompileTools@1.3.4?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a"
+      "ref": "pkg:julia/PrecompileTools@1.4.0?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a"
     },
     {
       "dependsOn": [
         "pkg:julia/TOML@1.0.3?uuid=fa267f1f-6049-4f14-aa54-33bafae1ed76"
       ],
-      "ref": "pkg:julia/Preferences@1.6.0?uuid=21216c6a-2e73-6563-6e65-726566657250"
+      "ref": "pkg:julia/Preferences@1.6.1?uuid=21216c6a-2e73-6563-6e65-726566657250"
     },
     {
       "dependsOn": [
@@ -293,6 +298,12 @@
     },
     {
       "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.15"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.12.1"
+    },
+    {
+      "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#async-channel@2.5.0",
         "registry+https://github.com/rust-lang/crates.io-index#async-task@4.7.1",
         "registry+https://github.com/rust-lang/crates.io-index#futures-io@0.3.33",
@@ -422,6 +433,10 @@
       "ref": "registry+https://github.com/rust-lang/crates.io-index#concurrent-queue@2.5.0"
     },
     {
+      "dependsOn": [],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#const-oid@0.10.2"
+    },
+    {
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#time@0.3.54",
         "registry+https://github.com/rust-lang/crates.io-index#version_check@0.9.5"
@@ -431,6 +446,10 @@
     {
       "dependsOn": [],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.2.17"
+    },
+    {
+      "dependsOn": [],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.3.1"
     },
     {
       "dependsOn": [
@@ -454,6 +473,12 @@
         "registry+https://github.com/rust-lang/crates.io-index#typenum@1.20.1"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.1.7"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.15"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.2.2"
     },
     {
       "dependsOn": [
@@ -590,6 +615,14 @@
         "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.1.7"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#digest@0.10.7"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.12.1",
+        "registry+https://github.com/rust-lang/crates.io-index#const-oid@0.10.2",
+        "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.2.2"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#digest@0.11.3"
     },
     {
       "dependsOn": [
@@ -774,6 +807,12 @@
         "registry+https://github.com/rust-lang/crates.io-index#percent-encoding@2.3.2"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#form_urlencoded@1.2.2"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#libc@0.2.186"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#fs2@0.4.3"
     },
     {
       "dependsOn": [
@@ -1099,6 +1138,12 @@
         "registry+https://github.com/rust-lang/crates.io-index#itoa@1.0.18"
       ],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#http@1.4.2"
+    },
+    {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#typenum@1.20.1"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.15"
     },
     {
       "dependsOn": [],
@@ -1889,6 +1934,14 @@
       "ref": "registry+https://github.com/rust-lang/crates.io-index#sha2@0.10.9"
     },
     {
+      "dependsOn": [
+        "registry+https://github.com/rust-lang/crates.io-index#cfg-if@1.0.4",
+        "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.3.1",
+        "registry+https://github.com/rust-lang/crates.io-index#digest@0.11.3"
+      ],
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#sha2@0.11.1"
+    },
+    {
       "dependsOn": [],
       "ref": "registry+https://github.com/rust-lang/crates.io-index#shlex@2.0.1"
     },
@@ -2090,7 +2143,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#rfd@0.16.0",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.151",
-        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin@2.6.3",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin-fs@2.5.2",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.19",
@@ -2109,7 +2162,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.151",
         "registry+https://github.com/rust-lang/crates.io-index#serde_repr@0.1.21",
-        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin@2.6.3",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-utils@2.9.3",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.19",
@@ -2122,7 +2175,7 @@
       "dependsOn": [
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.151",
-        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.19",
         "registry+https://github.com/rust-lang/crates.io-index#tokio@1.53.1",
         "registry+https://github.com/rust-lang/crates.io-index#tracing@0.1.44",
@@ -2136,7 +2189,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#log@0.4.33",
         "registry+https://github.com/rust-lang/crates.io-index#serde@1.0.229",
         "registry+https://github.com/rust-lang/crates.io-index#serde_json@1.0.151",
-        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+        "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
         "registry+https://github.com/rust-lang/crates.io-index#tauri-plugin@2.6.3",
         "registry+https://github.com/rust-lang/crates.io-index#thiserror@2.0.19"
       ],
@@ -2259,7 +2312,7 @@
         "registry+https://github.com/rust-lang/crates.io-index#url@2.5.8",
         "registry+https://github.com/rust-lang/crates.io-index#webkit2gtk@2.0.2"
       ],
-      "ref": "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5"
+      "ref": "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6"
     },
     {
       "dependsOn": [
@@ -2809,7 +2862,7 @@
       "ref": "registry+https://github.com/rust-lang/crates.io-index#zvariant_utils@3.5.0"
     }
   ],
-  "serialNumber": "urn:uuid:8ef395e1-f266-4e6c-9f03-737112a3d177",
+  "serialNumber": "urn:uuid:f149eb2a-af4a-4db9-abfa-add9c40e6fb6",
   "specVersion": "1.6",
   "metadata": {
     "tools": [
@@ -2825,14 +2878,14 @@
       "bom-ref": "pkg:generic/grove",
       "type": "application"
     },
-    "timestamp": "2026-09-26T00:41:50Z"
+    "timestamp": "2026-12-15T13:44:00Z"
   },
   "bomFormat": "CycloneDX",
   "version": 1,
   "components": [
     {
       "name": "packages/grove",
-      "bom-ref": "48b5fd7c-d307-4790-9fef-bb450952a51d",
+      "bom-ref": "ed7c166a-303e-420e-8583-b3db66e83343",
       "properties": [
         {
           "name": "aquasecurity:trivy:SchemaVersion",
@@ -3617,6 +3670,37 @@
       "type": "library"
     },
     {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#block-buffer@0.12.1",
+      "hashes": [
+        {
+          "content": "d2f6c7dbe95a6ed67ad9f18e57daf93a2f034c524b99fd2b76d18fdfeb6660aa",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "block-buffer",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/block-buffer@0.12.1",
+      "version": "0.12.1",
+      "description": "Buffer types for block processing of data",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/block-buffer"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "type": "library"
+    },
+    {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#blocking@1.6.2",
       "hashes": [
         {
@@ -4184,6 +4268,41 @@
       "type": "library"
     },
     {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#const-oid@0.10.2",
+      "hashes": [
+        {
+          "content": "a6ef517f0926dd24a1582492c791b6a4818a4d94e789a334894aa15b0d12f55c",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "const-oid",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "Apache-2.0 OR MIT"
+        }
+      ],
+      "purl": "pkg:cargo/const-oid@0.10.2",
+      "version": "0.10.2",
+      "description": "Const-friendly implementation of the ISO/IEC Object Identifier (OID) standard as defined in ITU X.660, with support for BER/DER encoding/decoding as well as heapless no_std (i.e. embedded) support ",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/const-oid"
+        },
+        {
+          "type": "website",
+          "url": "https://github.com/RustCrypto/formats/tree/master/const-oid"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/formats"
+        }
+      ],
+      "type": "library"
+    },
+    {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#cookie@0.18.1",
       "hashes": [
         {
@@ -4232,6 +4351,37 @@
       "purl": "pkg:cargo/cpufeatures@0.2.17",
       "version": "0.2.17",
       "description": "Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets,  with no_std support and support for mobile targets including Android and iOS ",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/cpufeatures"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/utils"
+        }
+      ],
+      "type": "library"
+    },
+    {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#cpufeatures@0.3.1",
+      "hashes": [
+        {
+          "content": "5ca28b0ae3115b884660db4118d803791fd6756b6e88f39c0f3f7859060d7566",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "cpufeatures",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/cpufeatures@0.3.1",
+      "version": "0.3.1",
+      "description": "Lightweight runtime CPU feature detection for aarch64, loongarch64, and x86/x86_64 targets, with no_std support and support for mobile targets including Android and iOS ",
       "scope": "required",
       "externalReferences": [
         {
@@ -4350,6 +4500,37 @@
       "purl": "pkg:cargo/crypto-common@0.1.7",
       "version": "0.1.7",
       "description": "Common cryptographic traits",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/crypto-common"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "type": "library"
+    },
+    {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#crypto-common@0.2.2",
+      "hashes": [
+        {
+          "content": "ce6e4c961d6cd6c9a86db418387425e8bdeaf05b3c8bc1411e6dca4c252f1453",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "crypto-common",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/crypto-common@0.2.2",
+      "version": "0.2.2",
+      "description": "Common traits used by cryptographic algorithms",
       "scope": "required",
       "externalReferences": [
         {
@@ -4879,6 +5060,37 @@
       ],
       "purl": "pkg:cargo/digest@0.10.7",
       "version": "0.10.7",
+      "description": "Traits for cryptographic hash functions and message authentication codes",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/digest"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/traits"
+        }
+      ],
+      "type": "library"
+    },
+    {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#digest@0.11.3",
+      "hashes": [
+        {
+          "content": "f1dd6dbb5841937940781866fa1281a1ff7bd3bf827091440879f9994983d5c2",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "digest",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/digest@0.11.3",
+      "version": "0.11.3",
       "description": "Traits for cryptographic hash functions and message authentication codes",
       "scope": "required",
       "externalReferences": [
@@ -5765,6 +5977,37 @@
       "type": "library"
     },
     {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#fs2@0.4.3",
+      "hashes": [
+        {
+          "content": "9564fc758e15025b46aa6643b1b77d047d1a56a1aea6e01002ac0c7026876213",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "fs2",
+      "author": "Dan Burkert <dan@danburkert.com>",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/fs2@0.4.3",
+      "version": "0.4.3",
+      "description": "Cross-platform file locks and file duplication.",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/fs2"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/danburkert/fs2-rs"
+        }
+      ],
+      "type": "library"
+    },
+    {
       "externalReferences": [
         {
           "type": "website",
@@ -6606,26 +6849,26 @@
         }
       ],
       "scope": "required",
-      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1",
-      "purl": "pkg:cargo/grove-core@0.2.1?download_url=file://.",
+      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0",
+      "purl": "pkg:cargo/grove-core@0.3.0?download_url=file://.",
       "components": [
         {
           "name": "grove_core",
-          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1 bin-target-0",
-          "purl": "pkg:cargo/grove-core@0.2.1?download_url=file://.#src/lib.rs",
+          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0 bin-target-0",
+          "purl": "pkg:cargo/grove-core@0.3.0?download_url=file://.#src/lib.rs",
           "type": "library",
-          "version": "0.2.1"
+          "version": "0.3.0"
         },
         {
           "name": "grove",
-          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1 bin-target-1",
-          "purl": "pkg:cargo/grove-core@0.2.1?download_url=file://.#src/bin/grove.rs",
+          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0 bin-target-1",
+          "purl": "pkg:cargo/grove-core@0.3.0?download_url=file://.#src/bin/grove.rs",
           "type": "application",
-          "version": "0.2.1"
+          "version": "0.3.0"
         }
       ],
       "type": "application",
-      "version": "0.2.1"
+      "version": "0.3.0"
     },
     {
       "name": "grove-core",
@@ -6635,10 +6878,10 @@
         }
       ],
       "scope": "required",
-      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1",
-      "purl": "pkg:cargo/grove-core@0.2.1?download_url=file://../../core",
+      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0",
+      "purl": "pkg:cargo/grove-core@0.3.0?download_url=file://../../core",
       "type": "library",
-      "version": "0.2.1"
+      "version": "0.3.0"
     },
     {
       "name": "grove-core",
@@ -6648,10 +6891,10 @@
         }
       ],
       "scope": "required",
-      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.2.1",
-      "purl": "pkg:cargo/grove-core@0.2.1?download_url=file://../core",
+      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/core#grove-core@0.3.0",
+      "purl": "pkg:cargo/grove-core@0.3.0?download_url=file://../core",
       "type": "library",
-      "version": "0.2.1"
+      "version": "0.3.0"
     },
     {
       "name": "grove-desktop",
@@ -6661,26 +6904,26 @@
         }
       ],
       "scope": "required",
-      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.2.1",
-      "purl": "pkg:cargo/grove-desktop@0.2.1?download_url=file://.",
+      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.3.0",
+      "purl": "pkg:cargo/grove-desktop@0.3.0?download_url=file://.",
       "components": [
         {
           "name": "grove_desktop_lib",
-          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.2.1 bin-target-0",
-          "purl": "pkg:cargo/grove-desktop@0.2.1?download_url=file://.#src/lib.rs",
+          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.3.0 bin-target-0",
+          "purl": "pkg:cargo/grove-desktop@0.3.0?download_url=file://.#src/lib.rs",
           "type": "library",
-          "version": "0.2.1"
+          "version": "0.3.0"
         },
         {
           "name": "grove-desktop",
-          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.2.1 bin-target-1",
-          "purl": "pkg:cargo/grove-desktop@0.2.1?download_url=file://.#src/main.rs",
+          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/desktop/src-tauri#grove-desktop@0.3.0 bin-target-1",
+          "purl": "pkg:cargo/grove-desktop@0.3.0?download_url=file://.#src/main.rs",
           "type": "application",
-          "version": "0.2.1"
+          "version": "0.3.0"
         }
       ],
       "type": "application",
-      "version": "0.2.1"
+      "version": "0.3.0"
     },
     {
       "name": "grove-mcp",
@@ -6690,19 +6933,19 @@
         }
       ],
       "scope": "required",
-      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.2.1",
-      "purl": "pkg:cargo/grove-mcp@0.2.1?download_url=file://.",
+      "bom-ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.3.0",
+      "purl": "pkg:cargo/grove-mcp@0.3.0?download_url=file://.",
       "components": [
         {
           "name": "grove-mcp",
-          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.2.1 bin-target-0",
-          "purl": "pkg:cargo/grove-mcp@0.2.1?download_url=file://.#src/main.rs",
+          "bom-ref": "path+file:///home/runner/work/grove/grove/packages/mcp#grove-mcp@0.3.0 bin-target-0",
+          "purl": "pkg:cargo/grove-mcp@0.3.0?download_url=file://.#src/main.rs",
           "type": "application",
-          "version": "0.2.1"
+          "version": "0.3.0"
         }
       ],
       "type": "application",
-      "version": "0.2.1"
+      "version": "0.3.0"
     },
     {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#gtk-sys@0.18.2",
@@ -7047,6 +7290,37 @@
         {
           "type": "vcs",
           "url": "https://github.com/hyperium/http"
+        }
+      ],
+      "type": "library"
+    },
+    {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#hybrid-array@0.4.15",
+      "hashes": [
+        {
+          "content": "27f864f10dfb56725ce5ce5472bc52252c8f93a4ab86327122cebf62c5f59a17",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "hybrid-array",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/hybrid-array@0.4.15",
+      "version": "0.4.15",
+      "description": "Hybrid typenum-based and const generic array types designed to provide the flexibility of typenum-based expressions while also allowing interoperability and a transition path to const generics ",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/hybrid-array"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/hybrid-array"
         }
       ],
       "type": "library"
@@ -10416,6 +10690,37 @@
       "type": "library"
     },
     {
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#sha2@0.11.1",
+      "hashes": [
+        {
+          "content": "47d7069beb7d6ac7b9acd1039986e73443f24234f41074da099d6f994ac9ad19",
+          "alg": "SHA-256"
+        }
+      ],
+      "name": "sha2",
+      "author": "RustCrypto Developers",
+      "licenses": [
+        {
+          "expression": "MIT OR Apache-2.0"
+        }
+      ],
+      "purl": "pkg:cargo/sha2@0.11.1",
+      "version": "0.11.1",
+      "description": "Pure Rust implementation of the SHA-2 hash function family including SHA-224, SHA-256, SHA-384, and SHA-512. ",
+      "scope": "required",
+      "externalReferences": [
+        {
+          "type": "documentation",
+          "url": "https://docs.rs/sha2"
+        },
+        {
+          "type": "vcs",
+          "url": "https://github.com/RustCrypto/hashes"
+        }
+      ],
+      "type": "library"
+    },
+    {
       "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#shlex@2.0.1",
       "hashes": [
         {
@@ -11399,10 +11704,10 @@
       "type": "library"
     },
     {
-      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.5",
+      "bom-ref": "registry+https://github.com/rust-lang/crates.io-index#tauri@2.11.6",
       "hashes": [
         {
-          "content": "667b20e2726d572dea2de7370da16e188eb06008faf9a92fab7cdc46791190b5",
+          "content": "6fa5bacdb9bbad5954af3d1bd6cf6ae9192cab1b2e270f4a07f904610b9e85f4",
           "alg": "SHA-256"
         }
       ],
@@ -11413,8 +11718,8 @@
           "expression": "Apache-2.0 OR MIT"
         }
       ],
-      "purl": "pkg:cargo/tauri@2.11.5",
-      "version": "2.11.5",
+      "purl": "pkg:cargo/tauri@2.11.6",
+      "version": "2.11.6",
       "description": "Make tiny, secure apps for all desktop platforms with Tauri",
       "scope": "required",
       "externalReferences": [
@@ -11791,7 +12096,7 @@
       "purl": "pkg:cargo/toml@0.8.2",
       "version": "0.8.2",
       "description": "A native Rust encoder and decoder of TOML-formatted files and streams. Provides implementations of the standard Serialize/Deserialize traits for TOML data to facilitate deserializing and serializing Rust structures. ",
-      "scope": "excluded",
+      "scope": "required",
       "externalReferences": [
         {
           "type": "website",
@@ -13475,8 +13780,8 @@
     },
     {
       "name": "Parsers",
-      "bom-ref": "pkg:julia/Parsers@2.8.8?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
-      "purl": "pkg:julia/Parsers@2.8.8?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
+      "bom-ref": "pkg:julia/Parsers@2.8.11?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
+      "purl": "pkg:julia/Parsers@2.8.11?uuid=69de0a69-1ddd-5017-9359-2bf0b02dc9f0",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -13488,12 +13793,12 @@
         }
       ],
       "type": "library",
-      "version": "2.8.8"
+      "version": "2.8.11"
     },
     {
       "name": "PrecompileTools",
-      "bom-ref": "pkg:julia/PrecompileTools@1.3.4?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
-      "purl": "pkg:julia/PrecompileTools@1.3.4?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
+      "bom-ref": "pkg:julia/PrecompileTools@1.4.0?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
+      "purl": "pkg:julia/PrecompileTools@1.4.0?uuid=aea7be01-6a6a-4083-8856-8a6e6704d82a",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -13505,12 +13810,12 @@
         }
       ],
       "type": "library",
-      "version": "1.3.4"
+      "version": "1.4.0"
     },
     {
       "name": "Preferences",
-      "bom-ref": "pkg:julia/Preferences@1.6.0?uuid=21216c6a-2e73-6563-6e65-726566657250",
-      "purl": "pkg:julia/Preferences@1.6.0?uuid=21216c6a-2e73-6563-6e65-726566657250",
+      "bom-ref": "pkg:julia/Preferences@1.6.1?uuid=21216c6a-2e73-6563-6e65-726566657250",
+      "purl": "pkg:julia/Preferences@1.6.1?uuid=21216c6a-2e73-6563-6e65-726566657250",
       "properties": [
         {
           "name": "aquasecurity:trivy:PkgID",
@@ -13522,7 +13827,7 @@
         }
       ],
       "type": "library",
-      "version": "1.6.0"
+      "version": "1.6.1"
     },
     {
       "name": "Printf",
