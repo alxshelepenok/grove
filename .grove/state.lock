@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:df7917af8a5562dc69fb00715dcf8635c77ffaeb5b1e590fa56ded8775a54fca
+# checksum: sha256:8a8a18e35559d10e5c74412ecf6b472bd840b62aba7d60ef14af878b2f6c8e8a
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -42,9 +42,9 @@ g G-62 status=verified fitness_kind=boolean t_created=2026-12-15T10:17:40Z t_upd
   area: A-03
   fitness_current: true
 
-g G-63 status=unverified fitness_kind=boolean t_created=2026-12-15T10:44:30Z t_updated=2026-12-15T10:44:30Z "Pull requests check session locking on both affected release platforms"
+g G-63 status=verified fitness_kind=boolean t_created=2026-12-15T10:44:30Z t_updated=2026-12-15T10:58:23Z "Pull requests check session locking on both affected release platforms"
   area: A-08
-  fitness_current: false
+  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -449,7 +449,7 @@ w W-270 type=refactor status=done cynefin=complicated t_created=2026-12-15T10:18
   plan:
     | Start with exclusive_wait_observer_reports_reader_before_acquisition. Audit reserved writer renewal, both prune orderings, other contenders and subprocess fixtures. Distinguish a real production failure from invalid test scheduling before changing code; separate any production policy change for review.
 
-w W-271 type=feature status=ready cynefin=clear t_created=2026-12-15T10:44:31Z t_updated=2026-12-15T10:44:33Z "Run bounded Windows and macOS Intel session lock suites on pull requests"
+w W-271 type=feature status=done cynefin=clear t_created=2026-12-15T10:44:31Z t_updated=2026-12-15T10:58:23Z "Run bounded Windows and macOS Intel session lock suites on pull requests"
   goals: G-63
   fitness: G-63=+1
   surface: .github/workflows/rust-tests.yml
@@ -459,6 +459,9 @@ w W-271 type=feature status=ready cynefin=clear t_created=2026-12-15T10:44:31Z t
     | Running both session lock suites on affected runners in pull requests exposes failures before Release.
   evidence_strategy:
     | Validate workflow structure, triggers, matrix, commands and diff, run both exact commands locally plus common-review. Use actionlint if available. Report platform limits. No push, PR or dispatch by developer or reviewer.
+  evidence:
+    | AC 1: Inspected the additive PR-only `session-lock-native` matrix job and confirmed both required runners, fail-fast false, 15-minute timeout, SHA-pinned checkout, exactly two failure-propagating locked cargo commands, and preservation of existing workflow content; both commands passed locally with 21 tests each.
+    | Windows: cargo test -p grove-core --lib session_lock::tests --locked and cargo test -p grove-core --test session_lock_tests --locked passed 21/21 each. Bun.YAML.parse structural checks passed for .github/workflows/rust-tests.yml. git diff --check and ge format --md --check . passed. actionlint unavailable; macOS Intel not executed locally.
 
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:

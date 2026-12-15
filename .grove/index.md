@@ -7,7 +7,7 @@
 | Measure | Count | Composition |
 | --- | --- | --- |
 | C (content) | 58 | validated B 1 · answered Q 6 · accepted D 23 · active Discovery 28 |
-| V (uncertainty) | 11 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 2 |
+| V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
 
@@ -20,7 +20,7 @@
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-08 | Tooling | 0 | 1 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 · uncovered surface 1 |
+| A-08 | Tooling | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 
 > Relevance view, not a partition: a node touching two areas counts in both; a W without goals counts in none. The Content health totals above are primary.
 
@@ -38,7 +38,7 @@
 | G-60 | Reserved writer renewal is reliably verified under release runner contention | boolean; current=true | verified |
 | G-61 | Renewal and stale slot pruning have reliable serialization coverage under slow I/O | boolean; current=true | verified |
 | G-62 | Session lock tests prove safety and progress independently of runner speed | boolean; current=true | verified |
-| G-63 | Pull requests check session locking on both affected release platforms | boolean; current=false | unverified |
+| G-63 | Pull requests check session locking on both affected release platforms | boolean; current=true | verified |
 
 ## Work items
 
@@ -68,7 +68,7 @@
 | W-268 | bug | Stabilize reserved writer renewal verification without weakening lease safety | G-60 | complicated | ⊤ | done |  |
 | W-269 | bug | Verify both renewal and pruning orders without assuming sub-50 ms storage latency | G-61 | complicated | ⊤ | done |  |
 | W-270 | refactor | Refactor session lock tests around observable interleavings and bounded waits | G-62 | complicated | ⊤ | done |  |
-| W-271 | feature | Run bounded Windows and macOS Intel session lock suites on pull requests | G-63 | clear | ⊤ | ready |  |
+| W-271 | feature | Run bounded Windows and macOS Intel session lock suites on pull requests | G-63 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -247,7 +247,7 @@ graph TD
   W_268["W-268: Stabilize reserved writer renewal verification without weakening lease safety"]:::done
   W_269["W-269: Verify both renewal and pruning orders without assuming sub-50 ms storage latency"]:::done
   W_270["W-270: Refactor session lock tests around observable interleavings and bounded waits"]:::done
-  W_271["W-271: Run bounded Windows and macOS Intel session lock suites on pull requests"]:::ready
+  W_271["W-271: Run bounded Windows and macOS Intel session lock suites on pull requests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
