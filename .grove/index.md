@@ -6,7 +6,7 @@
 
 | Measure | Count | Composition |
 | --- | --- | --- |
-| C (content) | 58 | validated B 1 · answered Q 6 · accepted D 23 · active Discovery 28 |
+| C (content) | 63 | validated B 1 · answered Q 6 · accepted D 22 · active Discovery 34 |
 | V (uncertainty) | 10 | open Q 3 · pending B 4 · W below DoR 2 · uncovered surface 1 |
 
 ## Areas
@@ -15,8 +15,8 @@
 | --- | --- | --- | --- | --- |
 | A-01 | Evals | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-02 | API | 3 | 3 | C: validated B 0 · answered Q 0 · accepted D 2 · active Discovery 1; V: open Q 0 · pending B 0 · W below DoR 2 · uncovered surface 1 |
-| A-03 | Rust core | 3 | 0 | C: validated B 0 · answered Q 0 · accepted D 1 · active Discovery 2; V: open Q 0 · pending B 0 · W below DoR 0 |
-| A-04 | MCP server | 13 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 6; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-03 | Rust core | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
+| A-04 | MCP server | 14 | 0 | C: validated B 0 · answered Q 0 · accepted D 7 · active Discovery 7; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-05 | Desktop | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-06 | Release | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
 | A-07 | Agent integrations | 0 | 0 | C: validated B 0 · answered Q 0 · accepted D 0; V: open Q 0 · pending B 0 · W below DoR 0 |
@@ -32,13 +32,6 @@
 | G-44 | grove-mcp serves role-scoped tool sets | count; current=11 target=12 | partial |
 | G-46 | Supersession completes the old decision in one command | count; current= target=1 | unverified |
 | G-47 | Accepted-decision guard texts are precise and single-sourced | count; current= target=2 | unverified |
-| G-57 | Release inputs consistently identify Grove 0.3.0 | boolean; current=true | verified |
-| G-58 | Release SBOM retains vendored JS provenance after Markdown formatting | boolean; current=true | verified |
-| G-59 | Release CLI and validator checks run reliably across user homes and Windows canonical paths | boolean; current=true | verified |
-| G-60 | Reserved writer renewal is reliably verified under release runner contention | boolean; current=true | verified |
-| G-61 | Renewal and stale slot pruning have reliable serialization coverage under slow I/O | boolean; current=true | verified |
-| G-62 | Session lock tests prove safety and progress independently of runner speed | boolean; current=true | verified |
-| G-63 | Pull requests check session locking on both affected release platforms | boolean; current=true | verified |
 
 ## Work items
 
@@ -62,13 +55,6 @@
 | W-209 | bug | add --supersedes flips the old decision automatically | G-46 | clear | ⊤ | ready |  |
 | W-210 | bug | Guard text for rejected attempts stops advising supersession | G-47 | clear | ⊤ | ready |  |
 | W-211 | refactor | Accepted-decision predicate collapses into a single helper | G-47 | clear | ⊤ | ready |  |
-| W-265 | feature | Prepare version 0.3.0 for release review | G-57 | clear | ⊤ | done |  |
-| W-266 | bug | Parse aligned and compact provenance tables in SBOM generation | G-58 | clear | ⊤ | done |  |
-| W-267 | bug | Resolve macOS registry leakage and Windows validator path failure in release tests | G-59 | complicated | ⊤ | done |  |
-| W-268 | bug | Stabilize reserved writer renewal verification without weakening lease safety | G-60 | complicated | ⊤ | done |  |
-| W-269 | bug | Verify both renewal and pruning orders without assuming sub-50 ms storage latency | G-61 | complicated | ⊤ | done |  |
-| W-270 | refactor | Refactor session lock tests around observable interleavings and bounded waits | G-62 | complicated | ⊤ | done |  |
-| W-271 | feature | Run bounded Windows and macOS Intel session lock suites on pull requests | G-63 | clear | ⊤ | done |  |
 
 ## Decisions
 
@@ -97,7 +83,6 @@
 | D-54 | I8 (chaotic-question human-only transitions) stays at the skill layer | accepted |  |
 | D-55 | Archive cascade rewrites goal citations and archives the orphaned shared resource | accepted | D-53 |
 | D-56 | Archive completion sweep takes the shared resource with the last goal | accepted | D-55 |
-| D-81 | Require observable, bounded evidence when accepting flaky test fixes | accepted |  |
 
 ## Open questions
 
@@ -132,7 +117,6 @@
 | T-09 | Shared TOML machinery concentrates inside the projects module | done | W-196 | W-196 |
 | T-10 | Accepted-decision rule is duplicated across core call sites | open | W-211 | – |
 | T-12 | Terminal integrity and completion gates across engines | open | W-215, W-220, W-221, W-224 | – |
-| T-17 | Timing assumptions and incomplete resource observations in concurrent tests | done | W-270 | W-270 |
 
 ## Discoveries
 
@@ -207,6 +191,12 @@
 | Y-67 | Canonical markdown formatting may reflow prose without changing content | markdown-reflow | active |
 | Y-68 | Verify documentation moves against both content and live links | markdown-reflow | active |
 | Y-69 | Diagnostic field names depend on the output format and payload type | rendered-contract | active |
+| Y-70 | Verify release versions through MCP initialization as well as package metadata | release-version | active |
+| Y-71 | SBOM extraction must tolerate Markdown padding without losing file provenance | markdown-reflow, vendored-esm-pair | active |
+| Y-72 | Isolate CLI homes and test Windows canonical paths independently of symlink privilege | test-isolation | active |
+| Y-73 | Separate reader and writer ordering from contention on the lease mutation guard | session-lock | active |
+| Y-74 | Make flaky-test acceptance depend on a falsifiable resource invariant | flaky-test-acceptance, session-lock | active |
+| Y-75 | Exercise both session lock suites on affected platforms before release | flaky-test-acceptance, session-lock | active |
 
 ## Dependency graph
 
@@ -216,13 +206,6 @@ graph TD
   G_44["G-44: grove-mcp serves role-scoped tool sets"]:::goal
   G_46["G-46: Supersession completes the old decision in one command"]:::goal
   G_47["G-47: Accepted-decision guard texts are precise and single-sourced"]:::goal
-  G_57["G-57: Release inputs consistently identify Grove 0.3.0"]:::goal
-  G_58["G-58: Release SBOM retains vendored JS provenance after Markdown formatting"]:::goal
-  G_59["G-59: Release CLI and validator checks run reliably across user homes and Windows canonical paths"]:::goal
-  G_60["G-60: Reserved writer renewal is reliably verified under release runner contention"]:::goal
-  G_61["G-61: Renewal and stale slot pruning have reliable serialization coverage under slow I/O"]:::goal
-  G_62["G-62: Session lock tests prove safety and progress independently of runner speed"]:::goal
-  G_63["G-63: Pull requests check session locking on both affected release platforms"]:::goal
   W_04["W-04: Benchmark suite: 10k-node lock, cone, render budgets"]:::feature,critical
   W_05["W-05: Adjacency-list max-flow and lazy min-fill for treewidth"]:::feature
   W_192["W-192: Parse mcp.toml tool config"]:::done
@@ -241,13 +224,6 @@ graph TD
   W_209["W-209: add --supersedes flips the old decision automatically"]:::ready
   W_210["W-210: Guard text for rejected attempts stops advising supersession"]:::ready
   W_211["W-211: Accepted-decision predicate collapses into a single helper"]:::ready
-  W_265["W-265: Prepare version 0.3.0 for release review"]:::done
-  W_266["W-266: Parse aligned and compact provenance tables in SBOM generation"]:::done
-  W_267["W-267: Resolve macOS registry leakage and Windows validator path failure in release tests"]:::done
-  W_268["W-268: Stabilize reserved writer renewal verification without weakening lease safety"]:::done
-  W_269["W-269: Verify both renewal and pruning orders without assuming sub-50 ms storage latency"]:::done
-  W_270["W-270: Refactor session lock tests around observable interleavings and bounded waits"]:::done
-  W_271["W-271: Run bounded Windows and macOS Intel session lock suites on pull requests"]:::done
   D_05["D-05: Release signing runs in approval-gated GitHub Actions, not on an offline host"]:::decision
   D_06["D-06: trivy is the supply-chain scanner behind an in-repo policy wrapper"]:::decision
   D_07["D-07: Rust binaries (grove, grove-mcp) are the primary release artifacts; Julia is a developer source install"]:::decision
@@ -271,7 +247,6 @@ graph TD
   D_54["D-54: I8 (chaotic-question human-only transitions) stays at the skill layer"]:::decision
   D_55["D-55: Archive cascade rewrites goal citations and archives the orphaned shared resource"]:::decision
   D_56["D-56: Archive completion sweep takes the shared resource with the last goal"]:::decision
-  D_81["D-81: Require observable, bounded evidence when accepting flaky test fixes"]:::decision
   Q_03["Q-03: Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"]:::question
   Q_04["Q-04: What replaces macos-15-intel for macos_x64 builds when GitHub retires Intel runners (~August 2027)?"]:::question
   Q_07["Q-07: How Neo4j integrates into Grove: role, pattern, and boundaries"]:::question
@@ -291,7 +266,6 @@ graph TD
   T_09["T-09: Shared TOML machinery concentrates inside the projects module"]:::theme
   T_10["T-10: Accepted-decision rule is duplicated across core call sites"]:::theme
   T_12["T-12: Terminal integrity and completion gates across engines"]:::theme
-  T_17["T-17: Timing assumptions and incomplete resource observations in concurrent tests"]:::theme
   Y_01["Y-01: Normalize at capture, never inject test clocks"]:::discovery
   Y_02["Y-02: Never gate a validation task on the hypotheses it validates"]:::discovery
   Y_03["Y-03: Integration surfaces are thin adapters over the core CLI contract"]:::discovery
@@ -361,6 +335,12 @@ graph TD
   Y_67["Y-67: Canonical markdown formatting may reflow prose without changing content"]:::discovery
   Y_68["Y-68: Verify documentation moves against both content and live links"]:::discovery
   Y_69["Y-69: Diagnostic field names depend on the output format and payload type"]:::discovery
+  Y_70["Y-70: Verify release versions through MCP initialization as well as package metadata"]:::discovery
+  Y_71["Y-71: SBOM extraction must tolerate Markdown padding without losing file provenance"]:::discovery
+  Y_72["Y-72: Isolate CLI homes and test Windows canonical paths independently of symlink privilege"]:::discovery
+  Y_73["Y-73: Separate reader and writer ordering from contention on the lease mutation guard"]:::discovery
+  Y_74["Y-74: Make flaky-test acceptance depend on a falsifiable resource invariant"]:::discovery
+  Y_75["Y-75: Exercise both session lock suites on affected platforms before release"]:::discovery
   A_01["A-01: Evals"]:::area
   A_02["A-02: API"]:::area
   A_03["A-03: Rust core"]:::area
@@ -611,7 +591,15 @@ graph TD
   W_262 -->|implements| D_80
   W_263 -->|produces| Y_68
   W_264 -->|produces| Y_69
+  W_265 -->|produces| Y_70
+  W_266 -->|produces| Y_71
+  W_267 -->|produces| Y_72
+  W_268 -->|produces| Y_73
+  W_269 -->|produces| Y_73
   W_270 -->|implements| D_81
+  W_270 -->|produces| Y_73
+  W_270 -->|produces| Y_74
+  W_271 -->|produces| Y_75
   W_71 ==>|blocks| W_74
   W_71 ==>|blocks| W_78
   W_72 ==>|blocks| W_78
@@ -711,6 +699,7 @@ graph TD
   Y_66 -->|distills| D_66
   Y_66 -->|distills| D_70
   Y_67 -->|distills| D_77
+  Y_74 -->|distills| D_81
   class W_04 critical
 classDef area fill:#5a1e4a,color:#fff
 classDef goal fill:#1e3a5f,color:#fff

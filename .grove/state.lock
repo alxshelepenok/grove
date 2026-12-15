@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:8a8a18e35559d10e5c74412ecf6b472bd840b62aba7d60ef14af878b2f6c8e8a
+# checksum: sha256:3ac550aa166e2bc83b48bd70fe1bd9ea0536f2ba8df450bc5e9c9a033c470bad
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -17,34 +17,6 @@ g G-46 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:10Z "Accepted-decision guard texts are precise and single-sourced"
   area: A-02
   fitness_target: 2
-
-g G-57 status=verified fitness_kind=boolean t_created=2026-12-14T21:05:38Z t_updated=2026-12-14T21:11:00Z "Release inputs consistently identify Grove 0.3.0"
-  area: A-06
-  fitness_current: true
-
-g G-58 status=verified fitness_kind=boolean t_created=2026-12-14T22:01:09Z t_updated=2026-12-14T22:09:24Z "Release SBOM retains vendored JS provenance after Markdown formatting"
-  area: A-06
-  fitness_current: true
-
-g G-59 status=verified fitness_kind=boolean t_created=2026-12-14T22:09:49Z t_updated=2026-12-14T22:18:12Z "Release CLI and validator checks run reliably across user homes and Windows canonical paths"
-  area: A-03
-  fitness_current: true
-
-g G-60 status=verified fitness_kind=boolean t_created=2026-12-14T23:22:36Z t_updated=2026-12-14T23:34:32Z "Reserved writer renewal is reliably verified under release runner contention"
-  area: A-03
-  fitness_current: true
-
-g G-61 status=verified fitness_kind=boolean t_created=2026-12-15T00:15:49Z t_updated=2026-12-15T00:28:21Z "Renewal and stale slot pruning have reliable serialization coverage under slow I/O"
-  area: A-03
-  fitness_current: true
-
-g G-62 status=verified fitness_kind=boolean t_created=2026-12-15T10:17:40Z t_updated=2026-12-15T10:54:34Z "Session lock tests prove safety and progress independently of runner speed"
-  area: A-03
-  fitness_current: true
-
-g G-63 status=verified fitness_kind=boolean t_created=2026-12-15T10:44:30Z t_updated=2026-12-15T10:58:23Z "Pull requests check session locking on both affected release platforms"
-  area: A-08
-  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -342,127 +314,6 @@ w W-211 type=refactor status=ready cynefin=clear t_created=2026-10-24T00:32:40Z 
   evidence_strategy:
     | cargo test -p grove-core with the byte-identical corpus replay as the behavior-freeze proof, plus Julia Pkg.test.
 
-w W-265 type=feature status=done cynefin=clear t_created=2026-12-14T21:05:38Z t_updated=2026-12-14T21:11:00Z "Prepare version 0.3.0 for release review"
-  goals: G-57
-  fitness: G-57=+1
-  ac:
-    | On chore/version-v0.3.0 all six manifests in documents/security/runbooks/publish-release.md step 1 and corresponding Cargo.lock entries change from 0.2.1 to 0.3.0, with no unrelated package changes. No commit, push, tag or workflow by delivery or review.
-  hypothesis:
-    | Aligned versions allow the release build to identify 0.3.0 consistently.
-  evidence_strategy:
-    | Run cargo build --workspace, verify all six versions, inspect lock diff, execute a built version command and run common-review and rust-review checks.
-  evidence:
-    | AC 1: On `chore/version-v0.3.0`, the six release manifests and three corresponding Cargo.lock package entries change from 0.2.1 to 0.3.0 with no unrelated package changes; workspace build and Clippy exited 0, and built MCP initialization reported version 0.3.0.
-    | cargo build --workspace; cargo clippy --workspace --all-targets -- -D warnings; cargo fmt --all -- --check; ge format --md --check .; ge review --rust-coupling --rust-tests: all passed, grade B, no cycles or test-layout findings. JSON-RPC initialize on built grove-mcp returned serverInfo.version 0.3.0. git diff confirmed version-only package changes.
-
-w W-266 type=bug status=done cynefin=clear t_created=2026-12-14T22:01:09Z t_updated=2026-12-14T22:09:24Z "Parse aligned and compact provenance tables in SBOM generation"
-  goals: G-58
-  fitness: G-58=+1
-  surface: bin/sbom.sh
-  ac:
-    | SBOM extraction from both actual ge-formatted and compact tables returns all four exact file, npm name, version and SHA-256 tuples, preserving the no-entry failure and both three files before merge. Include a repeatable regression test without editing provenance or unrelated files.
-  repro:
-    | Run the bin/sbom.sh sed extractor against packages/desktop/ui/js/vendor/PROVENANCE.md on 8286259: padded cells yield no rows, failing Release run 49402599926.
-  evidence_strategy:
-    | Reproduce on original, run regression on actual and compact input and malformed/empty input, check generated vendored data with real parser and run common-review checks. No commit, push or workflow by developer or reviewer.
-  evidence:
-    | AC 1: The original extractor returned zero rows; the repeatable SBOM regression passed all four aligned, compact, malformed, and empty cases, validating four exact vendored tuples with Python’s JSON parser while retaining the no-entry failure and leaving provenance unchanged.
-    | bash tests/sbom/test-sbom.sh: 4/4 using bin/sbom.sh with stubbed generators and merge. ge format --md --check . and git diff --check passed.
-
-w W-267 type=bug status=done cynefin=complicated t_created=2026-12-14T22:09:49Z t_updated=2026-12-14T22:18:12Z "Resolve macOS registry leakage and Windows validator path failure in release tests"
-  goals: G-59
-  fitness: G-59=+1
-  surface: packages/core/tests/cli_tests.rs, packages/core/tests/validator_external_tests.rs, packages/core/src/validators.rs
-  ac:
-    | CLI subprocess tests pass with a malformed inherited GROVE_HOME without touching user data; Windows canonical config_dir capture works for a child path even without symlink privileges, preserving the real symlink target check on capable hosts. Fix root causes without suppressing diagnostics or weakening tests.
-  repro:
-    | Release 49402599926 on 8286259: macOS Intel job 152056238739 cli_tests.rs:79,222 got malformed user registry warnings; Windows job 152056238975 validator_external_tests.rs:1483 init returned 1 after successful symlink creation then ten PoisonErrors.
-  evidence_strategy:
-    | Demonstrate regressions and fixes with isolated malformed registry and Windows canonical directory capture independent of symlink privilege; run cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes or workflow by developer or reviewer.
-  evidence:
-    | AC 1: With a malformed inherited GROVE_HOME, all 5 CLI subprocess tests passed while registry and sentinel checksums remained unchanged; the Windows privilege-independent canonical child-path test passed, the real symlink-target test remained present, and the required workspace suite passed.
-    | cargo test -p grove-core --test cli_tests --locked with isolated malformed registry: 5 passed. cargo test --workspace --exclude grove-desktop --locked passed including config_dir_uses_canonical_parent_for_child_path; Windows symlink creation unavailable (1314). cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed, grade B with no cycles or test findings.
-
-w W-268 type=bug status=done cynefin=complicated t_created=2026-12-14T23:22:36Z t_updated=2026-12-14T23:34:32Z "Stabilize reserved writer renewal verification without weakening lease safety"
-  goals: G-60
-  fitness: G-60=+1
-  surface: packages/core/src/session_lock.rs
-  ac:
-    | Verify real writer renewal while reader holds shared lock and subsequent successful acquisition after release, avoiding the observed artificial contention. Preserve production lease safety and timeout behavior; no ignored tests, retries masking failures or weakened assertions.
-  repro:
-    | Release 49417244656 job 152108011528 macOS Intel on 7485faf: reserved_writer_renews_while_waiting_for_reader failed at packages/core/src/session_lock.rs:892 with lease mutation lock remained contended for 50 ms; join panicked at 914. 59 passed, 1 failed.
-  evidence_strategy:
-    | Trace the conflict, run repeated targeted test under load, adjacent session lock tests and cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes, PR or workflow by developer or reviewer.
-  evidence:
-    | AC 1: Inspected the renewal path and deterministic synchronization test; renewal completed while the reader remained held, acquisition occurred only after release, 40 parallel-loaded targeted runs and all adjacent and required workspace tests passed, with production timing preserved and no ignore or retry masking added.
-    | Windows: cargo test -p grove-core --lib session_lock::tests::reserved_writer_renews_while_waiting_for_reader -- --exact passed. Final test binary ran 100/100 serial and 200/200 at concurrency 8; independent review added 40/40 at concurrency 8. cargo test -p grove-core session_lock and cargo test --workspace --exclude grove-desktop --locked passed. Native macOS Intel not available.
-    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
-
-w W-269 type=bug status=done cynefin=complicated t_created=2026-12-15T00:15:50Z t_updated=2026-12-15T00:28:21Z "Verify both renewal and pruning orders without assuming sub-50 ms storage latency"
-  goals: G-61
-  fitness: G-61=+1
-  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs
-  ac:
-    | Prove both complete renewal-first and prune-first outcomes and retain real concurrent exclusion coverage under slow mutation. Do not ignore contention, weaken assertions, retry failed tests or change production lock timeouts, ownership or fencing. Check adjacent tests for the same assumption.
-  repro:
-    | Release 49425860040 on 5f7ce28: macOS Intel job 152137966720 and Windows job 152137966840 both failed renewal_and_prune_attempts_serialize_to_a_complete_outcome at packages/core/src/session_lock.rs:1113:51 unwrapping prune Err(Contended). Reserved writer test passed both.
-  evidence_strategy:
-    | Trace guard timeout and demonstrate deterministic coverage with slow contention exceeding production timeout. Run repeated focused tests under load, session lock suites, cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review; state platform limits. No commits, pushes, PR, tag or workflow by developer or reviewer.
-  evidence:
-    | AC 1: The 50 ms production mutation timeout remained unchanged; deterministic real-lock tests held contention for 100 ms and proved renewal-first as renewed/preserved/owned and prune-first as removed/not-renewed/absent, with 24 parallel focused repetitions, session-lock suites, and the required workspace suite all passing on Windows x86_64.
-    | cargo test -p grove-core session_lock --locked passed. cargo test --workspace --exclude grove-desktop --locked passed in independent review and with isolated temporary directories (24 validator tests passed). One earlier run failed when rustc could not create helper directories; cause undetermined. macOS Intel not available locally.
-    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check ., git diff --check and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
-
-w W-270 type=refactor status=done cynefin=complicated t_created=2026-12-15T10:18:07Z t_updated=2026-12-15T10:54:34Z "Refactor session lock tests around observable interleavings and bounded waits"
-  goals: G-62
-  theme: T-17
-  fitness: G-62=+1
-  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs, packages/core/tests/session_lock_tests.rs
-  ac:
-    | Prove each event through an observed transition, never by sleep. Polling may pace a bounded predicate check only.
-    | Prove blocking by observing an actual contended attempt and protected state before release, not arbitrary delay, thread start or an empty channel alone.
-    | For each substitute strategy, independently exercise the real production policy including the bounded 50 ms contention path. Preserve production timeouts, ownership and fencing.
-    | Bound every test wait, including channels, joins, barriers, advisory locks and child processes; on timeout identify the phase and clean up workers and resources.
-    | Verify resource state independently of internal signals: holder identity, renewal effects, slot existence or removal, publication and cleanup as applicable.
-    | Pair successful paths with negative cases: no premature acquisition or publication, contention, ownership loss and no mutation by a stale owner. Assert exact errors and preserved state.
-    | Use stress repetitions only as supplementary evidence. Require deterministic assertions for each relevant ordering; no retry-to-green, ignored failures or relaxed assertions.
-  evidence_strategy:
-    | Capture baseline and after-change behavior. Map each criterion to named tests and assertions. Inject a forbidden ordering or missing resource change and demonstrate a bounded failure. Check both renewal/prune orders and real contention without masking errors.
-    | Run cargo test -p grove-core --lib session_lock::tests, cargo test -p grove-core --test session_lock_tests and cargo test --workspace --exclude grove-desktop --locked. Run common-review and rust-review. Require Windows and macOS Intel evidence for platform claims; list any unverified platforms.
-  evidence:
-    | AC 1: Session-lock tests used observed transitions and bounded predicate polling; premature publication caused the exact publication-absence assertion to fail with bounded cleanup.
-    | AC 2: Contention tests executed bounded acquisition attempts, observed exact timeout errors, and verified protected holder and slot state before release.
-    | AC 3: Both renewal/prune orderings exercised the real 50 ms timed contention path and preserved ownership and fencing.
-    | AC 4: Channels, joins, advisory locks, worker cleanup, and child-process waits were bounded with phase diagnostics and cleanup.
-    | AC 5: Tests independently verified holder identity, renewal modification time, slot lifecycle, publication, and cleanup state.
-    | AC 6: Successful paths were paired with exact-error negative cases that verified no premature publication and no stale-owner mutation.
-    | AC 7: Deterministic unit and integration suites passed without retries or ignored tests, including actual subprocess fixture executions.
-    | Windows: cargo test -p grove-core --lib session_lock::tests passed 21/21 before and after; cargo test -p grove-core --test session_lock_tests -- --nocapture changed from 17 passed and four ignored fixtures to 21 passed, zero ignored. Injecting premature publication in exclusive_wait_observer_reports_reader_before_acquisition failed !publication.exists() with exit 101, cleanup in 5.08 s. macOS Intel not verified.
-    | cargo test --workspace --exclude grove-desktop --locked, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check ., git diff --check and ge review --rust-coupling --rust-tests passed, grade B and no cycles or test findings.
-    | AC 1: The writer is parked after the observed reader transition and resumes explicitly only after the shared probe.
-    | AC 2: The parked-writer shared probe returned the exact contention timeout while holder metadata and protected reader state remained unchanged.
-    | AC 3: The narrow delta preserved the real production contention policy, and all 21 session-lock unit tests passed.
-    | AC 4: The added writer park uses bounded, phase-labelled, cancellation-aware waiting and bounded cleanup.
-    | AC 5: The parked probe verified holder metadata, reader count, publication absence, subsequent publication, and final slot cleanup.
-    | AC 6: Premature publication failed the exact absence assertion with exit 101 and 5.09-second cleanup; restored ordering passed.
-    | AC 7: The final ordering is deterministic park/probe/resume synchronization, with all session-lock tests passing and none ignored.
-  plan:
-    | Start with exclusive_wait_observer_reports_reader_before_acquisition. Audit reserved writer renewal, both prune orderings, other contenders and subprocess fixtures. Distinguish a real production failure from invalid test scheduling before changing code; separate any production policy change for review.
-
-w W-271 type=feature status=done cynefin=clear t_created=2026-12-15T10:44:31Z t_updated=2026-12-15T10:58:23Z "Run bounded Windows and macOS Intel session lock suites on pull requests"
-  goals: G-63
-  fitness: G-63=+1
-  surface: .github/workflows/rust-tests.yml
-  ac:
-    | Add a PR-only job in .github/workflows/rust-tests.yml with windows-latest and macos-15-intel, fail-fast false, explicit finite timeout per job and pinned checkout. Run only the two targeted locked cargo suites, propagating failures. Preserve existing jobs, permissions and Release.
-  hypothesis:
-    | Running both session lock suites on affected runners in pull requests exposes failures before Release.
-  evidence_strategy:
-    | Validate workflow structure, triggers, matrix, commands and diff, run both exact commands locally plus common-review. Use actionlint if available. Report platform limits. No push, PR or dispatch by developer or reviewer.
-  evidence:
-    | AC 1: Inspected the additive PR-only `session-lock-native` matrix job and confirmed both required runners, fail-fast false, 15-minute timeout, SHA-pinned checkout, exactly two failure-propagating locked cargo commands, and preservation of existing workflow content; both commands passed locally with 21 tests each.
-    | Windows: cargo test -p grove-core --lib session_lock::tests --locked and cargo test -p grove-core --test session_lock_tests --locked passed 21/21 each. Bun.YAML.parse structural checks passed for .github/workflows/rust-tests.yml. git diff --check and ge format --md --check . passed. actionlint unavailable; macOS Intel not executed locally.
-
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots)
@@ -725,26 +576,6 @@ d D-56 status=accepted t_created=2026-10-24T16:17:58Z t_updated=2026-10-24T16:18
   validation:
     | corpus scenario archive-cascade.json recorded from the fixed julia: shared W citing two verified goals; after archive G-01 the W stays active and its goals field still reads G-01,G-02 (field intactness assertion); after archive G-02 the W is archived with the goals field still intact; a legacy-orphan step archives a node citing only already-archived goals at the next archive; rust corpus_replay byte-identical on first pass.
 
-d D-81 status=accepted t_created=2026-12-15T10:17:41Z t_updated=2026-12-15T10:20:44Z "Require observable, bounded evidence when accepting flaky test fixes"
-  context:
-    | Green stress runs did not prevent another failure on the same revision. A start signal does not establish contention.
-  options:
-    | OC1: Accept clean repeated runs and delay-based assertions.
-    | OC2: Require direct resource evidence and bounded synchronization, using stress only as a supplement.
-  decision:
-    | OC2: Apply these checks to flaky test fixes across the project; session lock examples illustrate the required evidence.
-    | Prove each event through an observed transition, never by sleep. Polling may pace a bounded predicate check only.
-    | Prove blocking by observing an actual contended attempt and protected state before release, not arbitrary delay, thread start or an empty channel alone.
-    | For each substitute strategy, independently exercise the real production policy including the bounded 50 ms contention path. Preserve production timeouts, ownership and fencing.
-    | Bound every test wait, including channels, joins, barriers, advisory locks and child processes; on timeout identify the phase and clean up workers and resources.
-    | Verify resource state independently of internal signals: holder identity, renewal effects, slot existence or removal, publication and cleanup as applicable.
-    | Pair successful paths with negative cases: no premature acquisition or publication, contention, ownership loss and no mutation by a stale owner. Assert exact errors and preserved state.
-    | Use stress repetitions only as supplementary evidence. Require deterministic assertions for each relevant ordering; no retry-to-green, ignored failures or relaxed assertions.
-  consequences:
-    | More explicit fixtures and cleanup are required. Separate production-policy checks prevent test doubles from hiding real failure modes.
-  validation:
-    | Review each fix against all seven rules, mapping each applicable claim to an assertion and failure case. Demonstrate that breaking the claimed invariant fails the test.
-
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
     | attestations already give a GitHub-backed second path; cosign keyless would add a Sigstore-anchored one without storing another key, at the cost of another tool in the sign job; deferred from v1, revisit after the first releases
@@ -839,10 +670,6 @@ t T-09 status=done t_created=2026-10-22T23:06:08Z t_updated=2026-10-22T23:09:21Z
 t T-10 status=open t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:41Z "Accepted-decision rule is duplicated across core call sites"
 
 t T-12 status=open t_created=2026-10-24T18:57:59Z t_updated=2026-10-25T23:56:55Z "Terminal integrity and completion gates across engines"
-
-t T-17 status=done t_created=2026-12-15T10:17:41Z t_updated=2026-12-15T10:54:34Z "Timing assumptions and incomplete resource observations in concurrent tests"
-  notes:
-    | Release 49429752952 on 394d835 and 49436838538 on 44dc445 succeeded. Run 49513841131 on the same 44dc445 failed job 152435309145 (macOS Intel): packages/core/src/session_lock.rs:919 acquire_shared returned 50 ms mutation contention; line 930 timed out. The start signal at 917 precedes acquisition. The lock holder causing contention is not established by the logs.
 
 y Y-01 status=active t_created=2026-07-20T03:15:28Z t_updated=2026-12-03T14:59:58Z "Normalize at capture, never inject test clocks"
   tags: normalization
@@ -1212,6 +1039,66 @@ y Y-69 status=active t_created=2026-12-14T20:42:03Z t_updated=2026-12-14T20:42:0
   invariant:
     | Use issue in JSON and Issue in NestedText for diagnostics and nested validator findings. Reject legacy text in validator findings, but leave unrelated payload text intact. Compare outputs from both engines for identical detail order and test rejection separately from rendering.
 
+y Y-70 status=active t_created=2026-12-15T13:00:00Z t_updated=2026-12-15T13:00:02Z "Verify release versions through MCP initialization as well as package metadata"
+  tags: release-version
+  surface: documents/security/runbooks/publish-release.md, Cargo.lock, packages/core/src/mcp.rs
+  invariant:
+    | After aligning all six release files, rebuild and check the three workspace lock entries and serverInfo.version from a JSON-RPC initialize request to the built grove-mcp.
+  why:
+    | Manifest agreement alone cannot verify the running binary. Use the supported handshake rather than assuming a --version flag.
+  revalidation:
+    | cargo build --workspace and git diff for 0.3.0 showed only three workspace lock version changes; initialize returned 0.3.0.
+
+y Y-71 status=active t_created=2026-12-15T13:00:02Z t_updated=2026-12-15T13:00:04Z "SBOM extraction must tolerate Markdown padding without losing file provenance"
+  tags: markdown-reflow, vendored-esm-pair
+  surface: bin/sbom.sh, tests/sbom/test-sbom.sh, packages/desktop/ui/js/vendor/PROVENANCE.md
+  invariant:
+    | Treat column padding as presentation. Verify exact file, npm name, version and SHA-256 for every row before merging by package, including both three files. Reject empty or unparseable input.
+  why:
+    | Fixed-spacing extraction returned zero rows on an aligned table; merely checking for a nonempty result would miss partial loss.
+  revalidation:
+    | bash tests/sbom/test-sbom.sh passed all four aligned, compact, malformed and empty cases. The regression stubs external generators and merge. Release run 49538103218 passed SBOM.
+
+y Y-72 status=active t_created=2026-12-15T13:00:04Z t_updated=2026-12-15T13:00:06Z "Isolate CLI homes and test Windows canonical paths independently of symlink privilege"
+  tags: test-isolation
+  surface: packages/core/tests/cli_tests.rs, packages/core/src/validators.rs, packages/core/tests/validator_external_tests.rs
+  invariant:
+    | Give CLI subprocess tests a private GROVE_HOME and clear GROVE_PROJECT. Resolve the real validator configuration parent before exposing a Windows path compatible with appended child segments. Pair the symlink check with a canonical child-path test requiring no symlink creation.
+  why:
+    | Ambient registry warnings change exact CLI output. A skipped symlink test can hide invalid separator handling on a Windows verbatim path.
+  revalidation:
+    | cargo test -p grove-core --test cli_tests --locked passed 5/5 with a malformed inherited registry and unchanged checksums. The canonical child capture passed on Windows without symlink privileges.
+
+y Y-73 status=active t_created=2026-12-15T13:00:07Z t_updated=2026-12-15T13:00:08Z "Separate reader and writer ordering from contention on the lease mutation guard"
+  tags: session-lock
+  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs
+  invariant:
+    | Park the writer after it observes a reader. Probe the reserved slot before resuming the writer. For renewal and pruning, hold the guard in each order and check the opposing operation returns Contended under the actual 50 ms policy. Then release and verify the resulting ownership or removal.
+  why:
+    | A guard held across filesystem synchronization may outlast its contender's deadline. A test that expects both concurrent operations to succeed confuses serialization with guaranteed acquisition.
+  revalidation:
+    | cargo test -p grove-core --lib session_lock::tests --locked passed 21/21. The renewal-first path preserved the owned slot; prune-first removed it and prevented renewal.
+
+y Y-74 status=active t_created=2026-12-15T13:00:09Z t_updated=2026-12-15T13:00:10Z "Make flaky-test acceptance depend on a falsifiable resource invariant"
+  tags: flaky-test-acceptance, session-lock
+  surface: packages/core/src/session_lock.rs, packages/core/tests/session_lock_tests.rs
+  invariant:
+    | For flaky fixes across the project: observe transitions, never infer events from sleep. Prove actual blocking with a contended attempt and protected state, not elapsed time or a start signal. Exercise real policy separately from substitutes. Bound waits and cleanup with phase diagnostics. Check resources independently of callbacks. Pair successes with exact negative results and unchanged protected state. Treat stress runs as supplementary only.
+  why:
+    | A start signal before acquisition did not prove exclusion. An injected premature publication exposed the difference between an ordering signal and the actual publication state.
+  revalidation:
+    | cargo test -p grove-core --lib session_lock::tests::exclusive_wait_observer_reports_reader_before_acquisition -- --exact with premature publication failed the publication-absence assertion with exit 101 and bounded cleanup in 5.09 s; restored ordering passed.
+
+y Y-75 status=active t_created=2026-12-15T13:00:11Z t_updated=2026-12-15T13:00:13Z "Exercise both session lock suites on affected platforms before release"
+  tags: session-lock, flaky-test-acceptance
+  surface: .github/workflows/rust-tests.yml, packages/core/tests/session_lock_tests.rs
+  invariant:
+    | Run the locked unit and integration suites on Windows and macOS Intel pull requests with independent matrix outcomes and a finite job deadline.
+  why:
+    | A Linux workspace run or native validator-only job does not exercise platform-specific session locking on both release runners.
+  revalidation:
+    | gh pr view 107 --json statusCheckRollup showed session-lock-native success on windows-latest and macos-15-intel. gh run view 49538103218 --json jobs showed both builds and Dry-run summary succeeded on 3fdfbff.
+
 a A-01 status=present t_created=2026-07-19T01:13:14Z t_updated=2026-07-27T14:45:22Z "Evals"
   surface: packages/grove/src/stats.jl, packages/grove/test/test_stats.jl
 
@@ -1472,7 +1359,15 @@ e W-261 implements D-79 t_created=2026-12-09T09:51:02Z
 e W-262 implements D-80 t_created=2026-12-09T09:51:09Z
 e W-263 produces Y-68 t_created=2026-12-14T20:41:56Z
 e W-264 produces Y-69 t_created=2026-12-14T20:42:03Z
+e W-265 produces Y-70 t_created=2026-12-15T13:00:00Z
+e W-266 produces Y-71 t_created=2026-12-15T13:00:02Z
+e W-267 produces Y-72 t_created=2026-12-15T13:00:04Z
+e W-268 produces Y-73 t_created=2026-12-15T13:00:07Z
+e W-269 produces Y-73 t_created=2026-12-15T13:00:07Z
 e W-270 implements D-81 t_created=2026-12-15T10:18:18Z
+e W-270 produces Y-73 t_created=2026-12-15T13:00:07Z
+e W-270 produces Y-74 t_created=2026-12-15T13:00:09Z
+e W-271 produces Y-75 t_created=2026-12-15T13:00:11Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
@@ -1572,6 +1467,7 @@ e Y-66 distills D-65 t_created=2026-12-09T14:02:12Z
 e Y-66 distills D-66 t_created=2026-12-09T14:02:12Z
 e Y-66 distills D-70 t_created=2026-12-09T14:02:12Z
 e Y-67 distills D-77 t_created=2026-12-09T14:02:12Z
+e Y-74 distills D-81 t_created=2026-12-15T13:00:09Z
 
 :archive
 g G-01 status=verified fitness_kind=boolean t_created=2026-07-19T01:13:53Z t_updated=2026-10-23T22:20:48Z "Effectiveness report v1 on dogfood telemetry"
@@ -1833,6 +1729,34 @@ g G-55 status=verified fitness_kind=boolean t_created=2026-12-09T23:29:50Z t_upd
 
 g G-56 status=verified fitness_kind=boolean t_created=2026-12-14T17:37:08Z t_updated=2026-12-14T20:42:09Z "Diagnostics consistently identify the issue in JSON and NestedText"
   area: A-02
+  fitness_current: true
+
+g G-57 status=verified fitness_kind=boolean t_created=2026-12-14T21:05:38Z t_updated=2026-12-15T13:00:21Z "Release inputs consistently identify Grove 0.3.0"
+  area: A-06
+  fitness_current: true
+
+g G-58 status=verified fitness_kind=boolean t_created=2026-12-14T22:01:09Z t_updated=2026-12-15T13:00:22Z "Release SBOM retains vendored JS provenance after Markdown formatting"
+  area: A-06
+  fitness_current: true
+
+g G-59 status=verified fitness_kind=boolean t_created=2026-12-14T22:09:49Z t_updated=2026-12-15T13:00:22Z "Release CLI and validator checks run reliably across user homes and Windows canonical paths"
+  area: A-03
+  fitness_current: true
+
+g G-60 status=verified fitness_kind=boolean t_created=2026-12-14T23:22:36Z t_updated=2026-12-15T13:00:23Z "Reserved writer renewal is reliably verified under release runner contention"
+  area: A-03
+  fitness_current: true
+
+g G-61 status=verified fitness_kind=boolean t_created=2026-12-15T00:15:49Z t_updated=2026-12-15T13:00:23Z "Renewal and stale slot pruning have reliable serialization coverage under slow I/O"
+  area: A-03
+  fitness_current: true
+
+g G-62 status=verified fitness_kind=boolean t_created=2026-12-15T10:17:40Z t_updated=2026-12-15T13:00:24Z "Session lock tests prove safety and progress independently of runner speed"
+  area: A-03
+  fitness_current: true
+
+g G-63 status=verified fitness_kind=boolean t_created=2026-12-15T10:44:30Z t_updated=2026-12-15T13:00:24Z "Pull requests check session locking on both affected release platforms"
+  area: A-08
   fitness_current: true
 
 w W-01 type=feature status=done cynefin=complicated t_created=2026-07-19T01:14:39Z t_updated=2026-10-23T22:20:50Z "Extend grove stats with audit-cost metrics"
@@ -5242,6 +5166,77 @@ w W-264 type=feature status=done cynefin=clear t_created=2026-12-14T17:37:09Z t_
     | AC 3: Updated specification, shared renderer fixtures, conformance corpus, and consumer tests all passed; no new document was created.
     | Independent review PASSED: julia --project=packages/grove packages/grove/test/runtests.jl then cargo test --workspace exited 0. ge format --md --check .; ge review --documents; cargo fmt --all -- --check; cargo clippy --workspace --all-targets -- -D warnings; ge review --rust-coupling --rust-tests all exited 0, grade B with no cycles or high or critical findings.
 
+w W-265 type=feature status=done cynefin=clear t_created=2026-12-14T21:05:38Z t_updated=2026-12-15T13:00:21Z "Prepare version 0.3.0 for release review"
+  goals: G-57
+  fitness: G-57=+1
+  ac:
+    | On chore/version-v0.3.0 all six manifests in documents/security/runbooks/publish-release.md step 1 and corresponding Cargo.lock entries change from 0.2.1 to 0.3.0, with no unrelated package changes. No commit, push, tag or workflow by delivery or review.
+  hypothesis:
+    | Aligned versions allow the release build to identify 0.3.0 consistently.
+  evidence_strategy:
+    | Run cargo build --workspace, verify all six versions, inspect lock diff, execute a built version command and run common-review and rust-review checks.
+  evidence:
+    | AC 1: On `chore/version-v0.3.0`, the six release manifests and three corresponding Cargo.lock package entries change from 0.2.1 to 0.3.0 with no unrelated package changes; workspace build and Clippy exited 0, and built MCP initialization reported version 0.3.0.
+    | cargo build --workspace; cargo clippy --workspace --all-targets -- -D warnings; cargo fmt --all -- --check; ge format --md --check .; ge review --rust-coupling --rust-tests: all passed, grade B, no cycles or test-layout findings. JSON-RPC initialize on built grove-mcp returned serverInfo.version 0.3.0. git diff confirmed version-only package changes.
+
+w W-266 type=bug status=done cynefin=clear t_created=2026-12-14T22:01:09Z t_updated=2026-12-15T13:00:22Z "Parse aligned and compact provenance tables in SBOM generation"
+  goals: G-58
+  fitness: G-58=+1
+  surface: bin/sbom.sh
+  ac:
+    | SBOM extraction from both actual ge-formatted and compact tables returns all four exact file, npm name, version and SHA-256 tuples, preserving the no-entry failure and both three files before merge. Include a repeatable regression test without editing provenance or unrelated files.
+  repro:
+    | Run the bin/sbom.sh sed extractor against packages/desktop/ui/js/vendor/PROVENANCE.md on 8286259: padded cells yield no rows, failing Release run 49402599926.
+  evidence_strategy:
+    | Reproduce on original, run regression on actual and compact input and malformed/empty input, check generated vendored data with real parser and run common-review checks. No commit, push or workflow by developer or reviewer.
+  evidence:
+    | AC 1: The original extractor returned zero rows; the repeatable SBOM regression passed all four aligned, compact, malformed, and empty cases, validating four exact vendored tuples with Python’s JSON parser while retaining the no-entry failure and leaving provenance unchanged.
+    | bash tests/sbom/test-sbom.sh: 4/4 using bin/sbom.sh with stubbed generators and merge. ge format --md --check . and git diff --check passed.
+
+w W-267 type=bug status=done cynefin=complicated t_created=2026-12-14T22:09:49Z t_updated=2026-12-15T13:00:22Z "Resolve macOS registry leakage and Windows validator path failure in release tests"
+  goals: G-59
+  fitness: G-59=+1
+  surface: packages/core/tests/cli_tests.rs, packages/core/tests/validator_external_tests.rs, packages/core/src/validators.rs
+  ac:
+    | CLI subprocess tests pass with a malformed inherited GROVE_HOME without touching user data; Windows canonical config_dir capture works for a child path even without symlink privileges, preserving the real symlink target check on capable hosts. Fix root causes without suppressing diagnostics or weakening tests.
+  repro:
+    | Release 49402599926 on 8286259: macOS Intel job 152056238739 cli_tests.rs:79,222 got malformed user registry warnings; Windows job 152056238975 validator_external_tests.rs:1483 init returned 1 after successful symlink creation then ten PoisonErrors.
+  evidence_strategy:
+    | Demonstrate regressions and fixes with isolated malformed registry and Windows canonical directory capture independent of symlink privilege; run cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes or workflow by developer or reviewer.
+  evidence:
+    | AC 1: With a malformed inherited GROVE_HOME, all 5 CLI subprocess tests passed while registry and sentinel checksums remained unchanged; the Windows privilege-independent canonical child-path test passed, the real symlink-target test remained present, and the required workspace suite passed.
+    | cargo test -p grove-core --test cli_tests --locked with isolated malformed registry: 5 passed. cargo test --workspace --exclude grove-desktop --locked passed including config_dir_uses_canonical_parent_for_child_path; Windows symlink creation unavailable (1314). cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed, grade B with no cycles or test findings.
+
+w W-268 type=bug status=done cynefin=complicated t_created=2026-12-14T23:22:36Z t_updated=2026-12-15T13:00:23Z "Stabilize reserved writer renewal verification without weakening lease safety"
+  goals: G-60
+  fitness: G-60=+1
+  surface: packages/core/src/session_lock.rs
+  ac:
+    | Verify real writer renewal while reader holds shared lock and subsequent successful acquisition after release, avoiding the observed artificial contention. Preserve production lease safety and timeout behavior; no ignored tests, retries masking failures or weakened assertions.
+  repro:
+    | Release 49417244656 job 152108011528 macOS Intel on 7485faf: reserved_writer_renews_while_waiting_for_reader failed at packages/core/src/session_lock.rs:892 with lease mutation lock remained contended for 50 ms; join panicked at 914. 59 passed, 1 failed.
+  evidence_strategy:
+    | Trace the conflict, run repeated targeted test under load, adjacent session lock tests and cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review. Report platform limits. No commits, pushes, PR or workflow by developer or reviewer.
+  evidence:
+    | AC 1: Inspected the renewal path and deterministic synchronization test; renewal completed while the reader remained held, acquisition occurred only after release, 40 parallel-loaded targeted runs and all adjacent and required workspace tests passed, with production timing preserved and no ignore or retry masking added.
+    | Windows: cargo test -p grove-core --lib session_lock::tests::reserved_writer_renews_while_waiting_for_reader -- --exact passed. Final test binary ran 100/100 serial and 200/200 at concurrency 8; independent review added 40/40 at concurrency 8. cargo test -p grove-core session_lock and cargo test --workspace --exclude grove-desktop --locked passed. Native macOS Intel not available.
+    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check . and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
+
+w W-269 type=bug status=done cynefin=complicated t_created=2026-12-15T00:15:50Z t_updated=2026-12-15T13:00:23Z "Verify both renewal and pruning orders without assuming sub-50 ms storage latency"
+  goals: G-61
+  fitness: G-61=+1
+  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs
+  ac:
+    | Prove both complete renewal-first and prune-first outcomes and retain real concurrent exclusion coverage under slow mutation. Do not ignore contention, weaken assertions, retry failed tests or change production lock timeouts, ownership or fencing. Check adjacent tests for the same assumption.
+  repro:
+    | Release 49425860040 on 5f7ce28: macOS Intel job 152137966720 and Windows job 152137966840 both failed renewal_and_prune_attempts_serialize_to_a_complete_outcome at packages/core/src/session_lock.rs:1113:51 unwrapping prune Err(Contended). Reserved writer test passed both.
+  evidence_strategy:
+    | Trace guard timeout and demonstrate deterministic coverage with slow contention exceeding production timeout. Run repeated focused tests under load, session lock suites, cargo test --workspace --exclude grove-desktop --locked, common-review and rust-review; state platform limits. No commits, pushes, PR, tag or workflow by developer or reviewer.
+  evidence:
+    | AC 1: The 50 ms production mutation timeout remained unchanged; deterministic real-lock tests held contention for 100 ms and proved renewal-first as renewed/preserved/owned and prune-first as removed/not-renewed/absent, with 24 parallel focused repetitions, session-lock suites, and the required workspace suite all passing on Windows x86_64.
+    | cargo test -p grove-core session_lock --locked passed. cargo test --workspace --exclude grove-desktop --locked passed in independent review and with isolated temporary directories (24 validator tests passed). One earlier run failed when rustc could not create helper directories; cause undetermined. macOS Intel not available locally.
+    | cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check ., git diff --check and ge review --rust-coupling --rust-tests passed; grade B, no cycles or test findings.
+
 w W-27 type=feature status=done cynefin=complicated t_created=2026-07-28T19:08:03Z t_updated=2026-07-31T01:46:20Z "Work screen: plain-text id column, unified tab-style status filter with count badges under the page header including include-archived"
   goals: G-08
   fitness: G-08=+1
@@ -5266,6 +5261,56 @@ w W-27 type=feature status=done cynefin=complicated t_created=2026-07-28T19:08:0
     | deviations: new filter-tabs component instead of extending tab.hbs (tab.hbs hardcodes panel-switching + tab-dot; zero active consumers); temporary tauri identifier change for smoke reverted (git diff empty); user's running app instance restarted during smoke and now runs the old binary with new on-disk markup until rebuilt
   why:
     | G-08 (+1 of 6): user spec - ID as text, unified tab-style filter with count circles placed under the page header together with include-archived
+
+w W-270 type=refactor status=done cynefin=complicated t_created=2026-12-15T10:18:07Z t_updated=2026-12-15T13:00:24Z "Refactor session lock tests around observable interleavings and bounded waits"
+  goals: G-62
+  theme: T-17
+  fitness: G-62=+1
+  surface: packages/core/src/session_lock.rs, packages/core/src/session_lock_prune.rs, packages/core/tests/session_lock_tests.rs
+  ac:
+    | Prove each event through an observed transition, never by sleep. Polling may pace a bounded predicate check only.
+    | Prove blocking by observing an actual contended attempt and protected state before release, not arbitrary delay, thread start or an empty channel alone.
+    | For each substitute strategy, independently exercise the real production policy including the bounded 50 ms contention path. Preserve production timeouts, ownership and fencing.
+    | Bound every test wait, including channels, joins, barriers, advisory locks and child processes; on timeout identify the phase and clean up workers and resources.
+    | Verify resource state independently of internal signals: holder identity, renewal effects, slot existence or removal, publication and cleanup as applicable.
+    | Pair successful paths with negative cases: no premature acquisition or publication, contention, ownership loss and no mutation by a stale owner. Assert exact errors and preserved state.
+    | Use stress repetitions only as supplementary evidence. Require deterministic assertions for each relevant ordering; no retry-to-green, ignored failures or relaxed assertions.
+  evidence_strategy:
+    | Capture baseline and after-change behavior. Map each criterion to named tests and assertions. Inject a forbidden ordering or missing resource change and demonstrate a bounded failure. Check both renewal/prune orders and real contention without masking errors.
+    | Run cargo test -p grove-core --lib session_lock::tests, cargo test -p grove-core --test session_lock_tests and cargo test --workspace --exclude grove-desktop --locked. Run common-review and rust-review. Require Windows and macOS Intel evidence for platform claims; list any unverified platforms.
+  evidence:
+    | AC 1: Session-lock tests used observed transitions and bounded predicate polling; premature publication caused the exact publication-absence assertion to fail with bounded cleanup.
+    | AC 2: Contention tests executed bounded acquisition attempts, observed exact timeout errors, and verified protected holder and slot state before release.
+    | AC 3: Both renewal/prune orderings exercised the real 50 ms timed contention path and preserved ownership and fencing.
+    | AC 4: Channels, joins, advisory locks, worker cleanup, and child-process waits were bounded with phase diagnostics and cleanup.
+    | AC 5: Tests independently verified holder identity, renewal modification time, slot lifecycle, publication, and cleanup state.
+    | AC 6: Successful paths were paired with exact-error negative cases that verified no premature publication and no stale-owner mutation.
+    | AC 7: Deterministic unit and integration suites passed without retries or ignored tests, including actual subprocess fixture executions.
+    | Windows: cargo test -p grove-core --lib session_lock::tests passed 21/21 before and after; cargo test -p grove-core --test session_lock_tests -- --nocapture changed from 17 passed and four ignored fixtures to 21 passed, zero ignored. Injecting premature publication in exclusive_wait_observer_reports_reader_before_acquisition failed !publication.exists() with exit 101, cleanup in 5.08 s. macOS Intel not verified.
+    | cargo test --workspace --exclude grove-desktop --locked, cargo fmt --all -- --check, cargo clippy --workspace --all-targets -- -D warnings, ge format --md --check ., git diff --check and ge review --rust-coupling --rust-tests passed, grade B and no cycles or test findings.
+    | AC 1: The writer is parked after the observed reader transition and resumes explicitly only after the shared probe.
+    | AC 2: The parked-writer shared probe returned the exact contention timeout while holder metadata and protected reader state remained unchanged.
+    | AC 3: The narrow delta preserved the real production contention policy, and all 21 session-lock unit tests passed.
+    | AC 4: The added writer park uses bounded, phase-labelled, cancellation-aware waiting and bounded cleanup.
+    | AC 5: The parked probe verified holder metadata, reader count, publication absence, subsequent publication, and final slot cleanup.
+    | AC 6: Premature publication failed the exact absence assertion with exit 101 and 5.09-second cleanup; restored ordering passed.
+    | AC 7: The final ordering is deterministic park/probe/resume synchronization, with all session-lock tests passing and none ignored.
+  plan:
+    | Start with exclusive_wait_observer_reports_reader_before_acquisition. Audit reserved writer renewal, both prune orderings, other contenders and subprocess fixtures. Distinguish a real production failure from invalid test scheduling before changing code; separate any production policy change for review.
+
+w W-271 type=feature status=done cynefin=clear t_created=2026-12-15T10:44:31Z t_updated=2026-12-15T13:00:24Z "Run bounded Windows and macOS Intel session lock suites on pull requests"
+  goals: G-63
+  fitness: G-63=+1
+  surface: .github/workflows/rust-tests.yml
+  ac:
+    | Add a PR-only job in .github/workflows/rust-tests.yml with windows-latest and macos-15-intel, fail-fast false, explicit finite timeout per job and pinned checkout. Run only the two targeted locked cargo suites, propagating failures. Preserve existing jobs, permissions and Release.
+  hypothesis:
+    | Running both session lock suites on affected runners in pull requests exposes failures before Release.
+  evidence_strategy:
+    | Validate workflow structure, triggers, matrix, commands and diff, run both exact commands locally plus common-review. Use actionlint if available. Report platform limits. No push, PR or dispatch by developer or reviewer.
+  evidence:
+    | AC 1: Inspected the additive PR-only `session-lock-native` matrix job and confirmed both required runners, fail-fast false, 15-minute timeout, SHA-pinned checkout, exactly two failure-propagating locked cargo commands, and preservation of existing workflow content; both commands passed locally with 21 tests each.
+    | Windows: cargo test -p grove-core --lib session_lock::tests --locked and cargo test -p grove-core --test session_lock_tests --locked passed 21/21 each. Bun.YAML.parse structural checks passed for .github/workflows/rust-tests.yml. git diff --check and ge format --md --check . passed. actionlint unavailable; macOS Intel not executed locally.
 
 w W-28 type=feature status=done cynefin=clear t_created=2026-07-28T19:08:29Z t_updated=2026-07-31T01:46:20Z "Goals screen: ID and Title column split, boolean fitness wording, drop X column, segmented-bar-style fitness progress"
   goals: G-08
@@ -7440,6 +7485,26 @@ d D-80 status=accepted t_created=2026-12-09T09:49:37Z t_updated=2026-12-09T14:03
   validation:
     | Inspect every `ToolSpec.desc`, assert reported legacy presentation phrases are absent, pin representative descriptions in MCP tests, and verify tools/list schemas and runtime results remain unchanged apart from descriptions.
 
+d D-81 status=accepted t_created=2026-12-15T10:17:41Z t_updated=2026-12-15T13:00:24Z "Require observable, bounded evidence when accepting flaky test fixes"
+  context:
+    | Green stress runs did not prevent another failure on the same revision. A start signal does not establish contention.
+  options:
+    | OC1: Accept clean repeated runs and delay-based assertions.
+    | OC2: Require direct resource evidence and bounded synchronization, using stress only as a supplement.
+  decision:
+    | OC2: Apply these checks to flaky test fixes across the project; session lock examples illustrate the required evidence.
+    | Prove each event through an observed transition, never by sleep. Polling may pace a bounded predicate check only.
+    | Prove blocking by observing an actual contended attempt and protected state before release, not arbitrary delay, thread start or an empty channel alone.
+    | For each substitute strategy, independently exercise the real production policy including the bounded 50 ms contention path. Preserve production timeouts, ownership and fencing.
+    | Bound every test wait, including channels, joins, barriers, advisory locks and child processes; on timeout identify the phase and clean up workers and resources.
+    | Verify resource state independently of internal signals: holder identity, renewal effects, slot existence or removal, publication and cleanup as applicable.
+    | Pair successful paths with negative cases: no premature acquisition or publication, contention, ownership loss and no mutation by a stale owner. Assert exact errors and preserved state.
+    | Use stress repetitions only as supplementary evidence. Require deterministic assertions for each relevant ordering; no retry-to-green, ignored failures or relaxed assertions.
+  consequences:
+    | More explicit fixtures and cleanup are required. Separate production-policy checks prevent test doubles from hiding real failure modes.
+  validation:
+    | Review each fix against all seven rules, mapping each applicable claim to an assertion and failure case. Demonstrate that breaking the claimed invariant fails the test.
+
 q Q-01 status=answered cynefin=complicated t_created=2026-07-19T01:19:10Z t_updated=2026-10-23T22:20:48Z "Is the Julia server still needed if the Rust track lands?"
   exit:
     | Resolved at the Phase 3 gate from Phase 4 corpus results
@@ -7585,3 +7650,7 @@ t T-14 status=open t_created=2026-12-05T00:54:26Z t_updated=2026-12-09T14:03:05Z
 t T-15 status=open t_created=2026-12-05T11:23:35Z t_updated=2026-12-09T14:03:05Z "Pre-command root flags are treated as diagnostic command text"
 
 t T-16 status=open t_created=2026-12-09T09:51:49Z t_updated=2026-12-09T14:03:05Z "Canonical result vocabulary follow-up"
+
+t T-17 status=done t_created=2026-12-15T10:17:41Z t_updated=2026-12-15T13:00:24Z "Timing assumptions and incomplete resource observations in concurrent tests"
+  notes:
+    | Release 49429752952 on 394d835 and 49436838538 on 44dc445 succeeded. Run 49513841131 on the same 44dc445 failed job 152435309145 (macOS Intel): packages/core/src/session_lock.rs:919 acquire_shared returned 50 ms mutation contention; line 930 timed out. The start signal at 917 precedes acquisition. The lock holder causing contention is not established by the logs.

@@ -27,6 +27,10 @@
 | frame-budget | Per-frame work on the 3D graph and cone scenes stays inside the validated interaction budget: the quadratic layout at 1000 nodes and fragility rendering hold interactive rates | Y-30 |
 | ray-tracing | The experimental graph ray tracing mode is a bespoke GLSL3 brute-force tracer (ray-sphere plus ray-segment tests with shadow rays), adding zero supply-chain surface | Y-33 |
 | embedded-skill | docs/skills is the single corpus embedded into the grove binary and packed into the signed grove-skill.tar.gz archive; MCP-only surfaces stay Rust | Y-49 |
-| branch-naming | Branch names carry a commit-type prefix and a node or version identifier (feature/w-190, chore/version-vX.Y.Z) | Y-57 |
+| branch-naming | Contributor branches pair a commit type with a work or goal ID, or use work/version-vX.Y.Z for version bumps and work/archive-vX.Y.Z for release distillation and archival | Y-57 |
 | markdown-reflow | Tracked markdown prose is reflowed by prettier to a hard 80-column limit via bin/md-format.sh; machine-parsed markdown (vendored PROVENANCE.md) and .grove/ stay excluded | Y-59 |
 | terminal-integrity | Closed-state discipline across the lifecycle: terminal nodes refuse user-fired set/field/fitness/evidence (undo, repair, renumber and derivations are sanctioned lanes), a validated assumption stays falsifiable, derived goal status follows the live aggregate, and archiving the last goal retires orphaned shared resources with their goals fields intact | T-12 |
+| test-isolation | Preventing ambient user configuration or host privileges from determining a test outcome | W-267 |
+| session-lock | Shared reader and exclusive writer leases protected by a bounded mutation lock | W-270 |
+| flaky-test-acceptance | Evidence required to demonstrate that a test observes the intended behavior independently of timing and scheduling | D-81 |
+| release-version | Version shared by release manifests, workspace lock entries and the running MCP server | W-265 |
