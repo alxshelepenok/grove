@@ -195,6 +195,16 @@ fn quoted(value: &Path) -> String {
     value.to_string_lossy().replace('\\', "\\\\")
 }
 
+#[cfg(unix)]
+fn symlink_file(target: &Path, link: &Path) -> bool {
+    std::os::unix::fs::symlink(target, link).is_ok()
+}
+
+#[cfg(windows)]
+fn symlink_file(target: &Path, link: &Path) -> bool {
+    std::os::windows::fs::symlink_file(target, link).is_ok()
+}
+
 fn config(mode: &str, extra: &str) -> String {
     format!(
         "[[validators]]\nname = \"fixture\"\ncommand = [\"{}\", \"{mode}\"]\ntimeout_ms = 200\nmax_stdout_bytes = 4096\nmax_stderr_bytes = 4096\nmax_diagnostic_bytes = 32\n{extra}",
@@ -384,6 +394,17 @@ fn initialized(home: &Path, root: &Path) {
     if let Some(bytes) = saved {
         std::fs::write(config_path, bytes).unwrap();
     }
+}
+
+fn write_registry(home: &Path, name: &str, root: &Path) {
+    let path = quoted(Path::new(&grove_core::abspath(&root.to_string_lossy())));
+    std::fs::write(
+        home.join("projects.toml"),
+        format!(
+            "[[projects]]\nname = \"{name}\"\npath = \"{path}\"\ncreated = \"2031-01-01T00:00:00Z\"\nlast_opened = \"2031-01-01T00:00:00Z\"\n"
+        ),
+    )
+    .unwrap();
 }
 
 fn run_ok(root: &Path, command: &[&str]) {
@@ -1503,6 +1524,263 @@ fn config_dir_uses_canonical_parent_for_child_path() {
     std::fs::write(target.join("validators.toml"), configuration).unwrap();
     assert_eq!(run_cli(&args("init", &root)).code, 0);
     assert!(target.join("canonical request.json").is_file());
+}
+
+#[test]
+fn validator_fragments_follow_source_order_and_per_file_config_directory() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("fragment order home");
+    let root = temp_path("fragment order project");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let fragments = home.join("validators.d");
+    std::fs::create_dir(&fragments).unwrap();
+    let command = quoted(&helper());
+    std::fs::write(
+        home.join("validators.toml"),
+        format!(
+            "[[validators]]\nname=\"main-first\"\ncommand=[\"{command}\",\"record\",\"${{config_dir}}/main.txt\",\"main-first\",\"allow\"]\n\
+             [[validators]]\nname=\"main-second\"\ncommand=[\"{command}\",\"record\",\"${{config_dir}}/main.txt\",\"main-second\",\"allow\"]\n"
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        fragments.join("20-second.toml"),
+        format!(
+            "[[validators]]\nname=\"fragment-second\"\ncommand=[\"{command}\",\"record\",\"${{config_dir}}/fragments.txt\",\"fragment-second\",\"allow\"]\n"
+        ),
+    )
+    .unwrap();
+    std::fs::write(
+        fragments.join("10-first.toml"),
+        format!(
+            "[[validators]]\nname=\"fragment-first\"\ncommand=[\"{command}\",\"record\",\"${{config_dir}}/fragments.txt\",\"fragment-first\",\"allow\"]\n"
+        ),
+    )
+    .unwrap();
+    std::fs::write(fragments.join("00-ignored.txt"), b"invalid").unwrap();
+    std::fs::create_dir(fragments.join("05-nested.toml")).unwrap();
+
+    let result = run_cli(&args("validate", &root));
+
+    assert_eq!(result.code, 0, "{}", result.err_rendered(false));
+    assert_eq!(
+        std::fs::read_to_string(home.join("main.txt")).unwrap(),
+        "main-first\nmain-second\n"
+    );
+    assert_eq!(
+        std::fs::read_to_string(fragments.join("fragments.txt")).unwrap(),
+        "fragment-first\nfragment-second\n"
+    );
+
+    std::fs::write(home.join("validators.toml"), " \n\t").unwrap();
+    std::fs::remove_file(fragments.join("fragments.txt")).unwrap();
+    let blank = run_cli(&args("validate", &root));
+    assert_eq!(blank.code, 0, "{}", blank.err_rendered(false));
+    assert_eq!(
+        std::fs::read_to_string(fragments.join("fragments.txt")).unwrap(),
+        "fragment-first\nfragment-second\n"
+    );
+
+    std::fs::remove_file(home.join("validators.toml")).unwrap();
+    std::fs::remove_file(fragments.join("fragments.txt")).unwrap();
+    let missing = run_cli(&args("validate", &root));
+    assert_eq!(missing.code, 0, "{}", missing.err_rendered(false));
+    assert_eq!(
+        std::fs::read_to_string(fragments.join("fragments.txt")).unwrap(),
+        "fragment-first\nfragment-second\n"
+    );
+}
+
+#[test]
+fn validator_fragment_symlink_uses_canonical_target_directory() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("fragment symlink home");
+    let target = temp_path("fragment symlink target");
+    let root = temp_path("fragment symlink project");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let fragments = home.join("validators.d");
+    std::fs::create_dir(&fragments).unwrap();
+    let target_config = target.join("fragment.toml");
+    std::fs::write(
+        &target_config,
+        format!(
+            "[[validators]]\nname=\"capture\"\ncommand=[\"{}\",\"capture\",\"${{config_dir}}/fragment request.json\"]\n",
+            quoted(&helper())
+        ),
+    )
+    .unwrap();
+    if !symlink_file(&target_config, &fragments.join("10-linked.toml")) {
+        return;
+    }
+
+    let result = run_cli(&args("validate", &root));
+
+    assert_eq!(result.code, 0, "{}", result.err_rendered(false));
+    assert!(target.join("fragment request.json").is_file());
+}
+
+#[test]
+fn project_scope_uses_only_exact_registered_name_for_validate_and_mutation() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("project scope home");
+    let root = temp_path("project scope root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    write_registry(&home, "registered-project", &root);
+    let record = quoted(&home.join("scope.txt"));
+    let command = quoted(&helper());
+    let root_scope = quoted(&root);
+    let basename = root.file_name().unwrap().to_string_lossy();
+    std::fs::write(
+        home.join("validators.toml"),
+        format!(
+            "[[validators]]\nname=\"global\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"global\",\"allow\"]\n\
+             [[validators]]\nname=\"registered\"\nproject=\"registered-project\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"registered\",\"deny\"]\n\
+             [[validators]]\nname=\"path\"\nproject=\"{root_scope}\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"path\",\"deny\"]\n\
+             [[validators]]\nname=\"basename\"\nproject=\"{basename}\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"basename\",\"deny\"]\n"
+        ),
+    )
+    .unwrap();
+    let registry_before = std::fs::read(home.join("projects.toml")).unwrap();
+
+    let validation = run_cli(&args("validate", &root));
+
+    assert_eq!(validation.code, 3);
+    assert_eq!(
+        std::fs::read_to_string(home.join("scope.txt")).unwrap(),
+        "global\nregistered\n"
+    );
+    assert_eq!(
+        std::fs::read(home.join("projects.toml")).unwrap(),
+        registry_before
+    );
+
+    std::fs::remove_file(home.join("scope.txt")).unwrap();
+    let before = artifacts(&root);
+    let mutation = run_cli(&args("render", &root));
+    assert_ne!(mutation.code, 0);
+    assert_eq!(mutation.diags[0].code, Code::Invariant);
+    assert_eq!(artifacts(&root), before);
+    assert_eq!(
+        std::fs::read_to_string(home.join("scope.txt")).unwrap(),
+        "global\nregistered\n"
+    );
+}
+
+#[test]
+fn unavailable_registry_skips_scoped_validators_without_hiding_globals() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("registry fallback home");
+    let root = temp_path("registry fallback root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    let record = quoted(&home.join("fallback.txt"));
+    let command = quoted(&helper());
+    std::fs::write(
+        home.join("validators.toml"),
+        format!(
+            "[[validators]]\nname=\"global\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"global\",\"allow\"]\n\
+             [[validators]]\nname=\"scoped\"\nproject=\"registered-project\"\ncommand=[\"{command}\",\"record\",\"{record}\",\"scoped\",\"deny\"]\n"
+        ),
+    )
+    .unwrap();
+
+    for registry in [None, Some("[[projects]\n")] {
+        match registry {
+            Some(contents) => std::fs::write(home.join("projects.toml"), contents).unwrap(),
+            None => {
+                let _ = std::fs::remove_file(home.join("projects.toml"));
+            }
+        }
+        let registry_before = std::fs::read(home.join("projects.toml")).ok();
+        let mut arguments = args("validate", &root);
+        arguments.push("--json".to_string());
+
+        let result = run_cli(&arguments);
+
+        assert_eq!(result.code, 0);
+        let output: serde_json::Value = serde_json::from_str(&result.stdout).unwrap();
+        assert_eq!(
+            output["data"]["validators"],
+            serde_json::json!([{"name": "global", "status": "allow", "details": []}])
+        );
+        assert!(output["diagnostics"].as_array().unwrap().is_empty());
+        assert_eq!(
+            std::fs::read(home.join("projects.toml")).ok(),
+            registry_before
+        );
+    }
+    assert_eq!(
+        std::fs::read_to_string(home.join("fallback.txt")).unwrap(),
+        "global\nglobal\n"
+    );
+}
+
+#[test]
+fn duplicate_names_are_rejected_only_when_their_scopes_are_active_together() {
+    let _helper_cleanup = HelperCleanup::new();
+    let _lock = ENVIRONMENT
+        .lock()
+        .unwrap_or_else(|error| error.into_inner());
+    let home = temp_path("duplicate scope home");
+    let root = temp_path("duplicate scope root");
+    let _environment = Environment::set(&home);
+    initialized(&home, &root);
+    write_registry(&home, "alpha", &root);
+    let command = quoted(&helper());
+    std::fs::write(
+        home.join("validators.toml"),
+        format!(
+            "[[validators]]\nname=\"shared\"\nproject=\"alpha\"\ncommand=[\"{command}\",\"allow\"]\n\
+             [[validators]]\nname=\"shared\"\nproject=\"beta\"\ncommand=[\"{command}\",\"deny\"]\n"
+        ),
+    )
+    .unwrap();
+    assert_eq!(run_cli(&args("validate", &root)).code, 0);
+
+    let fragments = home.join("validators.d");
+    std::fs::create_dir(&fragments).unwrap();
+    std::fs::write(
+        fragments.join("duplicate.toml"),
+        format!("[[validators]]\nname=\"shared\"\ncommand=[\"{command}\",\"allow\"]\n"),
+    )
+    .unwrap();
+    let duplicate = run_cli(&args("validate", &root));
+    assert_eq!(duplicate.code, 1);
+    assert!(duplicate
+        .stdout
+        .contains("duplicate validator name 'shared'"));
+
+    std::fs::remove_file(fragments.join("duplicate.toml")).unwrap();
+    std::fs::write(
+        fragments.join("malformed.toml"),
+        "[[validators]]\nname=\"inactive\"\nproject=\"beta\"\ncommand=[]\n",
+    )
+    .unwrap();
+    assert_eq!(run_cli(&args("validate", &root)).code, 1);
+
+    std::fs::write(
+        fragments.join("malformed.toml"),
+        format!(
+            "[[validators]]\nname=\"blank\"\nproject=\"  \"\ncommand=[\"{command}\",\"allow\"]\n"
+        ),
+    )
+    .unwrap();
+    assert_eq!(run_cli(&args("validate", &root)).code, 1);
 }
 
 #[test]

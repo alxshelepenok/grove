@@ -1,7 +1,7 @@
 use crate::checksum::checksum_bytes;
 use crate::diagnostic::Diagnostic;
 use crate::json_parse::{parse_json, Json};
-use crate::projects::user_grove_dir;
+use crate::projects::{registry_load, registry_name_for_path, registry_path, user_grove_dir};
 use crate::transaction::{ManagedCandidate, ValidationContext};
 use crate::transaction_paths::NAMES;
 use crate::{abspath, execution_context::CommandContext};
@@ -34,6 +34,7 @@ struct ValidatorFile {
 pub struct ValidatorConfig {
     name: String,
     command: Vec<String>,
+    project: Option<String>,
     #[serde(default = "default_timeout_ms")]
     timeout_ms: u64,
     #[serde(default = "default_stdout_bytes")]
@@ -46,7 +47,12 @@ pub struct ValidatorConfig {
 
 #[derive(Clone, Debug)]
 pub struct ValidatorSet {
-    validators: Vec<ValidatorConfig>,
+    validators: Vec<LoadedValidator>,
+}
+
+#[derive(Clone, Debug)]
+struct LoadedValidator {
+    config: ValidatorConfig,
     config_dir: PathBuf,
 }
 
@@ -152,6 +158,16 @@ fn validate_config(config: &ValidatorConfig) -> Result<(), Diagnostic> {
         )));
     }
     if config
+        .project
+        .as_ref()
+        .is_some_and(|project| project.trim().is_empty())
+    {
+        return Err(config_error(format!(
+            "validator '{}' project must be nonblank",
+            config.name
+        )));
+    }
+    if config
         .command
         .iter()
         .any(|part| part.is_empty() || part.len() > MAX_COMMAND_PART_BYTES || part.contains('\0'))
@@ -188,34 +204,107 @@ fn validate_config(config: &ValidatorConfig) -> Result<(), Diagnostic> {
 }
 
 pub fn load_validator_set() -> Result<ValidatorSet, Diagnostic> {
-    let path = user_grove_dir().join("validators.toml");
-    match std::fs::symlink_metadata(&path) {
-        Err(error) if error.kind() == std::io::ErrorKind::NotFound => {
-            return Ok(ValidatorSet {
-                validators: Vec::new(),
-                config_dir: user_grove_dir(),
-            });
+    load_validator_set_for_root(None)
+}
+
+fn load_validator_set_for_root(root: Option<&str>) -> Result<ValidatorSet, Diagnostic> {
+    let grove_dir = user_grove_dir();
+    let project = root.and_then(registered_project_name);
+    let mut validators = Vec::new();
+    load_validator_file(
+        &grove_dir.join("validators.toml"),
+        project.as_deref(),
+        &mut validators,
+    )?;
+    for path in validator_fragment_paths(&grove_dir.join("validators.d"))? {
+        load_validator_file(&path, project.as_deref(), &mut validators)?;
+    }
+    reject_active_duplicates(&validators)?;
+    Ok(ValidatorSet { validators })
+}
+
+fn registered_project_name(root: &str) -> Option<String> {
+    let registry = registry_load(&registry_path())?;
+    registry_name_for_path(&registry, &abspath(root))
+}
+
+fn validator_fragment_paths(directory: &Path) -> Result<Vec<PathBuf>, Diagnostic> {
+    let entries = match std::fs::read_dir(directory) {
+        Ok(entries) => entries,
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(Vec::new()),
+        Err(error) => {
+            return Err(config_error(format!(
+                "could not read validators.d: {error}"
+            )))
         }
+    };
+    let mut paths = entries
+        .map(|entry| {
+            entry
+                .map(|entry| entry.path())
+                .map_err(|error| config_error(format!("could not read validators.d: {error}")))
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+    paths.retain(|path| {
+        path.extension()
+            .is_some_and(|extension| extension == "toml")
+            && std::fs::metadata(path)
+                .map(|metadata| metadata.is_file())
+                .unwrap_or(true)
+    });
+    paths.sort_by(|left, right| left.file_name().cmp(&right.file_name()));
+    Ok(paths)
+}
+
+fn load_validator_file(
+    path: &Path,
+    project: Option<&str>,
+    output: &mut Vec<LoadedValidator>,
+) -> Result<(), Diagnostic> {
+    match std::fs::symlink_metadata(path) {
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound => return Ok(()),
         Err(error) => return Err(config_error(format!("could not inspect config: {error}"))),
         Ok(_) => {}
     }
-    let canonical = std::fs::canonicalize(&path)
+    let canonical = std::fs::canonicalize(path)
         .map_err(|error| config_error(format!("could not canonicalize config: {error}")))?;
     let bytes = std::fs::read(&canonical)
         .map_err(|error| config_error(format!("could not read config: {error}")))?;
     let text =
         std::str::from_utf8(&bytes).map_err(|_| config_error("config is not valid UTF-8"))?;
     if text.trim().is_empty() {
-        return Ok(ValidatorSet {
-            validators: Vec::new(),
-            config_dir: canonical_config_dir(&canonical),
-        });
+        return Ok(());
     }
     let validators = parse_validator_file(text)?;
-    Ok(ValidatorSet {
-        validators,
-        config_dir: canonical_config_dir(&canonical),
-    })
+    let config_dir = canonical_config_dir(&canonical);
+    output.extend(
+        validators
+            .into_iter()
+            .filter(|validator| {
+                validator
+                    .project
+                    .as_deref()
+                    .is_none_or(|name| Some(name) == project)
+            })
+            .map(|config| LoadedValidator {
+                config,
+                config_dir: config_dir.clone(),
+            }),
+    );
+    Ok(())
+}
+
+fn reject_active_duplicates(validators: &[LoadedValidator]) -> Result<(), Diagnostic> {
+    let mut names = BTreeSet::new();
+    for validator in validators {
+        if !names.insert(&validator.config.name) {
+            return Err(config_error(format!(
+                "duplicate validator name '{}'",
+                validator.config.name
+            )));
+        }
+    }
+    Ok(())
 }
 
 fn canonical_config_dir(canonical: &Path) -> PathBuf {
@@ -272,15 +361,8 @@ fn parse_validator_file(text: &str) -> Result<Vec<ValidatorConfig>, Diagnostic> 
     }
     let file: ValidatorFile =
         toml::from_str(text).map_err(|error| config_error(format!("malformed TOML: {error}")))?;
-    let mut names = BTreeSet::new();
     for validator in &file.validators {
         validate_config(validator)?;
-        if !names.insert(validator.name.clone()) {
-            return Err(config_error(format!(
-                "duplicate validator name '{}'",
-                validator.name
-            )));
-        }
     }
     Ok(file.validators)
 }
@@ -288,14 +370,17 @@ fn parse_validator_file(text: &str) -> Result<Vec<ValidatorConfig>, Diagnostic> 
 pub(crate) fn validate_candidate(
     context: &ValidationContext<'_>,
 ) -> Result<(), CandidateValidatorFailure> {
-    let set = load_validator_set().map_err(|diagnostic| CandidateValidatorFailure {
-        diagnostic,
-        results: Vec::new(),
+    let set = load_validator_set_for_root(Some(context.intent().root())).map_err(|diagnostic| {
+        CandidateValidatorFailure {
+            diagnostic,
+            results: Vec::new(),
+        }
     })?;
     let request = candidate_request(context);
     let mut results = Vec::with_capacity(set.validators.len());
-    for validator in &set.validators {
-        let command = resolve_command(validator, &set.config_dir);
+    for loaded in &set.validators {
+        let validator = &loaded.config;
+        let command = resolve_command(validator, &loaded.config_dir);
         let outcome = NativeProcessAdapter
             .execute(ExecutionRequest {
                 validator,
@@ -342,15 +427,16 @@ pub(crate) fn validate_current_state(
     current: &ManagedCandidate,
 ) -> Result<ValidationReport, Diagnostic> {
     crate::session_lock::ensure_shared_ownership(ctx)?;
-    let set = load_validator_set()?;
+    let set = load_validator_set_for_root(Some(ctx.root()))?;
     let request = full_state_request(ctx, current);
     crate::session_lock::ensure_shared_ownership(ctx)?;
     let mut results = Vec::with_capacity(set.validators.len());
     let mut diagnostics = Vec::new();
 
-    for validator in &set.validators {
+    for loaded in &set.validators {
+        let validator = &loaded.config;
         crate::session_lock::ensure_shared_ownership(ctx)?;
-        let command = resolve_command(validator, &set.config_dir);
+        let command = resolve_command(validator, &loaded.config_dir);
         let outcome = NativeProcessAdapter
             .execute(ExecutionRequest {
                 validator,
@@ -1542,6 +1628,7 @@ mod tests {
         ValidatorConfig {
             name: "fixture".to_string(),
             command: vec!["fixture".to_string()],
+            project: None,
             timeout_ms: DEFAULT_TIMEOUT_MS,
             max_stdout_bytes: DEFAULT_STDOUT_BYTES,
             max_stderr_bytes: DEFAULT_STDERR_BYTES,
@@ -1567,13 +1654,7 @@ mod tests {
     }
 
     #[test]
-    fn configuration_rejects_duplicates_unknowns_and_invalid_limits() {
-        let duplicate = "[[validators]]\nname=\"same\"\ncommand=[\"one\"]\n\
-             [[validators]]\nname=\"same\"\ncommand=[\"two\"]\n";
-        assert_eq!(
-            parse_validator_file(duplicate).unwrap_err().code,
-            Code::System
-        );
+    fn configuration_rejects_unknowns_and_invalid_limits() {
         let unknown = "[[validators]]\nname=\"one\"\ncommand=[\"one\"]\nprofile=\"x\"\n";
         assert_eq!(
             parse_validator_file(unknown).unwrap_err().code,

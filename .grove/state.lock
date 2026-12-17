@@ -1,6 +1,6 @@
 @grove 1
 # AUTO-GENERATED. Do not edit. Use `grove` CLI.
-# checksum: sha256:3ac550aa166e2bc83b48bd70fe1bd9ea0536f2ba8df450bc5e9c9a033c470bad
+# checksum: sha256:857d5b0ac8b80e3b6b37aa7aaa570721c653a38344002c0d414dd91fd59357e4
 g G-17 status=unverified fitness_kind=count t_created=2026-08-08T23:04:47Z t_updated=2026-08-08T23:04:47Z "Scaling and performance budget"
   area: A-02
   fitness_target: 2
@@ -17,6 +17,10 @@ g G-46 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_upd
 g G-47 status=unverified fitness_kind=count t_created=2026-10-24T00:32:10Z t_updated=2026-10-24T00:32:10Z "Accepted-decision guard texts are precise and single-sourced"
   area: A-02
   fitness_target: 2
+
+g G-64 status=verified fitness_kind=boolean t_created=2026-12-15T20:03:27Z t_updated=2026-12-15T20:19:37Z "Independently installed validators apply only to intended Grove projects"
+  area: A-03
+  fitness_current: true
 
 w W-04 type=feature status=proposed cynefin=complicated t_created=2026-07-19T01:15:07Z t_updated=2026-08-08T23:05:11Z "Benchmark suite: 10k-node lock, cone, render budgets"
   goals: G-17
@@ -314,6 +318,30 @@ w W-211 type=refactor status=ready cynefin=clear t_created=2026-10-24T00:32:40Z 
   evidence_strategy:
     | cargo test -p grove-core with the byte-identical corpus replay as the behavior-freeze proof, plus Julia Pkg.test.
 
+w W-272 type=feature status=done cynefin=clear t_created=2026-12-15T20:03:39Z t_updated=2026-12-15T20:19:37Z "Load validator fragments and filter by registered project name"
+  goals: G-64
+  fitness: G-64=+1
+  surface: packages/core/src/validators.rs, packages/core/tests/validator_external_tests.rs
+  ac:
+    | Load user validators.toml first then direct validators.d/*.toml in lexical filename order, preserving declaration order, missing or blank defaults, symlink support and per-file canonical ${config_dir} expansion.
+    | In both sources support optional nonblank project only as an exact registry name for the resolved root. Never interpret as path, guess basename, load repo commands or disable global rules.
+    | Absent, unreadable, malformed or unmatched registry silently skips scoped entries while globals run. Do not change unrelated registry diagnostics or write registry during validate.
+    | Reject malformed validator configuration and duplicate active names across or within sources, allow disjoint scopes. Preserve legacy API and validation behavior.
+    | Apply identical selection on validate and automatic mutation checks, including candidate denial before publication. No documentation or unrelated changes.
+  hypothesis:
+    | Independent fragments scoped by registry name let users install project validators without changing shared policies.
+  evidence_strategy:
+    | Run dynamic Rust integration tests for ordering, per-file resolution, scope, registry fallback and diagnostics, errors and mutation enforcement plus legacy validator coverage. Apply common-review and rust-review checks.
+    | Run git status --short and git diff HEAD -- packages/core to verify only validator implementation and tests changed besides Grove-managed state, with no documentation or unrelated changes.
+  evidence:
+    | AC 1: The 29-test validator integration suite passed fragment source ordering, declaration ordering, defaults, symlink handling, and per-file canonical config-directory resolution.
+    | AC 2: The integration suite passed exact registered-project selection while excluding path, basename, and repository configuration matches and retaining global validators.
+    | AC 3: Registry fallback tests passed with scoped validators skipped, global validators executed, diagnostics unchanged, and registry contents not written.
+    | AC 4: Integration tests passed malformed-config and active-duplicate rejection, disjoint-scope allowance, and legacy validator behavior.
+    | AC 5: Validate and mutation selection and pre-publication denial tests passed, and the diff contained only validator implementation and tests besides Grove-managed state.
+    | Independent review passed: cargo test -p grove-core --test validator_external_tests (29 passed), git status --short and git diff HEAD -- packages/core confirmed scope in packages/core/src/validators.rs and packages/core/tests/validator_external_tests.rs. Delivery ran cargo test -p grove-core successfully after an initial focused timing failure.
+    | ge format --md --check . and cargo fmt --all -- --check passed. cargo clippy --workspace --all-targets -- -D warnings passed without warnings. ge review --rust-coupling --rust-tests passed, grade B, no cycles, critical, high, circular or test layout findings.
+
 d D-05 status=accepted t_created=2026-08-07T00:53:41Z t_updated=2026-08-07T00:55:30Z "Release signing runs in approval-gated GitHub Actions, not on an offline host"
   context:
     | the reference system's strongest invariant was 'CI never sees the signing key' (offline hardware host, PIV slots)
@@ -575,6 +603,19 @@ d D-56 status=accepted t_created=2026-10-24T16:17:58Z t_updated=2026-10-24T16:18
     | Goals fields are never rewritten: provenance of done work under archived goals survives intact, and dangling citations are a legal transitional state by definition (raw non-empty, live empty is exactly the swept condition). The last archive of a node's affiliation takes the resource, order-independently. Legacy fossils converge at the next archive of any goal. distill pools and stats telemetry stay byte-stable because the mass predicate does not move. No conformance re-records beyond the new archive-cascade scenario itself.
   validation:
     | corpus scenario archive-cascade.json recorded from the fixed julia: shared W citing two verified goals; after archive G-01 the W stays active and its goals field still reads G-01,G-02 (field intactness assertion); after archive G-02 the W is archived with the goals field still intact; a legacy-orphan step archives a node citing only already-archived goals at the next archive; rust corpus_replay byte-identical on first pass.
+
+d D-82 status=accepted t_created=2026-12-15T20:03:28Z t_updated=2026-12-15T20:03:53Z "Select validator drop-ins by registered project name"
+  context:
+    | Independent installers must not overwrite each other or require trusting repository commands.
+  options:
+    | OC1: User-managed TOML fragments with exact registry names.
+    | OC2: Match filesystem paths or introduce persistent project identifiers.
+  decision:
+    | Use OC1. Load validators.toml then validators.d fragments in the user configuration. Omitted project is global. Unknown project identity silently skips scoped entries.
+  consequences:
+    | Registration controls selection without a second identity system. Missing or damaged registry data leaves global validators active but cannot enforce scoped rules.
+  validation:
+    | Exercise full-state and mutation validation with matching, different and unresolved registered names.
 
 q Q-03 status=open cynefin=complicated t_created=2026-08-07T00:57:07Z t_updated=2026-08-07T00:57:08Z "Add cosign keyless as an additional, no-stored-key verification path alongside attestations?"
   why:
@@ -1368,6 +1409,7 @@ e W-270 implements D-81 t_created=2026-12-15T10:18:18Z
 e W-270 produces Y-73 t_created=2026-12-15T13:00:07Z
 e W-270 produces Y-74 t_created=2026-12-15T13:00:09Z
 e W-271 produces Y-75 t_created=2026-12-15T13:00:11Z
+e W-272 implements D-82 t_created=2026-12-15T20:03:53Z
 e W-71 blocks W-74 t_created=2026-08-04T19:50:21Z
 e W-71 blocks W-78 t_created=2026-08-04T19:50:21Z
 e W-72 blocks W-78 t_created=2026-08-04T19:50:21Z
